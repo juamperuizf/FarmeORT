@@ -1,5 +1,11 @@
 ﻿namespace Domain.Tests;
 
-public class Class1
+[TestClass]
+public class UserTests
 {
+    [TestMethod]
+    public void Should_Pass_When_PipelineWorks()
+    {
+        Assert.IsTrue(true);
+    }
 }

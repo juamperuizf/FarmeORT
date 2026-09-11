@@ -1,3 +1,5 @@
 namespace Domain.Entities;
 
-public class Skill;
+public class Skill
+{
+}

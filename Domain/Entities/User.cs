@@ -1,3 +1,5 @@
 namespace Domain.Entities;
 
-public class User;
+public class User
+{
+}
