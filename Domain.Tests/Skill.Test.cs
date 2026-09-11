@@ -1,11 +1,13 @@
+using Domain.Entities;
 namespace Domain.Tests;
 
 [TestClass]
 public class SkillTests
 {
     [TestMethod]
-    public void Should_Pass_When_PipelineWorks()
+    public void Should_Instantiate_Skill_Successfully()
     {
-        Assert.IsTrue(true);
+        var skill = new Skill();
+        Assert.IsNotNull(skill);
     }
 }

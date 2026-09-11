@@ -1,11 +1,13 @@
-﻿namespace Domain.Tests;
+﻿using Domain.Entities;
+namespace Domain.Tests;
 
 [TestClass]
 public class UserTests
 {
     [TestMethod]
-    public void Should_Pass_When_PipelineWorks()
+    public void Should_Instantiate_User_Successfully()
     {
-        Assert.IsTrue(true);
+        var user = new User();
+        Assert.IsNotNull(user);
     }
 }
