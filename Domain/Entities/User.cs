@@ -9,6 +9,7 @@ public class User
     public User(string name, string surname, string email, string nickname,
         string passwordHash, DateOnly birthday, Role role)
     {
+        Id = Guid.NewGuid();
         Name = name;
         Surname = surname;
         Email = email;
@@ -19,6 +20,7 @@ public class User
         Elo = InitialElo;
     }
 
+    public Guid Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string Surname { get; private set; } = string.Empty;
     public string Nickname { get; private set; } = string.Empty;
