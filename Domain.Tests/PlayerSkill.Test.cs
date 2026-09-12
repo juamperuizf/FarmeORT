@@ -3,7 +3,7 @@ using Domain.Enums;
 
 namespace Domain.Tests;
 [TestClass]
-public class PlayerSkill_Test
+public class PlayerSkillTest
 {
     [TestMethod]
     public void Should_AssignProvidedValues_When_PlayerSkillIsCreated()
