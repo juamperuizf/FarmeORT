@@ -22,4 +22,13 @@ public class UserTests
         Assert.AreEqual(birthday, user.Birthday);
         Assert.AreEqual(Role.Player, user.Role);
     }
+
+    [TestMethod]
+    public void Should_SetInitialEloTo1200_When_UserIsCreated()
+    {
+        var user = new User("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
+
+        Assert.AreEqual(1200, user.Elo);
+    }
 }
