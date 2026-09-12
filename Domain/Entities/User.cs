@@ -4,4 +4,25 @@ namespace Domain.Entities;
 
 public class User
 {
+    private User() { }
+
+    public User(string name, string surname, string email, string nickname,
+        string passwordHash, DateOnly birthday, Role role)
+    {
+        Name = name;
+        Surname = surname;
+        Email = email;
+        Nickname = nickname;
+        PasswordHash = passwordHash;
+        Birthday = birthday;
+        Role = role;
+    }
+
+    public string Name { get; private set; } = string.Empty;
+    public string Surname { get; private set; } = string.Empty;
+    public string Nickname { get; private set; } = string.Empty;
+    public string Email { get; private set; } = string.Empty;
+    public string PasswordHash { get; private set; } = string.Empty;
+    public DateOnly Birthday { get; private set; }
+    public Role Role { get; private set; }
 }
