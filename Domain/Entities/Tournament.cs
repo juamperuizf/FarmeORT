@@ -9,6 +9,7 @@ public class Tournament
     public Tournament(string code, string name, string description,
         DateTime startDate, DateTime endDate, int capacity, User organizer)
     {
+        Id = Guid.NewGuid();
         Code = code;
         Name = name;
         Description = description;
@@ -19,6 +20,7 @@ public class Tournament
         Status = TournamentStatus.Open;
     }
 
+    public Guid Id { get; private set; }
     public string Code { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
