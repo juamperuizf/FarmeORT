@@ -7,9 +7,8 @@ public class Tournament
     private Tournament() { }
 
     public Tournament(string code, string name, string description,
-        DateOnly startDate, DateOnly endDate, int capacity, User organizer)
+        DateTime startDate, DateTime endDate, int capacity, User organizer)
     {
-        Id = Guid.NewGuid();
         Code = code;
         Name = name;
         Description = description;
@@ -20,12 +19,11 @@ public class Tournament
         Status = TournamentStatus.Open;
     }
 
-    public Guid Id { get; private set; }
     public string Code { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
-    public DateOnly StartDate { get; private set; }
-    public DateOnly EndDate { get; private set; }
+    public DateTime StartDate { get; private set; }
+    public DateTime EndDate { get; private set; }
     public int Capacity { get; private set; }
     public User Organizer { get; private set; } = null!;
     public TournamentStatus Status { get; private set; }

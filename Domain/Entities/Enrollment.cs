@@ -1,6 +1,3 @@
 namespace Domain.Entities;
 
-public class Enrollment
-{
-    
-}
+public class Enrollment;
