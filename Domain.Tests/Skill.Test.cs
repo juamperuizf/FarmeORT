@@ -5,9 +5,10 @@ namespace Domain.Tests;
 public class SkillTests
 {
     [TestMethod]
-    public void Should_Instantiate_Skill_Successfully()
+    public void Should_CreateSkillAsActive_When_SkillIsCreated()
     {
-        var skill = new Skill();
-        Assert.IsNotNull(skill);
+        var skill = new Skill("SIXSEVEN", "Six-Seven", "Descripcion de la skill de ejemplo", "Meme", 3);
+
+        Assert.IsTrue(skill.IsActive);
     }
 }

@@ -13,7 +13,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Repository", "Repository\Re
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Services.Tests", "Services.Tests\Services.Tests.csproj", "{12DA1BBE-6516-4F72-8052-E008E94D093E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Reporitory.Tests", "Reporitory.Tests\Reporitory.Tests.csproj", "{52A28A1F-1B2E-4A56-8577-AED5A815A581}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Repository.Tests", "Repository.Tests\Repository.Tests.csproj", "{52A28A1F-1B2E-4A56-8577-AED5A815A581}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

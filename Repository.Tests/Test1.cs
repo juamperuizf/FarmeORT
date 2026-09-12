@@ -1,4 +1,4 @@
-﻿namespace Reporitory.Tests;
+﻿namespace Repository.Tests;
 
 [TestClass]
 public sealed class Test1

@@ -2,5 +2,8 @@ namespace Domain.Entities;
 
 public class Skill
 {
-    public string Name { get; set; } = string.Empty;
+    private Skill() { }
+    public Skill(string code, string name, string description, string category, int difficulty)
+    {
+    }
 }
