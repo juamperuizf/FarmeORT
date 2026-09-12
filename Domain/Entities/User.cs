@@ -1,10 +1,10 @@
 using Domain.Enums;
-
 namespace Domain.Entities;
 
 public class User
 {
     private User() { }
+    private const int InitialElo = 1200;
 
     public User(string name, string surname, string email, string nickname,
         string passwordHash, DateOnly birthday, Role role)
@@ -16,6 +16,7 @@ public class User
         PasswordHash = passwordHash;
         Birthday = birthday;
         Role = role;
+        Elo = InitialElo;
     }
 
     public string Name { get; private set; } = string.Empty;
@@ -25,4 +26,5 @@ public class User
     public string PasswordHash { get; private set; } = string.Empty;
     public DateOnly Birthday { get; private set; }
     public Role Role { get; private set; }
+    public int Elo { get; private set; }
 }
