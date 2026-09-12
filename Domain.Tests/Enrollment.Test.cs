@@ -6,4 +6,19 @@ namespace Domain.Tests;
 [TestClass]
 public class Enrollment
 {
+    [TestMethod]
+    public void Should_GenerateDifferentIds_When_TwoEnrollmentsAreCreated()
+    {
+        var player = new User("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
+        var organizer = new User("Ana", "Gomez", "ana@mail.com", "anag",
+            "hashedPassword", new DateOnly(1990, 1, 1), Role.Organizer);
+        var tournament = new Tournament("TORNEO1", "Copa FarmeORT", "Sample tournament description",
+            new DateTime(2026, 10, 1), new DateTime(2026, 10, 15), 16, organizer);
+
+        var enrollment1 = new Enrollment(player, tournament, new DateTime(2026, 9, 12, 14, 30, 0));
+        var enrollment2 = new Enrollment(player, tournament, new DateTime(2026, 9, 12, 14, 31, 0));
+
+        Assert.AreNotEqual(enrollment1.Id, enrollment2.Id);
+    }
 }
