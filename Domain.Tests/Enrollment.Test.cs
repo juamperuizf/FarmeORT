@@ -4,7 +4,7 @@ using Domain.Enums;
 namespace Domain.Tests;
 
 [TestClass]
-public class Enrollment
+public class EnrollmentTest
 {
     [TestMethod]
     public void Should_GenerateDifferentIds_When_TwoEnrollmentsAreCreated()

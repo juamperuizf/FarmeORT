@@ -1,3 +1,25 @@
+using Domain.Enums;
+
 namespace Domain.Entities;
 
-public class Enrollment;
+public class Enrollment
+{
+    private Enrollment()
+    {
+    }
+
+    public Enrollment(User player, Tournament tournament, DateTime registeredAt)
+    {
+        Id = Guid.NewGuid();
+        Player = player;
+        Tournament = tournament;
+        RegisteredAt = registeredAt;
+        Status = EnrollmentStatus.Accepted;
+    }
+
+    public Guid Id { get; private set; }
+    public User Player { get; private set; } = null!;
+    public Tournament Tournament { get; private set; } = null!;
+    public DateTime RegisteredAt { get; private set; }
+    public EnrollmentStatus Status { get; private set; }
+}
