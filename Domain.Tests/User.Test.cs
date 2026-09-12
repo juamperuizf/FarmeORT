@@ -31,4 +31,15 @@ public class UserTests
 
         Assert.AreEqual(1200, user.Elo);
     }
+
+    [TestMethod]
+    public void Should_GenerateDifferentIds_When_TwoUsersAreCreated()
+    {
+        var user1 = new User("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
+        var user2 = new User("Ana", "Gomez", "ana@mail.com", "anag",
+            "hashedPassword", new DateOnly(2000, 1, 1), Role.Player);
+
+        Assert.AreNotEqual(user1.Id, user2.Id);
+    }
 }
