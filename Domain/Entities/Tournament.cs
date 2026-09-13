@@ -4,7 +4,9 @@ namespace Domain.Entities;
 
 public class Tournament
 {
-    private Tournament() { }
+    private Tournament()
+    {
+    }
 
     public Tournament(string code, string name, string description,
         DateTime startDate, DateTime endDate, int capacity, User organizer)

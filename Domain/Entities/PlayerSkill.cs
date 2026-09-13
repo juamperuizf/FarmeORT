@@ -2,7 +2,9 @@ namespace Domain.Entities;
 
 public class PlayerSkill
 {
-    private PlayerSkill() { }
+    private PlayerSkill()
+    {
+    }
 
     public PlayerSkill(User player, Skill skill, int masteryLevel, DateOnly declaredAt)
     {
