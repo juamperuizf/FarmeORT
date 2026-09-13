@@ -50,4 +50,12 @@ public class UserTests
             new User(string.Empty, "Perez", "bruno@mail.com", "brunop",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
+
+    [TestMethod]
+    public void Should_ThrowArgumentException_When_SurnameIsShorterThanThreeCharacters()
+    {
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            new User("Bruno", "Pe", "bruno@mail.com", "brunop",
+                "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
+    }
 }
