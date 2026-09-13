@@ -42,4 +42,12 @@ public class UserTests
 
         Assert.AreNotEqual(user1.Id, user2.Id);
     }
+
+    [TestMethod]
+    public void Should_ThrowArgumentException_When_NameIsEmpty()
+    {
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            new User(string.Empty, "Perez", "bruno@mail.com", "brunop",
+                "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
+    }
 }
