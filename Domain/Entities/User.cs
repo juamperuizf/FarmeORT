@@ -9,6 +9,11 @@ public class User
     public User(string name, string surname, string email, string nickname,
         string passwordHash, DateOnly birthday, Role role)
     {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("El nombre no puede estar vacío.", nameof(name));
+        }
+
         Id = Guid.NewGuid();
         Name = name;
         Surname = surname;
