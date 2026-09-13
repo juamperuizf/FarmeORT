@@ -14,6 +14,11 @@ public class User
             throw new ArgumentException("El nombre no puede estar vacío.", nameof(name));
         }
 
+        if (surname.Length < 3)
+        {
+            throw new ArgumentException("El apellido debe tener al menos 3 caracteres.", nameof(surname));
+        }
+
         Id = Guid.NewGuid();
         Name = name;
         Surname = surname;
