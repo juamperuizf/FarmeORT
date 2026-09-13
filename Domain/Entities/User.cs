@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using Domain.Enums;
 namespace Domain.Entities;
 
@@ -17,6 +18,11 @@ public class User
         if (surname.Length is < 3 or > 25)
         {
             throw new ArgumentException("El apellido debe tener entre 3 y 25 caracteres.", nameof(surname));
+        }
+
+        if (!MailAddress.TryCreate(email, out _))
+        {
+            throw new ArgumentException("El email no tiene un formato válido.", nameof(email));
         }
 
         Id = Guid.NewGuid();
