@@ -98,4 +98,14 @@ public class UserTests
             new User("Bruno", "Perez", "bruno@mail.com", "bruno perez",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
+
+    [TestMethod]
+    public void Should_ThrowArgumentException_When_PlayerIsYoungerThanThirteenYears()
+    {
+        var birthday = DateOnly.FromDateTime(DateTime.Now).AddYears(-10);
+
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            new User("Bruno", "Perez", "bruno@mail.com", "brunop",
+                "hashedPassword", birthday, Role.Player));
+    }
 }
