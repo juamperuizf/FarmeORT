@@ -6,6 +6,7 @@ public class User
 {
     private User() { }
     private const int InitialElo = 1200;
+    private const int MinimumAge = 13;
 
     public User(string name, string surname, string email, string nickname,
         string passwordHash, DateOnly birthday, Role role)
@@ -35,6 +36,11 @@ public class User
             throw new ArgumentException("El nickname debe ser alfanumérico y sin espacios.", nameof(nickname));
         }
 
+        if (GetAge(birthday) < MinimumAge)
+        {
+            throw new ArgumentException("El jugador debe tener 13 años o más.", nameof(birthday));
+        }
+
         Id = Guid.NewGuid();
         Name = name;
         Surname = surname;
@@ -44,6 +50,18 @@ public class User
         Birthday = birthday;
         Role = role;
         Elo = InitialElo;
+    }
+
+    private static int GetAge(DateOnly birthday)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var age = today.Year - birthday.Year;
+        if (birthday > today.AddYears(-age))
+        {
+            age--;
+        }
+
+        return age;
     }
 
     public Guid Id { get; private set; }
