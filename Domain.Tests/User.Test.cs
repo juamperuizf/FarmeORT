@@ -90,4 +90,12 @@ public class UserTests
             new User("Bruno", "Perez", "bruno@mail.com", "bruno1234567890abcdef",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
+
+    [TestMethod]
+    public void Should_ThrowArgumentException_When_NicknameIsNotAlphanumeric()
+    {
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            new User("Bruno", "Perez", "bruno@mail.com", "bruno perez",
+                "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
+    }
 }
