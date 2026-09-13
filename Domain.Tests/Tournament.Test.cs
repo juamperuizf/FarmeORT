@@ -3,6 +3,7 @@ using Domain.Enums;
 
 namespace Domain.Tests;
 [TestClass]
+
 public class TournamentTest
 {
     [TestMethod]

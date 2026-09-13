@@ -4,39 +4,42 @@ namespace Domain.Entities;
 
 public class User
 {
-    private User() { }
+    private User()
+    {
+    }
+
     private const int InitialElo = 1200;
     private const int MinimumAge = 13;
 
     public User(string name, string surname, string email, string nickname,
         string passwordHash, DateOnly birthday, Role role)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if(string.IsNullOrWhiteSpace(name))
         {
             throw new ArgumentException("El nombre no puede estar vacío.", nameof(name));
         }
 
-        if (surname.Length is < 3 or > 25)
+        if(surname.Length is < 3 or > 25)
         {
             throw new ArgumentException("El apellido debe tener entre 3 y 25 caracteres.", nameof(surname));
         }
 
-        if (!MailAddress.TryCreate(email, out _))
+        if(!MailAddress.TryCreate(email, out _))
         {
             throw new ArgumentException("El email no tiene un formato válido.", nameof(email));
         }
 
-        if (nickname.Length is < 3 or > 20)
+        if(nickname.Length is < 3 or > 20)
         {
             throw new ArgumentException("El nickname debe tener entre 3 y 20 caracteres.", nameof(nickname));
         }
 
-        if (!nickname.All(char.IsLetterOrDigit))
+        if(!nickname.All(char.IsLetterOrDigit))
         {
             throw new ArgumentException("El nickname debe ser alfanumérico y sin espacios.", nameof(nickname));
         }
 
-        if (GetAge(birthday) < MinimumAge)
+        if(GetAge(birthday) < MinimumAge)
         {
             throw new ArgumentException("El jugador debe tener 13 años o más.", nameof(birthday));
         }
@@ -56,7 +59,7 @@ public class User
     {
         var today = DateOnly.FromDateTime(DateTime.Now);
         var age = today.Year - birthday.Year;
-        if (birthday > today.AddYears(-age))
+        if(birthday > today.AddYears(-age))
         {
             age--;
         }
