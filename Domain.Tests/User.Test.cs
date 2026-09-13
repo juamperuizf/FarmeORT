@@ -74,4 +74,12 @@ public class UserTests
             new User("Bruno", "Perez", "bruno-mail.com", "brunop",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
+
+    [TestMethod]
+    public void Should_ThrowArgumentException_When_NicknameIsShorterThanThreeCharacters()
+    {
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            new User("Bruno", "Perez", "bruno@mail.com", "ab",
+                "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
+    }
 }
