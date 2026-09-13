@@ -30,6 +30,11 @@ public class User
             throw new ArgumentException("El nickname debe tener entre 3 y 20 caracteres.", nameof(nickname));
         }
 
+        if (!nickname.All(char.IsLetterOrDigit))
+        {
+            throw new ArgumentException("El nickname debe ser alfanumérico y sin espacios.", nameof(nickname));
+        }
+
         Id = Guid.NewGuid();
         Name = name;
         Surname = surname;
