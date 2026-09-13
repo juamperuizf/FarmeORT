@@ -25,6 +25,11 @@ public class User
             throw new ArgumentException("El email no tiene un formato válido.", nameof(email));
         }
 
+        if (nickname.Length < 3)
+        {
+            throw new ArgumentException("El nickname debe tener entre 3 y 20 caracteres.", nameof(nickname));
+        }
+
         Id = Guid.NewGuid();
         Name = name;
         Surname = surname;
