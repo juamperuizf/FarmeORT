@@ -108,4 +108,24 @@ public class UserTests
             new User("Bruno", "Perez", "bruno@mail.com", "brunop",
                 "hashedPassword", birthday, Role.Player));
     }
+
+    [TestMethod]
+    public void Should_ThrowArgumentException_When_PlayerHasNotHadThirteenthBirthdayYetThisYear()
+    {
+        // Cumple 13 años recién dentro de unos días: hoy todavía tiene 12.
+        var birthday = DateOnly.FromDateTime(DateTime.Now).AddYears(-13).AddDays(1);
+
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            new User("Bruno", "Perez", "bruno@mail.com", "brunop",
+                "hashedPassword", birthday, Role.Player));
+    }
+
+    [TestMethod]
+    public void Should_CreateInstanceWithDefaultValues_When_PrivateConstructorIsInvokedByEfCore()
+    {
+        var user = (User)Activator.CreateInstance(typeof(User), nonPublic: true)!;
+
+        Assert.AreEqual(Guid.Empty, user.Id);
+        Assert.AreEqual(string.Empty, user.Name);
+    }
 }

@@ -37,4 +37,13 @@ public class EnrollmentTest
 
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
     }
+
+    [TestMethod]
+    public void Should_CreateInstanceWithDefaultValues_When_PrivateConstructorIsInvokedByEfCore()
+    {
+        var enrollment = (Enrollment)Activator.CreateInstance(typeof(Enrollment), nonPublic: true)!;
+
+        Assert.AreEqual(Guid.Empty, enrollment.Id);
+        Assert.IsNull(enrollment.Player);
+    }
 }

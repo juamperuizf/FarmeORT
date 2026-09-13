@@ -11,4 +11,13 @@ public class SkillTests
 
         Assert.IsTrue(skill.IsActive);
     }
+
+    [TestMethod]
+    public void Should_CreateInstanceWithDefaultValues_When_PrivateConstructorIsInvokedByEfCore()
+    {
+        var skill = (Skill)Activator.CreateInstance(typeof(Skill), nonPublic: true)!;
+
+        Assert.AreEqual(string.Empty, skill.Code);
+        Assert.IsFalse(skill.IsActive);
+    }
 }

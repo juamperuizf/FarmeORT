@@ -32,4 +32,13 @@ public class TournamentTest
 
         Assert.AreNotEqual(tournament1.Id, tournament2.Id);
     }
+
+    [TestMethod]
+    public void Should_CreateInstanceWithDefaultValues_When_PrivateConstructorIsInvokedByEfCore()
+    {
+        var tournament = (Tournament)Activator.CreateInstance(typeof(Tournament), nonPublic: true)!;
+
+        Assert.AreEqual(Guid.Empty, tournament.Id);
+        Assert.IsNull(tournament.Organizer);
+    }
 }

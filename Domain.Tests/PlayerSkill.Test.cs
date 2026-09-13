@@ -22,4 +22,13 @@ public class PlayerSkillTest
         Assert.AreEqual(4, playerSkill.MasteryLevel);
         Assert.AreEqual(declaredAt, playerSkill.DeclaredAt);
     }
+
+    [TestMethod]
+    public void Should_CreateInstanceWithDefaultValues_When_PrivateConstructorIsInvokedByEfCore()
+    {
+        var playerSkill = (PlayerSkill)Activator.CreateInstance(typeof(PlayerSkill), nonPublic: true)!;
+
+        Assert.IsNull(playerSkill.Player);
+        Assert.AreEqual(0, playerSkill.MasteryLevel);
+    }
 }
