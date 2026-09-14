@@ -20,9 +20,7 @@ public class SkillTests
         Assert.AreEqual(string.Empty, skill.Code);
         Assert.IsFalse(skill.IsActive);
     }
-}
 
-/*
     [TestMethod]
     public void Should_GenerateDifferentIds_When_TwoSkillsAreCreated()
     {
@@ -31,4 +29,4 @@ public class SkillTests
 
         Assert.AreNotEqual(skill1.Id, skill2.Id);
     }
-    */
+}
