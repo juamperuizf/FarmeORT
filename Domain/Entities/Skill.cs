@@ -8,7 +8,7 @@ public class Skill
 
     public Skill(string code, string name, string description, string category, int difficulty)
     {
-        Id = 0;
+        Id = Guid.NewGuid();
         Code = code;
         Name = name;
         Description = description;
@@ -17,7 +17,7 @@ public class Skill
         IsActive = true;
     }
 
-    public int Id { get; private set; }
+    public Guid Id { get; private set; }
     public string Code { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
