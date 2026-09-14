@@ -44,9 +44,9 @@ public class UserTests
     }
 
     [TestMethod]
-    public void Should_ThrowArgumentException_When_NameIsEmpty()
+    public void Should_ThrowArgumentNullException_When_NameIsEmpty()
     {
-        Assert.ThrowsExactly<ArgumentException>(() =>
+        Assert.ThrowsException<ArgumentNullException>(() =>
             new User(string.Empty, "Perez", "bruno@mail.com", "brunop",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
@@ -54,7 +54,7 @@ public class UserTests
     [TestMethod]
     public void Should_ThrowArgumentException_When_SurnameIsShorterThanThreeCharacters()
     {
-        Assert.ThrowsExactly<ArgumentException>(() =>
+        Assert.ThrowsException<ArgumentException>(() =>
             new User("Bruno", "Pe", "bruno@mail.com", "brunop",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
@@ -62,7 +62,7 @@ public class UserTests
     [TestMethod]
     public void Should_ThrowArgumentException_When_SurnameIsLongerThanTwentyFiveCharacters()
     {
-        Assert.ThrowsExactly<ArgumentException>(() =>
+        Assert.ThrowsException<ArgumentException>(() =>
             new User("Bruno", "PerezPerezPerezPerezPerezX", "bruno@mail.com", "brunop",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
@@ -70,7 +70,7 @@ public class UserTests
     [TestMethod]
     public void Should_ThrowArgumentException_When_EmailFormatIsInvalid()
     {
-        Assert.ThrowsExactly<ArgumentException>(() =>
+        Assert.ThrowsException<ArgumentException>(() =>
             new User("Bruno", "Perez", "bruno-mail.com", "brunop",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
@@ -78,7 +78,7 @@ public class UserTests
     [TestMethod]
     public void Should_ThrowArgumentException_When_NicknameIsShorterThanThreeCharacters()
     {
-        Assert.ThrowsExactly<ArgumentException>(() =>
+        Assert.ThrowsException<ArgumentException>(() =>
             new User("Bruno", "Perez", "bruno@mail.com", "ab",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
@@ -86,7 +86,7 @@ public class UserTests
     [TestMethod]
     public void Should_ThrowArgumentException_When_NicknameIsLongerThanTwentyCharacters()
     {
-        Assert.ThrowsExactly<ArgumentException>(() =>
+        Assert.ThrowsException<ArgumentException>(() =>
             new User("Bruno", "Perez", "bruno@mail.com", "bruno1234567890abcdef",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
@@ -94,7 +94,7 @@ public class UserTests
     [TestMethod]
     public void Should_ThrowArgumentException_When_NicknameIsNotAlphanumeric()
     {
-        Assert.ThrowsExactly<ArgumentException>(() =>
+        Assert.ThrowsException<ArgumentException>(() =>
             new User("Bruno", "Perez", "bruno@mail.com", "bruno perez",
                 "hashedPassword", new DateOnly(2005, 3, 15), Role.Player));
     }
@@ -104,7 +104,7 @@ public class UserTests
     {
         var birthday = DateOnly.FromDateTime(DateTime.Now).AddYears(-10);
 
-        Assert.ThrowsExactly<ArgumentException>(() =>
+        Assert.ThrowsException<ArgumentException>(() =>
             new User("Bruno", "Perez", "bruno@mail.com", "brunop",
                 "hashedPassword", birthday, Role.Player));
     }
@@ -112,10 +112,9 @@ public class UserTests
     [TestMethod]
     public void Should_ThrowArgumentException_When_PlayerHasNotHadThirteenthBirthdayYetThisYear()
     {
-        // Cumple 13 años recién dentro de unos días: hoy todavía tiene 12.
         var birthday = DateOnly.FromDateTime(DateTime.Now).AddYears(-13).AddDays(1);
 
-        Assert.ThrowsExactly<ArgumentException>(() =>
+        Assert.ThrowsException<ArgumentException>(() =>
             new User("Bruno", "Perez", "bruno@mail.com", "brunop",
                 "hashedPassword", birthday, Role.Player));
     }

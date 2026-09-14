@@ -4,46 +4,22 @@ namespace Domain.Entities;
 
 public class User
 {
+    private const int InitialElo = 1200;
+    private const int MinimumAge = 13;
+
+    private string _name = string.Empty;
+    private string _surname = string.Empty;
+    private string _email = string.Empty;
+    private string _nickname = string.Empty;
+    private DateOnly _birthday;
+
     private User()
     {
     }
 
-    private const int InitialElo = 1200;
-    private const int MinimumAge = 13;
-
     public User(string name, string surname, string email, string nickname,
         string passwordHash, DateOnly birthday, Role role)
     {
-        if(string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("El nombre no puede estar vacío.", nameof(name));
-        }
-
-        if(surname.Length is < 3 or > 25)
-        {
-            throw new ArgumentException("El apellido debe tener entre 3 y 25 caracteres.", nameof(surname));
-        }
-
-        if(!MailAddress.TryCreate(email, out _))
-        {
-            throw new ArgumentException("El email no tiene un formato válido.", nameof(email));
-        }
-
-        if(nickname.Length is < 3 or > 20)
-        {
-            throw new ArgumentException("El nickname debe tener entre 3 y 20 caracteres.", nameof(nickname));
-        }
-
-        if(!nickname.All(char.IsLetterOrDigit))
-        {
-            throw new ArgumentException("El nickname debe ser alfanumérico y sin espacios.", nameof(nickname));
-        }
-
-        if(GetAge(birthday) < MinimumAge)
-        {
-            throw new ArgumentException("El jugador debe tener 13 años o más.", nameof(birthday));
-        }
-
         Id = Guid.NewGuid();
         Name = name;
         Surname = surname;
@@ -53,6 +29,117 @@ public class User
         Birthday = birthday;
         Role = role;
         Elo = InitialElo;
+    }
+
+    public Guid Id { get; private set; }
+
+    public string Name
+    {
+        get => _name;
+        private set
+        {
+            ValidateName(value, nameof(Name));
+            _name = value;
+        }
+    }
+
+    public string Surname
+    {
+        get => _surname;
+        private set
+        {
+            ValidateSurname(value, nameof(Surname));
+            _surname = value;
+        }
+    }
+
+    public string Email
+    {
+        get => _email;
+        private set
+        {
+            ValidateEmail(value, nameof(Email));
+            _email = value;
+        }
+    }
+
+    public string Nickname
+    {
+        get => _nickname;
+        private set
+        {
+            ValidateNickname(value, nameof(Nickname));
+            _nickname = value;
+        }
+    }
+
+    public string PasswordHash { get; private set; } = string.Empty;
+
+    public DateOnly Birthday
+    {
+        get => _birthday;
+        private set
+        {
+            ValidateBirthday(value, nameof(Birthday));
+            _birthday = value;
+        }
+    }
+
+    public Role Role { get; private set; }
+    public int Elo { get; private set; }
+
+    private void ValidateName(string value, string field)
+    {
+        EnsureNotEmpty(value, field);
+    }
+
+    private void ValidateSurname(string value, string field)
+    {
+        EnsureNotEmpty(value, field);
+        EnsureLengthInRange(value, 3, 25, "Surname needs to be between 3 and 25 characters.", field);
+    }
+
+    private void ValidateEmail(string value, string field)
+    {
+        EnsureNotEmpty(value, field);
+        if(!MailAddress.TryCreate(value, out _))
+        {
+            throw new ArgumentException("Email does not have a valid format.", field);
+        }
+    }
+
+    private void ValidateNickname(string value, string field)
+    {
+        EnsureNotEmpty(value, field);
+        EnsureLengthInRange(value, 3, 20, "Nickname has to be between 3 and 20 characters.", field);
+        if(!value.All(char.IsLetterOrDigit))
+        {
+            throw new ArgumentException("Nickname has to be alphanumeric and without spaces.", field);
+        }
+    }
+
+    private void ValidateBirthday(DateOnly value, string field)
+    {
+        if(GetAge(value) < MinimumAge)
+        {
+            throw new ArgumentException("User needs to be 13 or older.", field);
+        }
+    }
+
+    private static void EnsureNotEmpty(string value, string field)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            throw new ArgumentNullException(field, $"{field} cant be null or empty.");
+        }
+    }
+
+    private static void EnsureLengthInRange(string value, int min, int max, string errorMessage, string field)
+    {
+        if(value.Length < min || value.Length > max)
+        {
+            throw new ArgumentException(errorMessage, field);
+        }
     }
 
     private static int GetAge(DateOnly birthday)
@@ -66,14 +153,4 @@ public class User
 
         return age;
     }
-
-    public Guid Id { get; private set; }
-    public string Name { get; private set; } = string.Empty;
-    public string Surname { get; private set; } = string.Empty;
-    public string Nickname { get; private set; } = string.Empty;
-    public string Email { get; private set; } = string.Empty;
-    public string PasswordHash { get; private set; } = string.Empty;
-    public DateOnly Birthday { get; private set; }
-    public Role Role { get; private set; }
-    public int Elo { get; private set; }
 }

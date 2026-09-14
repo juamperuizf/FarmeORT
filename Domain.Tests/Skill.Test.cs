@@ -21,3 +21,14 @@ public class SkillTests
         Assert.IsFalse(skill.IsActive);
     }
 }
+
+/*
+    [TestMethod]
+    public void Should_GenerateDifferentIds_When_TwoSkillsAreCreated()
+    {
+        var skill1 = new Skill("SIXSEVEN", "Six-Seven", "description of the skill", "Meme", 3);
+        var skill2 = new Skill("DANCE", "Dance", "Description of the skill", "Meme", 5);
+
+        Assert.AreNotEqual(skill1.Id, skill2.Id);
+    }
+    */
