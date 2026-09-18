@@ -1,4 +1,5 @@
 using BusinessLogic;
+using Domain.Entities;
 using Domain.Enums;
 using IDataAccess;
 using Models;
@@ -35,5 +36,20 @@ public class UserServiceTests
         Assert.AreEqual(1200, user.Elo);
         Assert.AreEqual("hashed-value", user.PasswordHash);
         _userRepository.Verify(r => r.AddAsync(user), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnErrorsWithoutThrowing_When_EmailFormatIsInvalid()
+    {
+        _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
+        var service = CreateService();
+        var request = new RegisterUserRequest("Bruno", "Perez", "bruno-mail.com", "brunop",
+            "StrongPassword#123", new DateOnly(2005, 3, 15));
+
+        var (user, notification) = await service.RegisterUser(request);
+
+        Assert.IsNull(user);
+        Assert.IsTrue(notification.HasErrors);
+        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
     }
 }
