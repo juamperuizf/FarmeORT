@@ -36,4 +36,19 @@ public class NotificationTests
 
         Assert.AreEqual(2, notification.Errors.Count);
     }
+
+    [TestMethod]
+    public void Should_AddAllErrorsFromOther_When_NotificationIsMerged()
+    {
+        var notification = new Notification();
+        notification.AddError("Password is too short.");
+        var other = new Notification();
+        other.AddError("Email does not have a valid format.");
+
+        notification.Merge(other);
+
+        Assert.AreEqual(2, notification.Errors.Count);
+        Assert.IsTrue(notification.Errors.Contains("Password is too short."));
+        Assert.IsTrue(notification.Errors.Contains("Email does not have a valid format."));
+    }
 }

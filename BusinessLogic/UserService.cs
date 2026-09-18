@@ -9,12 +9,21 @@ namespace BusinessLogic;
 
 public class UserService(IUserRepository userRepository, IPasswordHasher passwordHasher) : IUserService
 {
+    private const int MinimumPasswordLength = 15;
+    private const int MaximumPasswordLength = 25;
+
     public async Task<(User? User, Notification Notification)> RegisterUser(RegisterUserRequest request)
     {
+        var notification = new Notification();
+
+        ValidatePassword(request.Password, notification);
+
         var passwordHash = passwordHasher.Hash(request.Password);
 
-        var (user, notification) = User.Create(request.Name, request.Surname, request.Email,
+        var (user, domainNotification) = User.Create(request.Name, request.Surname, request.Email,
             request.Nickname, passwordHash, request.Birthday, Role.Player);
+
+        notification.Merge(domainNotification);
 
         if(notification.HasErrors)
         {
@@ -24,5 +33,33 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         await userRepository.AddAsync(user!);
 
         return (user, notification);
+    }
+
+    private static void ValidatePassword(string password, Notification notification)
+    {
+        if(password.Length < MinimumPasswordLength || password.Length > MaximumPasswordLength)
+        {
+            notification.AddError("Password needs to be between 15 and 25 characters.");
+        }
+
+        if(!password.Any(char.IsUpper))
+        {
+            notification.AddError("Password needs at least one uppercase letter.");
+        }
+
+        if(!password.Any(char.IsLower))
+        {
+            notification.AddError("Password needs at least one lowercase letter.");
+        }
+
+        if(!password.Any(char.IsDigit))
+        {
+            notification.AddError("Password needs at least one number.");
+        }
+
+        if(password.All(char.IsLetterOrDigit))
+        {
+            notification.AddError("Password needs at least one symbol.");
+        }
     }
 }

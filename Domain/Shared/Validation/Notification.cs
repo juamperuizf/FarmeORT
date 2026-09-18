@@ -12,4 +12,9 @@ public class Notification
     {
         _errors.Add(message);
     }
+
+    public void Merge(Notification other)
+    {
+        _errors.AddRange(other.Errors);
+    }
 }
