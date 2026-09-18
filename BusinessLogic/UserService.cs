@@ -18,6 +18,16 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
         ValidatePassword(request.Password, notification);
 
+        if(await userRepository.ExistsByEmailAsync(request.Email))
+        {
+            notification.AddError("Email is already registered.");
+        }
+
+        if(await userRepository.ExistsByNicknameAsync(request.Nickname))
+        {
+            notification.AddError("Nickname is already registered.");
+        }
+
         var passwordHash = passwordHasher.Hash(request.Password);
 
         var (user, domainNotification) = User.Create(request.Name, request.Surname, request.Email,
