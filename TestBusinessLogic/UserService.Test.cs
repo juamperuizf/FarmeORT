@@ -62,6 +62,34 @@ public class UserServiceTests
     }
 
     [TestMethod]
+    public async Task Should_ReturnErrorAndNotSave_When_EmailIsAlreadyRegistered()
+    {
+        _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
+        _userRepository.Setup(r => r.ExistsByEmailAsync("bruno@mail.com")).ReturnsAsync(true);
+        var service = CreateService();
+
+        var (user, notification) = await service.RegisterUser(ValidRequest());
+
+        Assert.IsNull(user);
+        Assert.IsTrue(notification.HasErrors);
+        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnErrorAndNotSave_When_NicknameIsAlreadyRegistered()
+    {
+        _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
+        _userRepository.Setup(r => r.ExistsByNicknameAsync("brunop")).ReturnsAsync(true);
+        var service = CreateService();
+
+        var (user, notification) = await service.RegisterUser(ValidRequest());
+
+        Assert.IsNull(user);
+        Assert.IsTrue(notification.HasErrors);
+        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
     public async Task Should_ReturnError_When_PasswordIsShorterThanFifteenCharacters()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
