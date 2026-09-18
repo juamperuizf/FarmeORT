@@ -1,4 +1,4 @@
-﻿namespace Services.Tests;
+﻿namespace TestDataAccess;
 
 [TestClass]
 public sealed class Test1

@@ -1,5 +1,5 @@
 using Domain.Entities;
-namespace Domain.Tests;
+namespace TestDomain;
 
 [TestClass]
 public class SkillTests

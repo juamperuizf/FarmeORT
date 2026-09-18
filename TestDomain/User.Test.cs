@@ -1,7 +1,7 @@
 ﻿using Domain.Entities;
 using Domain.Enums;
 
-namespace Domain.Tests;
+namespace TestDomain;
 
 [TestClass]
 public class UserTests
