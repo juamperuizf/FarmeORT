@@ -59,6 +59,39 @@ public class UserTests
     }
 
     [TestMethod]
+    public void Should_ReturnOnlyEmptyError_When_SurnameIsEmpty()
+    {
+        var (user, notification) = User.Create("Bruno", string.Empty, "bruno@mail.com", "brunop",
+            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
+
+        Assert.IsNull(user);
+        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.AreEqual("Surname can't be null or empty.", notification.Errors[0]);
+    }
+
+    [TestMethod]
+    public void Should_ReturnOnlyEmptyError_When_EmailIsEmpty()
+    {
+        var (user, notification) = User.Create("Bruno", "Perez", string.Empty, "brunop",
+            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
+
+        Assert.IsNull(user);
+        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.AreEqual("Email can't be null or empty.", notification.Errors[0]);
+    }
+
+    [TestMethod]
+    public void Should_ReturnOnlyEmptyError_When_NicknameIsEmpty()
+    {
+        var (user, notification) = User.Create("Bruno", "Perez", "bruno@mail.com", string.Empty,
+            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
+
+        Assert.IsNull(user);
+        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.AreEqual("Nickname can't be null or empty.", notification.Errors[0]);
+    }
+
+    [TestMethod]
     public void Should_ReturnError_When_SurnameIsShorterThanThreeCharacters()
     {
         var (user, notification) = User.Create("Bruno", "Pe", "bruno@mail.com", "brunop",
