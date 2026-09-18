@@ -10,8 +10,9 @@ public class PlayerSkillTest
     [TestMethod]
     public void Should_AssignProvidedValues_When_PlayerSkillIsCreated()
     {
-        var player = new User("Bruno", "Perez", "bruno@mail.com", "brunop",
+        var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
+        Assert.IsNotNull(player);
         var skill = new Skill("SIXSEVEN", "Six-Seven", "Sample skill description", "Meme", 3);
         var declaredAt = new DateOnly(2026, 9, 12);
 

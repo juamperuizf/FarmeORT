@@ -9,10 +9,12 @@ public class EnrollmentTest
     [TestMethod]
     public void Should_GenerateDifferentIds_When_TwoEnrollmentsAreCreated()
     {
-        var player = new User("Bruno", "Perez", "bruno@mail.com", "brunop",
+        var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
-        var organizer = new User("Ana", "Gomez", "ana@mail.com", "anag",
+        var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "anag",
             "hashedPassword", new DateOnly(1990, 1, 1), Role.Organizer);
+        Assert.IsNotNull(player);
+        Assert.IsNotNull(organizer);
         var tournament = new Tournament("TORNEO1", "Copa FarmeORT", "Sample tournament description",
             new DateTime(2026, 10, 1), new DateTime(2026, 10, 15), 16, organizer);
 
@@ -25,10 +27,12 @@ public class EnrollmentTest
     [TestMethod]
     public void Should_CreateEnrollmentAsAccepted_When_EnrollmentIsCreated()
     {
-        var player = new User("Bruno", "Perez", "bruno@mail.com", "brunop",
+        var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
-        var organizer = new User("Ana", "Gomez", "ana@mail.com", "anag",
+        var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "anag",
             "hashedPassword", new DateOnly(1990, 1, 1), Role.Organizer);
+        Assert.IsNotNull(player);
+        Assert.IsNotNull(organizer);
         var tournament = new Tournament("TORNEO1", "Copa FarmeORT", "Sample tournament description",
             new DateTime(2026, 10, 1), new DateTime(2026, 10, 15), 16, organizer);
         var registeredAt = new DateTime(2026, 9, 12, 14, 30, 0);

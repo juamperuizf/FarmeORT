@@ -30,8 +30,10 @@ public class UserServiceTests
         _passwordHasher.Setup(h => h.Hash("StrongPassword#123")).Returns("hashed-value");
         var service = CreateService();
 
-        var user = await service.RegisterUser(ValidRequest());
+        var (user, notification) = await service.RegisterUser(ValidRequest());
 
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(user);
         Assert.AreEqual(Role.Player, user.Role);
         Assert.AreEqual(1200, user.Elo);
         Assert.AreEqual("hashed-value", user.PasswordHash);
