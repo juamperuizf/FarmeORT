@@ -1,16 +1,18 @@
 using Domain.Entities;
 using Domain.Enums;
 
-namespace Domain.Tests;
+namespace TestDomain;
 
 [TestClass]
+
 public class PlayerSkillTest
 {
     [TestMethod]
     public void Should_AssignProvidedValues_When_PlayerSkillIsCreated()
     {
-        var player = new User("Bruno", "Perez", "bruno@mail.com", "brunop",
+        var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
+        Assert.IsNotNull(player);
         var skill = new Skill("SIXSEVEN", "Six-Seven", "Sample skill description", "Meme", 3);
         var declaredAt = new DateOnly(2026, 9, 12);
 
@@ -20,5 +22,14 @@ public class PlayerSkillTest
         Assert.AreEqual(skill, playerSkill.Skill);
         Assert.AreEqual(4, playerSkill.MasteryLevel);
         Assert.AreEqual(declaredAt, playerSkill.DeclaredAt);
+    }
+
+    [TestMethod]
+    public void Should_CreateInstanceWithDefaultValues_When_PrivateConstructorIsInvokedByEfCore()
+    {
+        var playerSkill = (PlayerSkill)Activator.CreateInstance(typeof(PlayerSkill), nonPublic: true)!;
+
+        Assert.IsNull(playerSkill.Player);
+        Assert.AreEqual(0, playerSkill.MasteryLevel);
     }
 }
