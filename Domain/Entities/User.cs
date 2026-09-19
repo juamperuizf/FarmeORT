@@ -3,7 +3,10 @@ namespace Domain.Entities;
 
 public class User
 {
-    private User() { }
+    private User()
+    {
+    }
+
     private const int InitialElo = 1200;
 
     public User(string name, string surname, string email, string nickname,
