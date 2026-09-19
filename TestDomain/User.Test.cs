@@ -65,7 +65,7 @@ public class UserTests
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
 
         Assert.IsNull(user);
-        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.HasCount(1, notification.Errors);
         Assert.AreEqual("Surname can't be null or empty.", notification.Errors[0]);
     }
 
@@ -76,7 +76,7 @@ public class UserTests
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
 
         Assert.IsNull(user);
-        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.HasCount(1, notification.Errors);
         Assert.AreEqual("Email can't be null or empty.", notification.Errors[0]);
     }
 
@@ -87,7 +87,7 @@ public class UserTests
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
 
         Assert.IsNull(user);
-        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.HasCount(1, notification.Errors);
         Assert.AreEqual("Nickname can't be null or empty.", notification.Errors[0]);
     }
 
@@ -182,7 +182,7 @@ public class UserTests
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
 
         Assert.IsNull(user);
-        Assert.AreEqual(4, notification.Errors.Count);
+        Assert.HasCount(4, notification.Errors);
     }
 
     [TestMethod]

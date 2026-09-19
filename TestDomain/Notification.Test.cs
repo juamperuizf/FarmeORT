@@ -11,7 +11,7 @@ public class NotificationTests
         var notification = new Notification();
 
         Assert.IsFalse(notification.HasErrors);
-        Assert.AreEqual(0, notification.Errors.Count);
+        Assert.IsEmpty(notification.Errors);
     }
 
     [TestMethod]
@@ -22,7 +22,7 @@ public class NotificationTests
         notification.AddError("Name can't be null or empty.");
 
         Assert.IsTrue(notification.HasErrors);
-        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.HasCount(1, notification.Errors);
         Assert.AreEqual("Name can't be null or empty.", notification.Errors[0]);
     }
 
@@ -34,7 +34,7 @@ public class NotificationTests
         notification.AddError("Name can't be null or empty.");
         notification.AddError("Email does not have a valid format.");
 
-        Assert.AreEqual(2, notification.Errors.Count);
+        Assert.HasCount(2, notification.Errors);
     }
 
     [TestMethod]
@@ -47,7 +47,7 @@ public class NotificationTests
 
         notification.Merge(other);
 
-        Assert.AreEqual(2, notification.Errors.Count);
+        Assert.HasCount(2, notification.Errors);
         Assert.IsTrue(notification.Errors.Contains("Password is too short."));
         Assert.IsTrue(notification.Errors.Contains("Email does not have a valid format."));
     }
