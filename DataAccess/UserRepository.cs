@@ -1,13 +1,14 @@
 using Domain.Entities;
 using IDataAccess;
+using Microsoft.EntityFrameworkCore;
 
 namespace DataAccess;
 
 public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 {
-    public Task<bool> ExistsByEmailAsync(string email)
+    public async Task<bool> ExistsByEmailAsync(string email)
     {
-        throw new NotImplementedException();
+        return await context.Users.AnyAsync(user => user.Email == email);
     }
 
     public Task<bool> ExistsByNicknameAsync(string nickname)
