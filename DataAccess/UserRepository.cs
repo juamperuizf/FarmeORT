@@ -11,9 +11,9 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
         return await context.Users.AnyAsync(user => user.Email == email);
     }
 
-    public Task<bool> ExistsByNicknameAsync(string nickname)
+    public async Task<bool> ExistsByNicknameAsync(string nickname)
     {
-        throw new NotImplementedException();
+        return await context.Users.AnyAsync(user => user.Nickname == nickname);
     }
 
     public async Task AddAsync(User user)
