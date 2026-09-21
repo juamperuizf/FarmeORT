@@ -8,11 +8,13 @@ namespace WebApi.Controllers;
 [Route("players")]
 public class PlayersController(IUserService userService) : ControllerBase
 {
-    public IUserService UserService { get; } = userService;
+    private IUserService UserService { get; } = userService;
 
     [HttpPost]
-    public Task<IActionResult> Register(RegisterUserRequest request)
+    public async Task<IActionResult> Register(RegisterUserRequest request)
     {
-        throw new NotImplementedException();
+        var (user, _) = await UserService.RegisterUser(request);
+        var response = new PlayerResponse(user!.Id, user.Name, user.Surname, user.Email, user.Nickname, user.Elo);
+        return StatusCode(StatusCodes.Status201Created, response);
     }
 }
