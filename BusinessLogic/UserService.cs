@@ -47,6 +47,12 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     private static void ValidatePassword(string password, Notification notification)
     {
+        if(string.IsNullOrEmpty(password))
+        {
+            notification.AddError("Password can't be null or empty.");
+            return;
+        }
+
         if(password.Length < MinimumPasswordLength || password.Length > MaximumPasswordLength)
         {
             notification.AddError("Password needs to be between 15 and 25 characters.");
