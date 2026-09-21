@@ -184,4 +184,17 @@ public class UserServiceTests
 
         _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnErrorsWithoutThrowing_When_AllFieldsAreMissing()
+    {
+        var service = CreateService();
+        var request = new RegisterUserRequest(null!, null!, null!, null!, null!, default);
+
+        var (user, notification) = await service.RegisterUser(request);
+
+        Assert.IsNull(user);
+        Assert.IsTrue(notification.HasErrors);
+        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+    }
 }
