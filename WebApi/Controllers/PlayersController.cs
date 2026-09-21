@@ -9,8 +9,6 @@ namespace WebApi.Controllers;
 [Route("players")]
 public class PlayersController(IUserService userService) : ControllerBase
 {
-    private IUserService UserService { get; } = userService;
-
     [HttpPost]
     public async Task<IActionResult> Register(RegisterUserRequest request)
     {

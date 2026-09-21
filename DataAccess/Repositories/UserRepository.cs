@@ -2,7 +2,7 @@ using Domain.Entities;
 using IDataAccess;
 using Microsoft.EntityFrameworkCore;
 
-namespace DataAccess;
+namespace DataAccess.Repositories;
 
 public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 {
