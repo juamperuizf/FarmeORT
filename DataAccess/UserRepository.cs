@@ -15,8 +15,9 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
         throw new NotImplementedException();
     }
 
-    public Task AddAsync(User user)
+    public async Task AddAsync(User user)
     {
-        throw new NotImplementedException();
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
     }
 }
