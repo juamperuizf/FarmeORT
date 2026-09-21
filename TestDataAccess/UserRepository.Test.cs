@@ -75,4 +75,24 @@ public class UserRepositoryTests
 
         Assert.IsFalse(exists);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnTrue_When_NicknameIsAlreadyRegistered()
+    {
+        await _repository.AddAsync(CreateUser(nickname: "brunop"));
+
+        var exists = await _repository.ExistsByNicknameAsync("brunop");
+
+        Assert.IsTrue(exists);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnFalse_When_NicknameIsNotRegistered()
+    {
+        await _repository.AddAsync(CreateUser(nickname: "brunop"));
+
+        var exists = await _repository.ExistsByNicknameAsync("otherNick");
+
+        Assert.IsFalse(exists);
+    }
 }
