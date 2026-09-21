@@ -95,4 +95,22 @@ public class UserRepositoryTests
 
         Assert.IsFalse(exists);
     }
+
+    [TestMethod]
+    public async Task Should_ThrowDbUpdateException_When_EmailIsDuplicated()
+    {
+        await _repository.AddAsync(CreateUser(email: "bruno@mail.com", nickname: "brunop"));
+        var duplicated = CreateUser(email: "bruno@mail.com", nickname: "otherNick");
+
+        await Assert.ThrowsExactlyAsync<DbUpdateException>(() => _repository.AddAsync(duplicated));
+    }
+
+    [TestMethod]
+    public async Task Should_ThrowDbUpdateException_When_NicknameIsDuplicated()
+    {
+        await _repository.AddAsync(CreateUser(email: "bruno@mail.com", nickname: "brunop"));
+        var duplicated = CreateUser(email: "other@mail.com", nickname: "brunop");
+
+        await Assert.ThrowsExactlyAsync<DbUpdateException>(() => _repository.AddAsync(duplicated));
+    }
 }
