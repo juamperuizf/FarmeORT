@@ -160,4 +160,18 @@ public class UserServiceTests
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnError_When_PasswordIsNull()
+    {
+        _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
+        var service = CreateService();
+
+        var (user, notification) = await service.RegisterUser(RequestWithPassword(null!));
+
+        Assert.IsNull(user);
+        Assert.HasCount(1, notification.Errors);
+        Assert.AreEqual("Password can't be null or empty.", notification.Errors[0]);
+        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+    }
 }
