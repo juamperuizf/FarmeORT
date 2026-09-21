@@ -52,4 +52,21 @@ public class PlayersControllerTests
         Assert.AreEqual("brunop", response.Nickname);
         Assert.AreEqual(1200, response.Elo);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequestWithErrors_When_RegistrationHasErrors()
+    {
+        var request = ValidRequest();
+        var notification = new Notification();
+        notification.AddError("Email is already registered.");
+        _userService.Setup(s => s.RegisterUser(request)).ReturnsAsync(((User?)null, notification));
+        var controller = CreateController();
+
+        var result = await controller.Register(request) as BadRequestObjectResult;
+
+        Assert.IsNotNull(result);
+        var response = result.Value as ErrorResponse;
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
+    }
 }
