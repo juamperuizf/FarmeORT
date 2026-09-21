@@ -2,7 +2,7 @@ using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DataAccess;
+namespace DataAccess.Configurations;
 
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
