@@ -55,4 +55,24 @@ public class UserRepositoryTests
         Assert.AreEqual(Role.Player, stored.Role);
         Assert.AreEqual(1200, stored.Elo);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnTrue_When_EmailIsAlreadyRegistered()
+    {
+        await _repository.AddAsync(CreateUser(email: "bruno@mail.com"));
+
+        var exists = await _repository.ExistsByEmailAsync("bruno@mail.com");
+
+        Assert.IsTrue(exists);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnFalse_When_EmailIsNotRegistered()
+    {
+        await _repository.AddAsync(CreateUser(email: "bruno@mail.com"));
+
+        var exists = await _repository.ExistsByEmailAsync("other@mail.com");
+
+        Assert.IsFalse(exists);
+    }
 }
