@@ -1,3 +1,4 @@
+using Domain.Entities;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Mvc;
 using Models;
@@ -20,7 +21,11 @@ public class PlayersController(IUserService userService) : ControllerBase
             return BadRequest(new ErrorResponse(notification.Errors));
         }
 
-        var response = new PlayerResponse(user!.Id, user.Name, user.Surname, user.Email, user.Nickname, user.Elo);
-        return StatusCode(StatusCodes.Status201Created, response);
-        }
+        return StatusCode(StatusCodes.Status201Created, ToResponse(user!));
+    }
+
+    private static PlayerResponse ToResponse(User user)
+    {
+        return new PlayerResponse(user.Id, user.Name, user.Surname, user.Email, user.Nickname, user.Elo);
+    }
 }
