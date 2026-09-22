@@ -37,6 +37,6 @@ public class AuthServiceTests
         Assert.IsNotNull(response);
         Assert.AreEqual("token-value", response.Token);
         Assert.AreEqual(user.Id, response.UserId);
-        Assert.AreEqual(Role.Player, response.Role);
+        Assert.AreEqual("Player", response.Role);
     }
 }
