@@ -114,4 +114,24 @@ public class UserRepositoryTests
 
         await Assert.ThrowsExactlyAsync<DbUpdateException>(() => _repository.AddAsync(duplicated));
     }
+
+    [TestMethod]
+    public async Task Should_ReturnUser_When_EmailIsRegistered()
+    {
+        await _repository.AddAsync(CreateUser(email: "bruno@mail.com"));
+        _context.ChangeTracker.Clear();
+
+        var found = await _repository.GetByEmailAsync("bruno@mail.com");
+
+        Assert.IsNotNull(found);
+        Assert.AreEqual("bruno@mail.com", found.Email);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNull_When_EmailIsNotRegistered()
+    {
+        var found = await _repository.GetByEmailAsync("missing@mail.com");
+
+        Assert.IsNull(found);
+    }
 }

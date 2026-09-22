@@ -24,4 +24,24 @@ public class PasswordHasherTests
 
         Assert.AreNotEqual(firstHash, secondHash);
     }
+
+    [TestMethod]
+    public void Should_ReturnTrue_When_PasswordMatchesHash()
+    {
+        var hash = _hasher.Hash(Password);
+
+        var isValid = _hasher.Verify(Password, hash);
+
+        Assert.IsTrue(isValid);
+    }
+
+    [TestMethod]
+    public void Should_ReturnFalse_When_PasswordDoesNotMatchHash()
+    {
+        var hash = _hasher.Hash(Password);
+
+        var isValid = _hasher.Verify("WrongPassword#123", hash);
+
+        Assert.IsFalse(isValid);
+    }
 }
