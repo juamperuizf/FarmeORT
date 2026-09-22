@@ -11,12 +11,15 @@ namespace ServiceFactory;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddFarmeOrtServices(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddFarmeOrtServices(this IServiceCollection services, string connectionString,
+        string jwtSigningKey)
     {
         services.AddDbContext<FarmeOrtDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<ITokenGenerator>(new JwtTokenGenerator(jwtSigningKey));
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IAuthService, AuthService>();
 
         return services;
     }
