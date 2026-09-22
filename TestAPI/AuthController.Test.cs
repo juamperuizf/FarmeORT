@@ -19,6 +19,7 @@ namespace TestAPI;
 public class AuthControllerTests
 {
     private readonly Mock<IUserService> _userService = new();
+    private readonly Mock<IAuthService> _authService = new();
 
     private static RegisterUserRequest ValidRequest()
     {
@@ -36,7 +37,7 @@ public class AuthControllerTests
 
     private AuthController CreateController()
     {
-        return new AuthController(_userService.Object);
+        return new AuthController(_userService.Object, _authService.Object);
     }
 
     private WebApplication CreateApplication()
@@ -45,6 +46,7 @@ public class AuthControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddControllers().AddApplicationPart(typeof(AuthController).Assembly);
         builder.Services.AddSingleton(_userService.Object);
+        builder.Services.AddSingleton(_authService.Object);
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -102,5 +104,69 @@ public class AuthControllerTests
         var response = result.Value as ErrorResponse;
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnOkWithToken_When_PostingToAuthLoginWithValidCredentials()
+    {
+        var loginResponse = new LoginResponse("token-value", Guid.NewGuid(), "Player");
+        _authService.Setup(s => s.Login(It.IsAny<LoginRequest>()))
+            .ReturnsAsync((loginResponse, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest("bruno@mail.com", "StrongPassword#123"));
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<LoginResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual("token-value", response.Token);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnOkWithToken_When_CredentialsAreValid()
+    {
+        var request = new LoginRequest("bruno@mail.com", "StrongPassword#123");
+        var loginResponse = new LoginResponse("token-value", Guid.NewGuid(), "Player");
+        _authService.Setup(s => s.Login(request)).ReturnsAsync((loginResponse, new Notification()));
+        var controller = CreateController();
+
+        var result = await controller.Login(request) as OkObjectResult;
+
+        Assert.IsNotNull(result);
+        var response = result.Value as LoginResponse;
+        Assert.IsNotNull(response);
+        Assert.AreEqual("token-value", response.Token);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequestWithErrors_When_LoginRequestIsInvalid()
+    {
+        var request = new LoginRequest(string.Empty, string.Empty);
+        var notification = new Notification();
+        notification.AddError("Email can't be null or empty.");
+        _authService.Setup(s => s.Login(request)).ReturnsAsync(((LoginResponse?)null, notification));
+        var controller = CreateController();
+
+        var result = await controller.Login(request) as BadRequestObjectResult;
+
+        Assert.IsNotNull(result);
+        var response = result.Value as ErrorResponse;
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Email can't be null or empty." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_CredentialsAreInvalid()
+    {
+        var request = new LoginRequest("bruno@mail.com", "WrongPassword#123");
+        _authService.Setup(s => s.Login(request)).ReturnsAsync(((LoginResponse?)null, new Notification()));
+        var controller = CreateController();
+
+        var result = await controller.Login(request);
+
+        Assert.IsInstanceOfType<UnauthorizedResult>(result);
     }
 }
