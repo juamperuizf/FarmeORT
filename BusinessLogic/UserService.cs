@@ -28,8 +28,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
             notification.AddError("Nickname is already registered.");
         }
 
-        var passwordHash = passwordHasher.Hash(request.Password);
-
+        var passwordHash = notification.HasErrors ? string.Empty : passwordHasher.Hash(request.Password);
         var (user, domainNotification) = User.Create(request.Name, request.Surname, request.Email,
             request.Nickname, passwordHash, request.Birthday, Role.Player);
 
@@ -47,6 +46,12 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     private static void ValidatePassword(string password, Notification notification)
     {
+        if(string.IsNullOrEmpty(password))
+        {
+            notification.AddError("Password can't be null or empty.");
+            return;
+        }
+
         if(password.Length < MinimumPasswordLength || password.Length > MaximumPasswordLength)
         {
             notification.AddError("Password needs to be between 15 and 25 characters.");

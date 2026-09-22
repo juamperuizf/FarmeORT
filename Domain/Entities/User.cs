@@ -121,6 +121,12 @@ public class User
 
     private static void ValidateBirthday(DateOnly value, Notification notification)
     {
+        if(value == default)
+        {
+            notification.AddError("Birthday can't be empty.");
+            return;
+        }
+
         if(GetAge(value) < MinimumAge)
         {
             notification.AddError("User needs to be 13 or older.");

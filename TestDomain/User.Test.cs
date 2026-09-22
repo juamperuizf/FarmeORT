@@ -193,4 +193,15 @@ public class UserTests
         Assert.AreEqual(Guid.Empty, user.Id);
         Assert.AreEqual(string.Empty, user.Name);
     }
+
+    [TestMethod]
+    public void Should_ReturnOnlyEmptyError_When_BirthdayIsMissing()
+    {
+        var (user, notification) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "hashedPassword", default, Role.Player);
+
+        Assert.IsNull(user);
+        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.AreEqual("Birthday can't be empty.", notification.Errors[0]);
+    }
 }
