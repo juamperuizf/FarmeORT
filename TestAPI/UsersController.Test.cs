@@ -1,9 +1,14 @@
+using System.Net;
+using System.Net.Http.Json;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Models;
 using Moq;
 using WebApi.Controllers;
@@ -32,6 +37,35 @@ public class UsersControllerTests
     private UsersController CreateController()
     {
         return new UsersController(_userService.Object);
+    }
+
+    private WebApplication CreateApplication()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddControllers().AddApplicationPart(typeof(UsersController).Assembly);
+        builder.Services.AddSingleton(_userService.Object);
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnCreated_When_PostingToAuthRegister()
+    {
+        var player = CreatePlayer();
+        _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
+            .ReturnsAsync((player, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<PlayerResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(player.Id, response.Id);
     }
 
     [TestMethod]
