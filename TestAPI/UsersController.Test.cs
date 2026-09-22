@@ -11,7 +11,7 @@ using WebApi.Controllers;
 namespace TestAPI;
 
 [TestClass]
-public class PlayersControllerTests
+public class UsersControllerTests
 {
     private readonly Mock<IUserService> _userService = new();
 
@@ -29,9 +29,9 @@ public class PlayersControllerTests
         return user;
     }
 
-    private PlayersController CreateController()
+    private UsersController CreateController()
     {
-        return new PlayersController(_userService.Object);
+        return new UsersController(_userService.Object);
     }
 
     [TestMethod]

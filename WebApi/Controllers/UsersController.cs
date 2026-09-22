@@ -6,8 +6,8 @@ using Models;
 namespace WebApi.Controllers;
 
 [ApiController]
-[Route("players")]
-public class PlayersController(IUserService userService) : ControllerBase
+[Route("api/users")]
+public class UsersController(IUserService userService) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Register(RegisterUserRequest request)
