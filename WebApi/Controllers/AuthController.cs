@@ -7,7 +7,7 @@ namespace WebApi.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class UsersController(IUserService userService) : ControllerBase
+public class AuthController(IUserService userService) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterUserRequest request)

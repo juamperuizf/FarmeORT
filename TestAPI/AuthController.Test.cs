@@ -16,7 +16,7 @@ using WebApi.Controllers;
 namespace TestAPI;
 
 [TestClass]
-public class UsersControllerTests
+public class AuthControllerTests
 {
     private readonly Mock<IUserService> _userService = new();
 
@@ -34,16 +34,16 @@ public class UsersControllerTests
         return user;
     }
 
-    private UsersController CreateController()
+    private AuthController CreateController()
     {
-        return new UsersController(_userService.Object);
+        return new AuthController(_userService.Object);
     }
 
     private WebApplication CreateApplication()
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddControllers().AddApplicationPart(typeof(UsersController).Assembly);
+        builder.Services.AddControllers().AddApplicationPart(typeof(AuthController).Assembly);
         builder.Services.AddSingleton(_userService.Object);
         var app = builder.Build();
         app.MapControllers();
