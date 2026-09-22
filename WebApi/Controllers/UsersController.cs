@@ -6,10 +6,10 @@ using Models;
 namespace WebApi.Controllers;
 
 [ApiController]
-[Route("api/users")]
+[Route("api/auth")]
 public class UsersController(IUserService userService) : ControllerBase
 {
-    [HttpPost]
+    [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterUserRequest request)
     {
         var (user, notification) = await userService.RegisterUser(request);
