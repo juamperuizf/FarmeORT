@@ -9,6 +9,15 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(FarmeOrtDbContext).Assembly);
+        ConfigureUser(modelBuilder);
+    }
+
+    private static void ConfigureUser(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<User>(user =>
+        {
+            user.HasIndex(u => u.Email).IsUnique();
+            user.HasIndex(u => u.Nickname).IsUnique();
+        });
     }
 }
