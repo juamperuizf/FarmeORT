@@ -44,4 +44,12 @@ public class PasswordHasherTests
 
         Assert.IsFalse(isValid);
     }
+
+    [TestMethod]
+    public void Should_ReturnFalse_When_StoredHashHasInvalidFormat()
+    {
+        var isValid = _hasher.Verify(Password, "not-a-valid-hash");
+
+        Assert.IsFalse(isValid);
+    }
 }
