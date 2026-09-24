@@ -40,8 +40,6 @@ public class AuthorizationProbeController(IAuthorizationProbe probe) : Controlle
 [TestClass]
 public class AuthorizationFilterTests
 {
-    private const string SigningKey = "a-test-only-signing-key-with-over-32-bytes";
-
     [TestMethod]
     public async Task Should_ReturnUnauthorized_WithoutToken_AndNotExecuteProtectedAction()
     {
@@ -64,7 +62,7 @@ public class AuthorizationFilterTests
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(SigningKey).GenerateToken(Guid.NewGuid(), Role.Player));
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), Role.Player));
 
         using var response = await client.GetAsync("/test/authorization/organizer");
 
@@ -72,12 +70,28 @@ public class AuthorizationFilterTests
         probe.Verify(p => p.Execute(), Times.Never);
     }
 
+    [TestMethod]
+    public async Task Should_AllowOrganizerToken_ThroughRolePolicy()
+    {
+        var probe = new Mock<IAuthorizationProbe>();
+        await using var app = CreateApplication(probe.Object);
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), Role.Organizer));
+
+        using var response = await client.GetAsync("/test/authorization/organizer");
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        probe.Verify(p => p.Execute(), Times.Once);
+    }
+
     private static WebApplication CreateApplication(IAuthorizationProbe probe)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddControllers().AddApplicationPart(typeof(AuthorizationProbeController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(probe);
         var app = builder.Build();
         app.MapControllers();
