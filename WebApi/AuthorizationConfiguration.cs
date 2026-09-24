@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text;
-using Domain.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -36,7 +35,7 @@ public static class AuthorizationConfiguration
             options.AddPolicy(OrganizerOnly, policy => policy
                 .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
                 .RequireAuthenticatedUser()
-                .RequireRole(nameof(Role.Organizer)));
+                .RequireRole("Organizer"));
         });
 
         services.Configure<MvcOptions>(options =>

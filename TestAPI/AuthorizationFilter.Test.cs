@@ -59,14 +59,16 @@ public class AuthorizationFilterTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnForbidden_ForWrongRole_AndNotExecuteProtectedAction()
+    [DataRow(Role.Player)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_ReturnForbidden_ForWrongRole_AndNotExecuteProtectedAction(Role role)
     {
         var probe = new Mock<IAuthorizationProbe>();
         await using var app = CreateApplication(probe.Object);
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), Role.Player));
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role));
 
         using var response = await client.GetAsync("/test/authorization/organizer");
 
