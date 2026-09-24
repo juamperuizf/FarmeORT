@@ -86,6 +86,23 @@ public class AuthorizationFilterTests
         probe.Verify(p => p.Execute(), Times.Once);
     }
 
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_TokenSignatureIsInvalid()
+    {
+        var probe = new Mock<IAuthorizationProbe>();
+        await using var app = CreateApplication(probe.Object);
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator("a-different-test-signing-key-over-32-bytes")
+                .GenerateToken(Guid.NewGuid(), Role.Organizer));
+
+        using var response = await client.GetAsync("/test/authorization/organizer");
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        probe.Verify(p => p.Execute(), Times.Never);
+    }
+
     private static WebApplication CreateApplication(IAuthorizationProbe probe)
     {
         var builder = WebApplication.CreateBuilder();
