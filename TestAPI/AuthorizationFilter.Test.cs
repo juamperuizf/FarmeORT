@@ -1,5 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text;
 using DataAccess.Security;
 using Domain.Enums;
 using Microsoft.AspNetCore.Builder;
@@ -7,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 using Moq;
 using WebApi;
 
@@ -96,6 +100,29 @@ public class AuthorizationFilterTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtTokenGenerator("a-different-test-signing-key-over-32-bytes")
                 .GenerateToken(Guid.NewGuid(), Role.Organizer));
+
+        using var response = await client.GetAsync("/test/authorization/organizer");
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        probe.Verify(p => p.Execute(), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_TokenHasExpired()
+    {
+        var probe = new Mock<IAuthorizationProbe>();
+        await using var app = CreateApplication(probe.Object);
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        var credentials = new SigningCredentials(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwt.SigningKey)), SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(
+            claims: [new Claim(ClaimTypes.Role, nameof(Role.Organizer))],
+            notBefore: DateTime.UtcNow.AddMinutes(-2),
+            expires: DateTime.UtcNow.AddMinutes(-1),
+            signingCredentials: credentials);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtSecurityTokenHandler().WriteToken(token));
 
         using var response = await client.GetAsync("/test/authorization/organizer");
 
