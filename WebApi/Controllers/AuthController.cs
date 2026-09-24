@@ -1,5 +1,6 @@
 using Domain.Entities;
 using IBusinessLogic;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Models;
 
@@ -10,6 +11,7 @@ namespace WebApi.Controllers;
 public class AuthController(IUserService userService, IAuthService authService) : ControllerBase
 {
     [HttpPost("register")]
+    [AllowAnonymous]
     public async Task<IActionResult> Register(RegisterUserRequest request)
     {
         var (user, notification) = await userService.RegisterUser(request);
@@ -23,6 +25,7 @@ public class AuthController(IUserService userService, IAuthService authService) 
     }
 
     [HttpPost("login")]
+    [AllowAnonymous]
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var (response, notification) = await authService.Login(request);

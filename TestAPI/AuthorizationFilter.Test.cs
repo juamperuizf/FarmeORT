@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using WebApi;
 
 namespace TestAPI;
 
@@ -27,6 +28,8 @@ public class AuthorizationProbeController(IAuthorizationProbe probe) : Controlle
 [TestClass]
 public class AuthorizationFilterTests
 {
+    private const string SigningKey = "a-test-only-signing-key-with-over-32-bytes";
+
     [TestMethod]
     public async Task Should_ReturnUnauthorized_WithoutToken_AndNotExecuteProtectedAction()
     {
@@ -46,6 +49,7 @@ public class AuthorizationFilterTests
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddControllers().AddApplicationPart(typeof(AuthorizationProbeController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(SigningKey);
         builder.Services.AddSingleton(probe);
         var app = builder.Build();
         app.MapControllers();
