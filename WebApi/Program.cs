@@ -1,4 +1,5 @@
 using ServiceFactory;
+using WebApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +10,7 @@ var jwtSigningKey = builder.Configuration["Jwt:Key"]
                     ?? throw new InvalidOperationException("Jwt:Key is not configured.");
 
 builder.Services.AddControllers();
+builder.Services.AddFarmeOrtAuthorization(jwtSigningKey);
 builder.Services.AddFarmeOrtServices(connectionString, jwtSigningKey);
 
 var app = builder.Build();
