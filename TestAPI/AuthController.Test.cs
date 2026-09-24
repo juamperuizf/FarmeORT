@@ -121,6 +121,25 @@ public class AuthControllerTests
     }
 
     [TestMethod]
+    public async Task Should_ReturnBadRequest_When_RegisterServiceReturnsNotification()
+    {
+        var notification = new Notification();
+        notification.AddError("Email is already registered.");
+        _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
+            .ReturnsAsync(((User?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
     public async Task Should_ReturnCreatedWithPlayerData_When_RegistrationSucceeds()
     {
         var request = ValidRequest();
