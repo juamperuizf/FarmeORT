@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using WebApi.Filters;
 
 namespace WebApi;
