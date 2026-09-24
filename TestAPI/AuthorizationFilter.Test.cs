@@ -5,6 +5,7 @@ using Domain.Enums;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using WebApi;
@@ -28,6 +29,7 @@ public class AuthorizationProbeController(IAuthorizationProbe probe) : Controlle
     }
 
     [HttpGet("organizer")]
+    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.OrganizerOnly })]
     public IActionResult Organizer()
     {
         probe.Execute();
