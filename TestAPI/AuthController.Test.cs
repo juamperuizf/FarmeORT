@@ -14,6 +14,7 @@ using Models;
 using Moq;
 using WebApi;
 using WebApi.Controllers;
+using WebApi.Filters;
 
 namespace TestAPI;
 
@@ -42,7 +43,7 @@ public class AuthControllerTests
         return new AuthController(_userService.Object, _authService.Object);
     }
 
-    private WebApplication CreateApplication()
+    private WebApplication CreateApplication(ILogger<ExceptionFilter>? exceptionLogger = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -51,6 +52,11 @@ public class AuthControllerTests
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(_userService.Object);
         builder.Services.AddSingleton(_authService.Object);
+        if(exceptionLogger is not null)
+        {
+            builder.Services.AddSingleton(exceptionLogger);
+        }
+
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -90,6 +96,28 @@ public class AuthControllerTests
         var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "An unexpected error occurred." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_LogUnexpectedFailureWithoutSensitiveDetails_When_RegisterServiceThrows()
+    {
+        var exceptionLogger = new Mock<ILogger<ExceptionFilter>>();
+        _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
+            .ThrowsAsync(new InvalidOperationException("Password=internal-secret"));
+        await using var app = CreateApplication(exceptionLogger.Object);
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.InternalServerError, result.StatusCode);
+        var log = exceptionLogger.Invocations.Single(invocation => invocation.Method.Name == nameof(ILogger.Log));
+        Assert.AreEqual(LogLevel.Error, log.Arguments[0]);
+        var message = log.Arguments[2]?.ToString();
+        Assert.IsNotNull(message);
+        StringAssert.Contains(message, nameof(InvalidOperationException));
+        Assert.DoesNotContain("Password=internal-secret", message);
+        Assert.IsNull(log.Arguments[3]);
     }
 
     [TestMethod]
