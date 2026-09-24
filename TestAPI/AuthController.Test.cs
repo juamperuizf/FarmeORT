@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Models;
 using Moq;
 using WebApi;
@@ -45,6 +46,7 @@ public class AuthControllerTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
         builder.Services.AddControllers().AddApplicationPart(typeof(AuthController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(_userService.Object);
@@ -70,6 +72,24 @@ public class AuthControllerTests
         var response = await result.Content.ReadFromJsonAsync<PlayerResponse>();
         Assert.IsNotNull(response);
         Assert.AreEqual(player.Id, response.Id);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnGenericInternalServerError_When_RegisterServiceThrows()
+    {
+        _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
+            .ThrowsAsync(new InvalidOperationException("Password=internal-secret"));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.InternalServerError, result.StatusCode);
+        Assert.AreEqual("application/json", result.Content.Headers.ContentType?.MediaType);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "An unexpected error occurred." }, response.Errors.ToArray());
     }
 
     [TestMethod]
