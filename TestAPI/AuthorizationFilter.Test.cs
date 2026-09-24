@@ -32,6 +32,13 @@ public class AuthorizationProbeController(IAuthorizationProbe probe) : Controlle
         return Ok();
     }
 
+    [HttpPost("protected")]
+    public IActionResult ProtectedWithBody([FromBody] string value)
+    {
+        probe.Execute();
+        return Ok(value);
+    }
+
     [HttpGet("organizer")]
     [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.OrganizerOnly })]
     public IActionResult Organizer()
@@ -53,6 +60,20 @@ public class AuthorizationFilterTests
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
         using var response = await client.GetAsync("/test/authorization/protected");
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        probe.Verify(p => p.Execute(), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_BeforeValidatingProtectedRequestBody()
+    {
+        var probe = new Mock<IAuthorizationProbe>();
+        await using var app = CreateApplication(probe.Object);
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var response = await client.PostAsync("/test/authorization/protected", null);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         probe.Verify(p => p.Execute(), Times.Never);
