@@ -7,7 +7,7 @@ namespace WebApi.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class UsersController(IUserService userService) : ControllerBase
+public class AuthController(IUserService userService, IAuthService authService) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterUserRequest request)
@@ -20,6 +20,24 @@ public class UsersController(IUserService userService) : ControllerBase
         }
 
         return StatusCode(StatusCodes.Status201Created, ToResponse(user!));
+    }
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login(LoginRequest request)
+    {
+        var (response, notification) = await authService.Login(request);
+
+        if(notification.HasErrors)
+        {
+            return BadRequest(new ErrorResponse(notification.Errors));
+        }
+
+        if(response is null)
+        {
+            return Unauthorized();
+        }
+
+        return Ok(response);
     }
 
     private static PlayerResponse ToResponse(User user)
