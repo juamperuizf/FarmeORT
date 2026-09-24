@@ -1,0 +1,54 @@
+using System.Net;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+
+namespace TestAPI;
+
+public interface IAuthorizationProbe
+{
+    void Execute();
+}
+
+[ApiController]
+[Route("test/authorization")]
+public class AuthorizationProbeController(IAuthorizationProbe probe) : ControllerBase
+{
+    [HttpGet("protected")]
+    public IActionResult Protected()
+    {
+        probe.Execute();
+        return Ok();
+    }
+}
+
+[TestClass]
+public class AuthorizationFilterTests
+{
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_WithoutToken_AndNotExecuteProtectedAction()
+    {
+        var probe = new Mock<IAuthorizationProbe>();
+        await using var app = CreateApplication(probe.Object);
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var response = await client.GetAsync("/test/authorization/protected");
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        probe.Verify(p => p.Execute(), Times.Never);
+    }
+
+    private static WebApplication CreateApplication(IAuthorizationProbe probe)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddControllers().AddApplicationPart(typeof(AuthorizationProbeController).Assembly);
+        builder.Services.AddSingleton(probe);
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+}
