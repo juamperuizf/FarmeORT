@@ -9,7 +9,7 @@ var connectionString = builder.Configuration.GetConnectionString("FarmeOrt")
 var jwtSigningKey = builder.Configuration["Jwt:Key"]
                     ?? throw new InvalidOperationException("Jwt:Key is not configured.");
 
-builder.Services.AddControllers();
+builder.Services.AddFarmeOrtControllers();
 builder.Services.AddFarmeOrtAuthorization(jwtSigningKey);
 builder.Services.AddFarmeOrtServices(connectionString, jwtSigningKey);
 
