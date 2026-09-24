@@ -1,4 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
+using DataAccess.Security;
+using Domain.Enums;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +26,13 @@ public class AuthorizationProbeController(IAuthorizationProbe probe) : Controlle
         probe.Execute();
         return Ok();
     }
+
+    [HttpGet("organizer")]
+    public IActionResult Organizer()
+    {
+        probe.Execute();
+        return Ok();
+    }
 }
 
 [TestClass]
@@ -41,6 +51,22 @@ public class AuthorizationFilterTests
         using var response = await client.GetAsync("/test/authorization/protected");
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        probe.Verify(p => p.Execute(), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnForbidden_ForWrongRole_AndNotExecuteProtectedAction()
+    {
+        var probe = new Mock<IAuthorizationProbe>();
+        await using var app = CreateApplication(probe.Object);
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(SigningKey).GenerateToken(Guid.NewGuid(), Role.Player));
+
+        using var response = await client.GetAsync("/test/authorization/organizer");
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
         probe.Verify(p => p.Execute(), Times.Never);
     }
 
