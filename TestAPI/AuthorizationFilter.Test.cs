@@ -157,7 +157,7 @@ public class AuthorizationFilterTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddControllers().AddApplicationPart(typeof(AuthorizationProbeController).Assembly);
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(AuthorizationProbeController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(probe);
         var app = builder.Build();

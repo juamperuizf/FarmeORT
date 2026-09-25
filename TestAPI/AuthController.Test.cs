@@ -9,10 +9,12 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Models;
 using Moq;
 using WebApi;
 using WebApi.Controllers;
+using WebApi.Filters;
 
 namespace TestAPI;
 
@@ -41,14 +43,20 @@ public class AuthControllerTests
         return new AuthController(_userService.Object, _authService.Object);
     }
 
-    private WebApplication CreateApplication()
+    private WebApplication CreateApplication(ILogger<ExceptionFilter>? exceptionLogger = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddControllers().AddApplicationPart(typeof(AuthController).Assembly);
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(AuthController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(_userService.Object);
         builder.Services.AddSingleton(_authService.Object);
+        if(exceptionLogger is not null)
+        {
+            builder.Services.AddSingleton(exceptionLogger);
+        }
+
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -70,6 +78,65 @@ public class AuthControllerTests
         var response = await result.Content.ReadFromJsonAsync<PlayerResponse>();
         Assert.IsNotNull(response);
         Assert.AreEqual(player.Id, response.Id);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnGenericInternalServerError_When_RegisterServiceThrows()
+    {
+        _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
+            .ThrowsAsync(new InvalidOperationException("Password=internal-secret"));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.InternalServerError, result.StatusCode);
+        Assert.AreEqual("application/json", result.Content.Headers.ContentType?.MediaType);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "An unexpected error occurred." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_LogUnexpectedFailureWithoutSensitiveDetails_When_RegisterServiceThrows()
+    {
+        var exceptionLogger = new Mock<ILogger<ExceptionFilter>>();
+        _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
+            .ThrowsAsync(new InvalidOperationException("Password=internal-secret"));
+        await using var app = CreateApplication(exceptionLogger.Object);
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.InternalServerError, result.StatusCode);
+        var log = exceptionLogger.Invocations.Single(invocation => invocation.Method.Name == nameof(ILogger.Log));
+        Assert.AreEqual(LogLevel.Error, log.Arguments[0]);
+        var message = log.Arguments[2]?.ToString();
+        Assert.IsNotNull(message);
+        StringAssert.Contains(message, nameof(InvalidOperationException));
+        Assert.DoesNotContain("Password=internal-secret", message);
+        Assert.IsNull(log.Arguments[3]);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequest_When_RegisterServiceReturnsNotification()
+    {
+        var notification = new Notification();
+        notification.AddError("Email is already registered.");
+        _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
+            .ReturnsAsync(((User?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
     }
 
     [TestMethod]
