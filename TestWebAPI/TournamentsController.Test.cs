@@ -1,6 +1,145 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using DataAccess.Security;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Shared.Validation;
+using IBusinessLogic;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Models;
+using Moq;
+using WebApi;
+using WebApi.Controllers;
+
 namespace TestAPI;
 
-public class TournamentsController_Test
+[TestClass]
+public class TournamentsControllerTests
 {
-    
+    private readonly Mock<ITournamentService> _tournamentService = new();
+
+    private static CreateTournamentRequest ValidRequest()
+    {
+        return new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, Guid.NewGuid());
+    }
+
+    private static Tournament CreateTournament()
+    {
+        var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "anag",
+            "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
+        Assert.IsNotNull(organizer);
+        return new Tournament("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+    }
+
+    private TournamentsController CreateController()
+    {
+        return new TournamentsController(_tournamentService.Object);
+    }
+
+    private WebApplication CreateApplication()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddSingleton(_tournamentService.Object);
+
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnCreated_When_AdministratorPostsValidTournament()
+    {
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.CreateTournament(It.IsAny<CreateTournamentRequest>()))
+            .ReturnsAsync((tournament, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), Role.Administrator);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var result = await client.PostAsJsonAsync("/api/tournaments", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<TournamentResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(tournament.Id, response.Id);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_TokenIsMissing()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/tournaments", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _tournamentService.Verify(s => s.CreateTournament(It.IsAny<CreateTournamentRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public async Task Should_ReturnForbidden_When_RoleIsNotAdministrator(Role role)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var result = await client.PostAsJsonAsync("/api/tournaments", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _tournamentService.Verify(s => s.CreateTournament(It.IsAny<CreateTournamentRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnCreatedWithTournamentData_When_CreationSucceeds()
+    {
+        var request = ValidRequest();
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.CreateTournament(request)).ReturnsAsync((tournament, new Notification()));
+        var controller = CreateController();
+
+        var result = await controller.Create(request) as ObjectResult;
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(StatusCodes.Status201Created, result.StatusCode);
+        var response = result.Value as TournamentResponse;
+        Assert.IsNotNull(response);
+        Assert.AreEqual("TORNEO1", response.Code);
+        Assert.AreEqual("Open", response.Status);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequestWithErrors_When_CreationHasErrors()
+    {
+        var request = ValidRequest();
+        var notification = new Notification();
+        notification.AddError("Code is already registered.");
+        _tournamentService.Setup(s => s.CreateTournament(request)).ReturnsAsync(((Tournament?)null, notification));
+        var controller = CreateController();
+
+        var result = await controller.Create(request) as BadRequestObjectResult;
+
+        Assert.IsNotNull(result);
+        var response = result.Value as ErrorResponse;
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Code is already registered." }, response.Errors.ToArray());
+    }
 }

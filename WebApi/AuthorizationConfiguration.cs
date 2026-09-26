@@ -11,6 +11,7 @@ namespace WebApi;
 public static class AuthorizationConfiguration
 {
     public const string OrganizerOnly = "OrganizerOnly";
+    public const string AdministratorOnly = "AdministratorOnly";
 
     public static IServiceCollection AddFarmeOrtAuthorization(this IServiceCollection services, string signingKey)
     {
@@ -36,6 +37,11 @@ public static class AuthorizationConfiguration
                 .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
                 .RequireAuthenticatedUser()
                 .RequireRole("Organizer"));
+
+            options.AddPolicy(AdministratorOnly, policy => policy
+                .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser()
+                .RequireRole("Administrator"));
         });
 
         services.Configure<MvcOptions>(options =>
