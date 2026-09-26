@@ -68,6 +68,12 @@ public class Skill
         if(string.IsNullOrWhiteSpace(value))
         {
             notification.AddError("Name can't be null or empty.");
+            return;
+        }
+
+        if(value.Length < 3 || value.Length > 40)
+        {
+            notification.AddError("Name needs to be between 3 and 40 characters.");
         }
     }
 }
