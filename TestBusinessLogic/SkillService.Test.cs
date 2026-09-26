@@ -38,4 +38,17 @@ public class SkillServiceTests
         Assert.IsTrue(skill.IsActive);
         _skillRepository.Verify(r => r.AddAsync(skill), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnErrorAndNotSave_When_CodeIsAlreadyRegistered()
+    {
+        _skillRepository.Setup(r => r.ExistsByCodeAsync("SIXSEVEN")).ReturnsAsync(true);
+        var service = CreateService();
+
+        var (skill, notification) = await service.CreateSkill(ValidRequest());
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Code is already registered." }, notification.Errors.ToArray());
+        _skillRepository.Verify(r => r.AddAsync(It.IsAny<Skill>()), Times.Never);
+    }
 }
