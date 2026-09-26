@@ -1,13 +1,14 @@
 using Domain.Entities;
 using IDataAccess;
+using Microsoft.EntityFrameworkCore;
 
 namespace DataAccess.Repositories;
 
 public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
 {
-    public Task<bool> ExistsByCodeAsync(string code)
+    public async Task<bool> ExistsByCodeAsync(string code)
     {
-        throw new NotImplementedException();
+        return await context.Skills.AnyAsync(skill => skill.Code == code);
     }
 
     public async Task AddAsync(Skill skill)
