@@ -90,4 +90,15 @@ public class SkillTests
         CollectionAssert.AreEqual(new[] { "Code has to be alphanumeric and without spaces." },
             notification.Errors.ToArray());
     }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("   ")]
+    public void Should_ReturnNullSkillAndError_When_NameIsNullOrEmpty(string name)
+    {
+        var (skill, notification) = CreateWith(name: name);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Name can't be null or empty." }, notification.Errors.ToArray());
+    }
 }
