@@ -1,0 +1,109 @@
+using BusinessLogic;
+using Domain.Entities;
+using Domain.Enums;
+using IDataAccess;
+using Models;
+using Moq;
+
+namespace TestBusinessLogic;
+
+[TestClass]
+public class TournamentServiceTests
+{
+    private readonly Mock<ITournamentRepository> _tournamentRepository = new();
+    private readonly Mock<IUserRepository> _userRepository = new();
+
+    private static CreateTournamentRequest ValidRequest(Guid organizerId)
+    {
+        return new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizerId);
+    }
+
+    private static User CreateOrganizer()
+    {
+        var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "anag",
+            "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
+        Assert.IsNotNull(organizer);
+        return organizer;
+    }
+
+    private TournamentService CreateService()
+    {
+        return new TournamentService(_tournamentRepository.Object, _userRepository.Object);
+    }
+
+    [TestMethod]
+    public async Task Should_CreateOpenTournament_When_DataIsValid()
+    {
+        var organizer = CreateOrganizer();
+        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        var service = CreateService();
+
+        var (tournament, notification) = await service.CreateTournament(ValidRequest(organizer.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(tournament);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        Assert.AreEqual(organizer.Id, tournament.Organizer.Id);
+        _tournamentRepository.Verify(r => r.AddAsync(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnError_When_CodeIsAlreadyRegistered()
+    {
+        var organizer = CreateOrganizer();
+        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        _tournamentRepository.Setup(r => r.ExistsByCodeAsync("TORNEO1")).ReturnsAsync(true);
+        var service = CreateService();
+
+        var (tournament, notification) = await service.CreateTournament(ValidRequest(organizer.Id));
+
+        Assert.IsNull(tournament);
+        Assert.IsTrue(notification.HasErrors);
+        _tournamentRepository.Verify(r => r.AddAsync(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnErrorWithoutThrowing_When_OrganizerDoesNotExist()
+    {
+        _userRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((User?)null);
+        var service = CreateService();
+
+        var (tournament, notification) = await service.CreateTournament(ValidRequest(Guid.NewGuid()));
+
+        Assert.IsNull(tournament);
+        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.AreEqual("Organizer must reference an existing user.", notification.Errors[0]);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnError_When_OrganizerDoesNotHaveOrganizerRole()
+    {
+        var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "hashed-value", new DateOnly(2005, 3, 15), Role.Player);
+        Assert.IsNotNull(player);
+        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        var service = CreateService();
+
+        var (tournament, notification) = await service.CreateTournament(ValidRequest(player.Id));
+
+        Assert.IsNull(tournament);
+        Assert.IsTrue(notification.HasErrors);
+    }
+
+    [TestMethod]
+    public async Task Should_NotPersist_When_TournamentDataIsInvalid()
+    {
+        var organizer = CreateOrganizer();
+        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        var service = CreateService();
+        var request = new CreateTournamentRequest("AB", "Copa", "corta", DateTime.Now, DateTime.Now, 3,
+            organizer.Id);
+
+        var (tournament, notification) = await service.CreateTournament(request);
+
+        Assert.IsNull(tournament);
+        Assert.IsTrue(notification.HasErrors);
+        _tournamentRepository.Verify(r => r.AddAsync(It.IsAny<Tournament>()), Times.Never);
+    }
+}
