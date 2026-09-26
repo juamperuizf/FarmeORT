@@ -33,6 +33,7 @@ public class Skill
         var notification = new Notification();
 
         ValidateCode(code, notification);
+        ValidateName(name, notification);
 
         if(notification.HasErrors)
         {
@@ -59,6 +60,14 @@ public class Skill
         if(!value.All(char.IsLetterOrDigit))
         {
             notification.AddError("Code has to be alphanumeric and without spaces.");
+        }
+    }
+
+    private static void ValidateName(string value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Name can't be null or empty.");
         }
     }
 }
