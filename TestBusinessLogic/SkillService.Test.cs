@@ -51,4 +51,18 @@ public class SkillServiceTests
         CollectionAssert.AreEqual(new[] { "Code is already registered." }, notification.Errors.ToArray());
         _skillRepository.Verify(r => r.AddAsync(It.IsAny<Skill>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_NotAddSkill_When_SkillDataIsInvalid()
+    {
+        var request = new CreateSkillRequest("AB", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        var service = CreateService();
+
+        var (skill, notification) = await service.CreateSkill(request);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Code needs to be between 5 and 20 characters." },
+            notification.Errors.ToArray());
+        _skillRepository.Verify(r => r.AddAsync(It.IsAny<Skill>()), Times.Never);
+    }
 }
