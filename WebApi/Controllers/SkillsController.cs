@@ -1,6 +1,7 @@
 using Domain.Entities;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using Models;
 
 namespace WebApi.Controllers;
@@ -10,6 +11,7 @@ namespace WebApi.Controllers;
 public class SkillsController(ISkillService skillService) : ControllerBase
 {
     [HttpPost]
+    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.AdministratorOnly })]
     public async Task<IActionResult> Create(CreateSkillRequest request)
     {
         var (skill, notification) = await skillService.CreateSkill(request);
