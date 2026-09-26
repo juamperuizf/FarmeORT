@@ -1,14 +1,18 @@
 using Domain.Enums;
+using Domain.Shared.Validation;
 
 namespace Domain.Entities;
 
 public class Tournament
 {
+    private const int MinimumCapacity = 4;
+    private const int MaximumCapacity = 64;
+
     private Tournament()
     {
     }
 
-    public Tournament(string code, string name, string description,
+    private Tournament(string code, string name, string description,
         DateTime startDate, DateTime endDate, int capacity, User organizer)
     {
         Id = Guid.NewGuid();
@@ -23,12 +27,119 @@ public class Tournament
     }
 
     public Guid Id { get; private set; }
+
     public string Code { get; private set; } = string.Empty;
+
     public string Name { get; private set; } = string.Empty;
+
     public string Description { get; private set; } = string.Empty;
+
     public DateTime StartDate { get; private set; }
+
     public DateTime EndDate { get; private set; }
+
     public int Capacity { get; private set; }
+
     public User Organizer { get; private set; } = null!;
+
     public TournamentStatus Status { get; private set; }
+
+    public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
+        string description, DateTime startDate, DateTime endDate, int capacity, User organizer)
+    {
+        var notification = new Notification();
+
+        ValidateCode(code, notification);
+        ValidateName(name, notification);
+        ValidateDescription(description, notification);
+        ValidateDates(startDate, endDate, notification);
+        ValidateCapacity(capacity, notification);
+        ValidateOrganizer(organizer, notification);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        var tournament = new Tournament(code, name, description, startDate, endDate, capacity, organizer);
+        return (tournament, notification);
+    }
+
+    private static void ValidateCode(string value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Code can't be null or empty.");
+            return;
+        }
+
+        if(value.Length < 5 || value.Length > 20)
+        {
+            notification.AddError("Code needs to be between 5 and 20 characters.");
+        }
+
+        if(!value.All(char.IsLetterOrDigit))
+        {
+            notification.AddError("Code has to be alphanumeric and without spaces.");
+        }
+    }
+
+    private static void ValidateName(string value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Name can't be null or empty.");
+            return;
+        }
+
+        if(value.Length < 5 || value.Length > 60)
+        {
+            notification.AddError("Name needs to be between 5 and 60 characters.");
+        }
+    }
+
+    private static void ValidateDescription(string value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Description can't be null or empty.");
+            return;
+        }
+
+        if(value.Length < 20 || value.Length > 500)
+        {
+            notification.AddError("Description needs to be between 20 and 500 characters.");
+        }
+    }
+
+    private static void ValidateDates(DateTime startDate, DateTime endDate, Notification notification)
+    {
+        if(startDate.Date < DateTime.Now.Date)
+        {
+            notification.AddError("Start date can't be earlier than today.");
+        }
+
+        if(endDate <= startDate)
+        {
+            notification.AddError("End date must be after start date.");
+        }
+    }
+
+    private static void ValidateCapacity(int value, Notification notification)
+    {
+        var isPowerOfTwo = value > 0 && (value & (value - 1)) == 0;
+
+        if(!isPowerOfTwo || value < MinimumCapacity || value > MaximumCapacity)
+        {
+            notification.AddError("Capacity must be a power of two between 4 and 64.");
+        }
+    }
+
+    private static void ValidateOrganizer(User organizer, Notification notification)
+    {
+        if(organizer.Role != Role.Organizer)
+        {
+            notification.AddError("Organizer must have the Organizer role.");
+        }
+    }
 }

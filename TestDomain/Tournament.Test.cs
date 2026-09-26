@@ -207,9 +207,10 @@ public class TournamentTest
         var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
         Assert.IsNotNull(player);
+        var invalidDate = DateTime.Now.AddDays(-1);
 
         var (tournament, notification) = Tournament.Create("AB", "Copa", "corta",
-            DateTime.Now.AddDays(-1), DateTime.Now.AddDays(-1), 3, player);
+            invalidDate, invalidDate, 3, player);
 
         Assert.IsNull(tournament);
         Assert.AreEqual(7, notification.Errors.Count);

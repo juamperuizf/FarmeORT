@@ -35,8 +35,11 @@ public class TournamentsControllerTests
         var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "anag",
             "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
         Assert.IsNotNull(organizer);
-        return new Tournament("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
+            "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16,
+            organizer);
+        Assert.IsNotNull(tournament);
+        return tournament;
     }
 
     private TournamentsController CreateController()
