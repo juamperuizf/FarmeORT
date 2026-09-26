@@ -55,4 +55,14 @@ public class SkillRepositoryTests
         Assert.AreEqual(3, stored.Difficulty);
         Assert.IsTrue(stored.IsActive);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnTrue_When_CodeIsAlreadyRegistered()
+    {
+        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+
+        var exists = await _repository.ExistsByCodeAsync("SIXSEVEN");
+
+        Assert.IsTrue(exists);
+    }
 }
