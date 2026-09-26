@@ -83,6 +83,12 @@ public class Skill
         if(string.IsNullOrWhiteSpace(value))
         {
             notification.AddError("Description can't be null or empty.");
+            return;
+        }
+
+        if(value.Length < 20 || value.Length > 300)
+        {
+            notification.AddError("Description needs to be between 20 and 300 characters.");
         }
     }
 }
