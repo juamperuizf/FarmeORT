@@ -55,4 +55,15 @@ public class SkillTests
         Assert.AreEqual(3, skill.Difficulty);
         Assert.IsTrue(skill.IsActive);
     }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("   ")]
+    public void Should_ReturnNullSkillAndError_When_CodeIsNullOrEmpty(string code)
+    {
+        var (skill, notification) = CreateWith(code: code);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Code can't be null or empty." }, notification.Errors.ToArray());
+    }
 }
