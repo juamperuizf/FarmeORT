@@ -48,6 +48,12 @@ public class Skill
         if(string.IsNullOrWhiteSpace(value))
         {
             notification.AddError("Code can't be null or empty.");
+            return;
+        }
+
+        if(value.Length < 5 || value.Length > 20)
+        {
+            notification.AddError("Code needs to be between 5 and 20 characters.");
         }
     }
 }
