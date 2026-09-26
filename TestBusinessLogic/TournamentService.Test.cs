@@ -72,7 +72,7 @@ public class TournamentServiceTests
         var (tournament, notification) = await service.CreateTournament(ValidRequest(Guid.NewGuid()));
 
         Assert.IsNull(tournament);
-        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.HasCount(1, notification.Errors);
         Assert.AreEqual("Organizer must reference an existing user.", notification.Errors[0]);
     }
 
