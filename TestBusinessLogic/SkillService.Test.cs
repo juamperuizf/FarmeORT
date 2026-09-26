@@ -1,0 +1,41 @@
+using BusinessLogic;
+using Domain.Entities;
+using IDataAccess;
+using Models;
+using Moq;
+
+namespace TestBusinessLogic;
+
+[TestClass]
+public class SkillServiceTests
+{
+    private readonly Mock<ISkillRepository> _skillRepository = new();
+
+    private static CreateSkillRequest ValidRequest()
+    {
+        return new CreateSkillRequest("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+    }
+
+    private SkillService CreateService()
+    {
+        return new SkillService(_skillRepository.Object);
+    }
+
+    [TestMethod]
+    public async Task Should_AddActiveSkillAndReturnIt_When_DataIsValid()
+    {
+        var service = CreateService();
+
+        var (skill, notification) = await service.CreateSkill(ValidRequest());
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skill);
+        Assert.AreEqual("SIXSEVEN", skill.Code);
+        Assert.AreEqual("Six-Seven", skill.Name);
+        Assert.AreEqual("Skill de ejemplo con descripcion suficiente", skill.Description);
+        Assert.AreEqual("Meme", skill.Category);
+        Assert.AreEqual(3, skill.Difficulty);
+        Assert.IsTrue(skill.IsActive);
+        _skillRepository.Verify(r => r.AddAsync(skill), Times.Once);
+    }
+}
