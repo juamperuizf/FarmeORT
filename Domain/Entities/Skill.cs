@@ -55,5 +55,10 @@ public class Skill
         {
             notification.AddError("Code needs to be between 5 and 20 characters.");
         }
+
+        if(!value.All(char.IsLetterOrDigit))
+        {
+            notification.AddError("Code has to be alphanumeric and without spaces.");
+        }
     }
 }
