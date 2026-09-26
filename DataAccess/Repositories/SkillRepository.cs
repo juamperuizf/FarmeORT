@@ -8,7 +8,8 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
 {
     public async Task<bool> ExistsByCodeAsync(string code)
     {
-        return await context.Skills.AnyAsync(skill => skill.Code == code);
+        var normalizedCode = code.ToUpperInvariant();
+        return await context.Skills.AnyAsync(skill => skill.Code.ToUpper() == normalizedCode);
     }
 
     public async Task AddAsync(Skill skill)
