@@ -85,4 +85,13 @@ public class SkillRepositoryTests
 
         Assert.IsTrue(exists);
     }
+
+    [TestMethod]
+    public async Task Should_ThrowDbUpdateException_When_CodeIsDuplicated()
+    {
+        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+        var duplicated = CreateSkill("SIXSEVEN");
+
+        await Assert.ThrowsExactlyAsync<DbUpdateException>(() => _repository.AddAsync(duplicated));
+    }
 }
