@@ -136,4 +136,15 @@ public class SkillTests
         CollectionAssert.AreEqual(new[] { "Description needs to be between 20 and 300 characters." },
             notification.Errors.ToArray());
     }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("   ")]
+    public void Should_ReturnNullSkillAndError_When_CategoryIsNullOrEmpty(string category)
+    {
+        var (skill, notification) = CreateWith(category: category);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Category can't be null or empty." }, notification.Errors.ToArray());
+    }
 }
