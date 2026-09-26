@@ -18,8 +18,9 @@ public class SkillTests
     [TestMethod]
     public void Should_CreateSkillAsActive_When_SkillIsCreated()
     {
-        var skill = new Skill("SIXSEVEN", "Six-Seven", "Descripcion de la skill de ejemplo", "Meme", 3);
+        var (skill, _) = CreateWith(description: "Descripcion de la skill de ejemplo");
 
+        Assert.IsNotNull(skill);
         Assert.IsTrue(skill.IsActive);
     }
 
@@ -35,9 +36,11 @@ public class SkillTests
     [TestMethod]
     public void Should_GenerateDifferentIds_When_TwoSkillsAreCreated()
     {
-        var skill1 = new Skill("SIXSEVEN", "Six-Seven", "description of the skill", "Meme", 3);
-        var skill2 = new Skill("DANCE", "Dance", "Description of the skill", "Meme", 5);
+        var (skill1, _) = CreateWith("SIXSEVEN", "Six-Seven", "description of the skill", "Meme", 3);
+        var (skill2, _) = CreateWith("DANCE", "Dance", "Description of the skill", "Meme", 5);
 
+        Assert.IsNotNull(skill1);
+        Assert.IsNotNull(skill2);
         Assert.AreNotEqual(skill1.Id, skill2.Id);
     }
 

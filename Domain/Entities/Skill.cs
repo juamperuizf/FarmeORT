@@ -8,7 +8,7 @@ public class Skill
     {
     }
 
-    public Skill(string code, string name, string description, string category, int difficulty)
+    private Skill(string code, string name, string description, string category, int difficulty)
     {
         Id = Guid.NewGuid();
         Code = code;

@@ -13,7 +13,8 @@ public class PlayerSkillTest
         var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
         Assert.IsNotNull(player);
-        var skill = new Skill("SIXSEVEN", "Six-Seven", "Sample skill description", "Meme", 3);
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Sample skill description", "Meme", 3);
+        Assert.IsNotNull(skill);
         var declaredAt = new DateOnly(2026, 9, 12);
 
         var playerSkill = new PlayerSkill(player, skill, 4, declaredAt);

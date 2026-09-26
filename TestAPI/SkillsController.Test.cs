@@ -29,7 +29,9 @@ public class SkillsControllerTests
 
     private static Skill CreateSkill()
     {
-        return new Skill("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        return skill;
     }
 
     private static string TokenFor(Role role)
