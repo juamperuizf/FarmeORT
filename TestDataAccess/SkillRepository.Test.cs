@@ -65,4 +65,14 @@ public class SkillRepositoryTests
 
         Assert.IsTrue(exists);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnFalse_When_CodeIsNotRegistered()
+    {
+        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+
+        var exists = await _repository.ExistsByCodeAsync("OTHERCODE");
+
+        Assert.IsFalse(exists);
+    }
 }
