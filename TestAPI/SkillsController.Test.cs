@@ -108,4 +108,17 @@ public class SkillsControllerTests
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
         _skillService.Verify(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_PostingSkillWithoutToken_AndNotCallService()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/skills", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _skillService.Verify(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()), Times.Never);
+    }
 }
