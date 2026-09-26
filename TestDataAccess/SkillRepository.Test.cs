@@ -75,4 +75,14 @@ public class SkillRepositoryTests
 
         Assert.IsFalse(exists);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnTrue_When_CodeExistsWithDifferentCase()
+    {
+        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+
+        var exists = await _repository.ExistsByCodeAsync("sixseven");
+
+        Assert.IsTrue(exists);
+    }
 }
