@@ -147,4 +147,16 @@ public class SkillTests
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Category can't be null or empty." }, notification.Errors.ToArray());
     }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(0)]
+    [DataRow(6)]
+    public void Should_ReturnNullSkillAndError_When_DifficultyIsOutOfRange(int difficulty)
+    {
+        var (skill, notification) = CreateWith(difficulty: difficulty);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Difficulty needs to be between 1 and 5." }, notification.Errors.ToArray());
+    }
 }
