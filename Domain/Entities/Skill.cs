@@ -31,7 +31,23 @@ public class Skill
         string category, int difficulty)
     {
         var notification = new Notification();
+
+        ValidateCode(code, notification);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
         var skill = new Skill(code, name, description, category, difficulty);
         return (skill, notification);
+    }
+
+    private static void ValidateCode(string value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Code can't be null or empty.");
+        }
     }
 }
