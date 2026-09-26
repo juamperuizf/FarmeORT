@@ -72,4 +72,24 @@ public class SkillsControllerTests
         Assert.AreEqual("SIXSEVEN", response.Code);
         Assert.IsTrue(response.IsActive);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequest_When_SkillServiceReturnsNotification()
+    {
+        var notification = new Notification();
+        notification.AddError("Code is already registered.");
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()))
+            .ReturnsAsync(((Skill?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PostAsJsonAsync("/api/skills", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Code is already registered." }, response.Errors.ToArray());
+    }
 }
