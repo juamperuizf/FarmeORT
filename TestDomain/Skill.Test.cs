@@ -113,4 +113,15 @@ public class SkillTests
         CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 40 characters." },
             notification.Errors.ToArray());
     }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("   ")]
+    public void Should_ReturnNullSkillAndError_When_DescriptionIsNullOrEmpty(string description)
+    {
+        var (skill, notification) = CreateWith(description: description);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Description can't be null or empty." }, notification.Errors.ToArray());
+    }
 }
