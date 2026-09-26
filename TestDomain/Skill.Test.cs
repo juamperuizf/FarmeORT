@@ -101,4 +101,16 @@ public class SkillTests
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Name can't be null or empty." }, notification.Errors.ToArray());
     }
+
+    [TestMethod]
+    [DataRow("Ab")]
+    [DataRow("Nombre de skill demasiado largo para ser valido")]
+    public void Should_ReturnNullSkillAndError_When_NameLengthIsOutOfRange(string name)
+    {
+        var (skill, notification) = CreateWith(name: name);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 40 characters." },
+            notification.Errors.ToArray());
+    }
 }
