@@ -1,3 +1,5 @@
+using Domain.Shared.Validation;
+
 namespace Domain.Entities;
 
 public class Skill
@@ -24,4 +26,12 @@ public class Skill
     public string Category { get; private set; } = string.Empty;
     public int Difficulty { get; private set; }
     public bool IsActive { get; private set; }
+
+    public static (Skill? Skill, Notification Notification) Create(string code, string name, string description,
+        string category, int difficulty)
+    {
+        var notification = new Notification();
+        var skill = new Skill(code, name, description, category, difficulty);
+        return (skill, notification);
+    }
 }
