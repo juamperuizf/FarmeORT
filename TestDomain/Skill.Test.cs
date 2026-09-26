@@ -78,4 +78,16 @@ public class SkillTests
         CollectionAssert.AreEqual(new[] { "Code needs to be between 5 and 20 characters." },
             notification.Errors.ToArray());
     }
+
+    [TestMethod]
+    [DataRow("ABC-123")]
+    [DataRow("ABC 123")]
+    public void Should_ReturnNullSkillAndError_When_CodeIsNotAlphanumeric(string code)
+    {
+        var (skill, notification) = CreateWith(code: code);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Code has to be alphanumeric and without spaces." },
+            notification.Errors.ToArray());
+    }
 }
