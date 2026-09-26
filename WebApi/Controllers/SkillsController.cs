@@ -12,7 +12,12 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateSkillRequest request)
     {
-        var (skill, _) = await skillService.CreateSkill(request);
+        var (skill, notification) = await skillService.CreateSkill(request);
+
+        if(notification.HasErrors)
+        {
+            return BadRequest(new ErrorResponse(notification.Errors));
+        }
 
         return Created($"/api/skills/{skill!.Id}", ToResponse(skill));
     }
