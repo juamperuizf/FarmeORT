@@ -66,4 +66,16 @@ public class SkillTests
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Code can't be null or empty." }, notification.Errors.ToArray());
     }
+
+    [TestMethod]
+    [DataRow("ABCD")]
+    [DataRow("ABCDEFGHIJKLMNOPQRSTU")]
+    public void Should_ReturnNullSkillAndError_When_CodeLengthIsOutOfRange(string code)
+    {
+        var (skill, notification) = CreateWith(code: code);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Code needs to be between 5 and 20 characters." },
+            notification.Errors.ToArray());
+    }
 }
