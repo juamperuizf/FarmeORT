@@ -159,4 +159,18 @@ public class SkillTests
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Difficulty needs to be between 1 and 5." }, notification.Errors.ToArray());
     }
+
+    [TestMethod]
+    public void Should_ReturnSkill_When_ValuesAreExactlyAtTheLimits()
+    {
+        var (minimum, minimumNotification) = CreateWith(new string('A', 5), new string('n', 3),
+            new string('d', 20), "C", 1);
+        var (maximum, maximumNotification) = CreateWith(new string('A', 20), new string('n', 40),
+            new string('d', 300), "C", 5);
+
+        Assert.IsFalse(minimumNotification.HasErrors);
+        Assert.IsNotNull(minimum);
+        Assert.IsFalse(maximumNotification.HasErrors);
+        Assert.IsNotNull(maximum);
+    }
 }
