@@ -36,6 +36,7 @@ public class Skill
         ValidateName(name, notification);
         ValidateDescription(description, notification);
         ValidateCategory(category, notification);
+        ValidateDifficulty(difficulty, notification);
 
         if(notification.HasErrors)
         {
@@ -98,6 +99,14 @@ public class Skill
         if(string.IsNullOrWhiteSpace(value))
         {
             notification.AddError("Category can't be null or empty.");
+        }
+    }
+
+    private static void ValidateDifficulty(int value, Notification notification)
+    {
+        if(value < 1 || value > 5)
+        {
+            notification.AddError("Difficulty needs to be between 1 and 5.");
         }
     }
 }
