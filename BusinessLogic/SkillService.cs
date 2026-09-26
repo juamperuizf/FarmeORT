@@ -10,15 +10,19 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
 {
     public async Task<(Skill? Skill, Notification Notification)> CreateSkill(CreateSkillRequest request)
     {
-        var notification = new Notification();
+        var (skill, notification) = Skill.Create(request.Code, request.Name, request.Description,
+            request.Category, request.Difficulty);
 
-        if(await skillRepository.ExistsByCodeAsync(request.Code))
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        if(await skillRepository.ExistsByCodeAsync(skill!.Code))
         {
             notification.AddError("Code is already registered.");
             return (null, notification);
         }
-
-        var skill = new Skill(request.Code, request.Name, request.Description, request.Category, request.Difficulty);
 
         await skillRepository.AddAsync(skill);
 
