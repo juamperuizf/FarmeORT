@@ -34,6 +34,7 @@ public class Skill
 
         ValidateCode(code, notification);
         ValidateName(name, notification);
+        ValidateDescription(description, notification);
 
         if(notification.HasErrors)
         {
@@ -74,6 +75,14 @@ public class Skill
         if(value.Length < 3 || value.Length > 40)
         {
             notification.AddError("Name needs to be between 3 and 40 characters.");
+        }
+    }
+
+    private static void ValidateDescription(string value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Description can't be null or empty.");
         }
     }
 }
