@@ -1,9 +1,20 @@
 using Domain.Entities;
+using Domain.Shared.Validation;
 namespace TestDomain;
 
 [TestClass]
 public class SkillTests
 {
+    private static (Skill? Skill, Notification Notification) CreateWith(
+        string code = "SIXSEVEN",
+        string name = "Six-Seven",
+        string description = "Skill de ejemplo con descripcion suficiente",
+        string category = "Meme",
+        int difficulty = 3)
+    {
+        return Skill.Create(code, name, description, category, difficulty);
+    }
+
     [TestMethod]
     public void Should_CreateSkillAsActive_When_SkillIsCreated()
     {
@@ -28,5 +39,20 @@ public class SkillTests
         var skill2 = new Skill("DANCE", "Dance", "Description of the skill", "Meme", 5);
 
         Assert.AreNotEqual(skill1.Id, skill2.Id);
+    }
+
+    [TestMethod]
+    public void Should_ReturnActiveSkillWithProvidedValues_When_DataIsValid()
+    {
+        var (skill, notification) = CreateWith();
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skill);
+        Assert.AreEqual("SIXSEVEN", skill.Code);
+        Assert.AreEqual("Six-Seven", skill.Name);
+        Assert.AreEqual("Skill de ejemplo con descripcion suficiente", skill.Description);
+        Assert.AreEqual("Meme", skill.Category);
+        Assert.AreEqual(3, skill.Difficulty);
+        Assert.IsTrue(skill.IsActive);
     }
 }
