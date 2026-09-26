@@ -16,10 +16,12 @@ public static class ServiceCollectionExtensions
     {
         services.AddDbContext<FarmeOrtDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<ITournamentRepository, TournamentRepository>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenGenerator>(new JwtTokenGenerator(jwtSigningKey));
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<ITournamentService, TournamentService>();
 
         return services;
     }
