@@ -173,4 +173,13 @@ public class SkillTests
         Assert.IsFalse(maximumNotification.HasErrors);
         Assert.IsNotNull(maximum);
     }
+
+    [TestMethod]
+    public void Should_ReturnAllErrors_When_SeveralFieldsAreInvalid()
+    {
+        var (skill, notification) = CreateWith("AB", "Ab", "corta", string.Empty, 9);
+
+        Assert.IsNull(skill);
+        Assert.HasCount(5, notification.Errors);
+    }
 }
