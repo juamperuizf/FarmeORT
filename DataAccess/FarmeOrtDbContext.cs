@@ -12,6 +12,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureUser(modelBuilder);
+        ConfigureSkill(modelBuilder);
     }
 
     private static void ConfigureUser(ModelBuilder modelBuilder)
@@ -20,6 +21,14 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         {
             user.HasIndex(u => u.Email).IsUnique();
             user.HasIndex(u => u.Nickname).IsUnique();
+        });
+    }
+
+    private static void ConfigureSkill(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Skill>(skill =>
+        {
+            skill.HasIndex(s => s.Code).IsUnique();
         });
     }
 }
