@@ -7,6 +7,8 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
 {
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<Skill> Skills => Set<Skill>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureUser(modelBuilder);
