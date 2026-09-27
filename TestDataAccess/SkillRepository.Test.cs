@@ -119,4 +119,15 @@ public class SkillRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnSkillsOfCategory_When_CategoryFilterIsGiven()
+    {
+        await _repository.AddAsync(CreateSkill("SIXSEVEN", category: "Meme"));
+        await _repository.AddAsync(CreateSkill("DANCE", category: "Movement"));
+
+        var skills = await _repository.GetAllAsync(new SkillFilter(null, "meme", null, null));
+
+        CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
+    }
 }
