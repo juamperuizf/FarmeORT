@@ -20,7 +20,15 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
 
     public async Task<IReadOnlyList<Skill>> GetAllAsync(SkillFilter filter)
     {
-        return await context.Skills.OrderBy(skill => skill.Code).ToListAsync();
+        var skills = context.Skills.AsQueryable();
+
+        if(filter.Name is not null)
+        {
+            var name = filter.Name.ToUpperInvariant();
+            skills = skills.Where(skill => skill.Name.ToUpper().Contains(name));
+        }
+
+        return await skills.OrderBy(skill => skill.Code).ToListAsync();
     }
 
     public Task<Skill?> GetByIdAsync(Guid id)
