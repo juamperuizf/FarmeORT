@@ -123,4 +123,28 @@ public class SkillsControllerTests
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
         _skillService.Verify(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_ReturnOkWithSkills_When_AuthenticatedUserGetsSkills(Role role)
+    {
+        var skill = CreateSkill();
+        _skillService.Setup(s => s.GetSkills(It.IsAny<GetSkillsQuery>()))
+            .ReturnsAsync(new List<Skill> { skill });
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = await client.GetAsync("/api/skills");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<List<SkillResponse>>();
+        Assert.IsNotNull(response);
+        Assert.HasCount(1, response);
+        Assert.AreEqual(skill.Id, response[0].Id);
+        Assert.AreEqual("SIXSEVEN", response[0].Code);
+    }
 }
