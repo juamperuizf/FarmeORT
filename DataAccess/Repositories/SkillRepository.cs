@@ -17,4 +17,9 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
         context.Skills.Add(skill);
         await context.SaveChangesAsync();
     }
+
+    public Task<IReadOnlyList<Skill>> GetAllAsync(SkillFilter filter)
+    {
+        throw new NotImplementedException();
+    }
 }
