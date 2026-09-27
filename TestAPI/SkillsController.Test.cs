@@ -227,4 +227,20 @@ public class SkillsControllerTests
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
         _skillService.Verify(s => s.GetSkill(It.IsAny<Guid>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow("difficulty=abc")]
+    [DataRow("isActive=maybe")]
+    public async Task Should_ReturnBadRequest_When_QueryFilterHasInvalidValue_AndNotCallService(string query)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Player));
+
+        using var result = await client.GetAsync($"/api/skills?{query}");
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        _skillService.Verify(s => s.GetSkills(It.IsAny<GetSkillsQuery>()), Times.Never);
+    }
 }
