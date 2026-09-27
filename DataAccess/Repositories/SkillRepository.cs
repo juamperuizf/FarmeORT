@@ -28,6 +28,12 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
             skills = skills.Where(skill => skill.Name.ToUpper().Contains(name));
         }
 
+        if(filter.Category is not null)
+        {
+            var category = filter.Category.ToUpperInvariant();
+            skills = skills.Where(skill => skill.Category.ToUpper() == category);
+        }
+
         return await skills.OrderBy(skill => skill.Code).ToListAsync();
     }
 
