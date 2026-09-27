@@ -180,4 +180,17 @@ public class SkillRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnSkill_When_IdExists()
+    {
+        var skill = CreateSkill("SIXSEVEN");
+        await _repository.AddAsync(skill);
+        _context.ChangeTracker.Clear();
+
+        var found = await _repository.GetByIdAsync(skill.Id);
+
+        Assert.IsNotNull(found);
+        Assert.AreEqual("SIXSEVEN", found.Code);
+    }
 }
