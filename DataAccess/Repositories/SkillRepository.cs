@@ -39,6 +39,11 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
             skills = skills.Where(skill => skill.Difficulty == filter.Difficulty);
         }
 
+        if(filter.IsActive is not null)
+        {
+            skills = skills.Where(skill => skill.IsActive == filter.IsActive);
+        }
+
         return await skills.OrderBy(skill => skill.Code).ToListAsync();
     }
 
