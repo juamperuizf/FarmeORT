@@ -47,8 +47,8 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
         return await skills.OrderBy(skill => skill.Code).ToListAsync();
     }
 
-    public Task<Skill?> GetByIdAsync(Guid id)
+    public async Task<Skill?> GetByIdAsync(Guid id)
     {
-        throw new NotImplementedException();
+        return await context.Skills.SingleOrDefaultAsync(skill => skill.Id == id);
     }
 }
