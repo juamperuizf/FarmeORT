@@ -130,4 +130,15 @@ public class SkillRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnSkillsOfDifficulty_When_DifficultyFilterIsGiven()
+    {
+        await _repository.AddAsync(CreateSkill("SIXSEVEN", difficulty: 3));
+        await _repository.AddAsync(CreateSkill("DANCE", difficulty: 5));
+
+        var skills = await _repository.GetAllAsync(new SkillFilter(null, null, 5, null));
+
+        CollectionAssert.AreEqual(new[] { "DANCE" }, skills.Select(s => s.Code).ToArray());
+    }
 }
