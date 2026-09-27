@@ -94,4 +94,14 @@ public class SkillServiceTests
 
         Assert.AreEqual(skill, found);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNull_When_GettingSkillThatDoesNotExist()
+    {
+        var service = CreateService();
+
+        var found = await service.GetSkill(Guid.NewGuid());
+
+        Assert.IsNull(found);
+    }
 }
