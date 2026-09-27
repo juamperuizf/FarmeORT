@@ -166,4 +166,19 @@ public class SkillsControllerTests
         Assert.AreEqual(skill.Id, response.Id);
         Assert.AreEqual("SIXSEVEN", response.Code);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_SkillDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        _skillService.Setup(s => s.GetSkill(id)).ReturnsAsync((Skill?)null);
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Player));
+
+        using var result = await client.GetAsync($"/api/skills/{id}");
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+    }
 }
