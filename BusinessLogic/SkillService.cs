@@ -36,8 +36,8 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
         return await skillRepository.GetAllAsync(filter);
     }
 
-    public Task<Skill?> GetSkill(Guid id)
+    public async Task<Skill?> GetSkill(Guid id)
     {
-        throw new NotImplementedException();
+        return await skillRepository.GetByIdAsync(id);
     }
 }

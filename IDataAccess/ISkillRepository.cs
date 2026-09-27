@@ -9,4 +9,6 @@ public interface ISkillRepository
     Task AddAsync(Skill skill);
 
     Task<IReadOnlyList<Skill>> GetAllAsync(SkillFilter filter);
+
+    Task<Skill?> GetByIdAsync(Guid id);
 }

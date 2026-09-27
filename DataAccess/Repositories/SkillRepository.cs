@@ -22,4 +22,9 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
     {
         throw new NotImplementedException();
     }
+
+    public Task<Skill?> GetByIdAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
 }
