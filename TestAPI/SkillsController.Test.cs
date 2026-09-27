@@ -213,4 +213,18 @@ public class SkillsControllerTests
         _skillService.Verify(s => s.GetSkills(It.Is<GetSkillsQuery>(q =>
             q.Name == "six" && q.Category == "Meme" && q.Difficulty == 3 && q.IsActive == true)), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_SkillIdIsNotAGuid()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Player));
+
+        using var result = await client.GetAsync("/api/skills/not-a-guid");
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        _skillService.Verify(s => s.GetSkill(It.IsAny<Guid>()), Times.Never);
+    }
 }
