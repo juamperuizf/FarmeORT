@@ -141,4 +141,20 @@ public class SkillRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "DANCE" }, skills.Select(s => s.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnSkillsByActiveState_When_IsActiveFilterIsGiven()
+    {
+        var inactive = CreateSkill("DANCE");
+        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+        await _repository.AddAsync(inactive);
+        _context.Entry(inactive).Property(skill => skill.IsActive).CurrentValue = false;
+        await _context.SaveChangesAsync();
+
+        var active = await _repository.GetAllAsync(new SkillFilter(null, null, null, true));
+        var inactives = await _repository.GetAllAsync(new SkillFilter(null, null, null, false));
+
+        CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, active.Select(s => s.Code).ToArray());
+        CollectionAssert.AreEqual(new[] { "DANCE" }, inactives.Select(s => s.Code).ToArray());
+    }
 }
