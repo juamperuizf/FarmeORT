@@ -157,4 +157,15 @@ public class SkillRepositoryTests
         CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, active.Select(s => s.Code).ToArray());
         CollectionAssert.AreEqual(new[] { "DANCE" }, inactives.Select(s => s.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_IgnoreTextFilters_When_NameAndCategoryAreBlank()
+    {
+        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+        await _repository.AddAsync(CreateSkill("DANCE"));
+
+        var skills = await _repository.GetAllAsync(new SkillFilter("   ", string.Empty, null, null));
+
+        CollectionAssert.AreEqual(new[] { "DANCE", "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
+    }
 }
