@@ -37,7 +37,12 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     {
         var skill = await skillService.GetSkill(id);
 
-        return Ok(ToResponse(skill!));
+        if(skill is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(ToResponse(skill));
     }
 
     private static SkillResponse ToResponse(Skill skill)
