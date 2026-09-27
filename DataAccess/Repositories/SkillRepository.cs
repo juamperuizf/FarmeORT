@@ -22,13 +22,13 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
     {
         var skills = context.Skills.AsQueryable();
 
-        if(filter.Name is not null)
+        if(!string.IsNullOrWhiteSpace(filter.Name))
         {
             var name = filter.Name.ToUpperInvariant();
             skills = skills.Where(skill => skill.Name.ToUpper().Contains(name));
         }
 
-        if(filter.Category is not null)
+        if(!string.IsNullOrWhiteSpace(filter.Category))
         {
             var category = filter.Category.ToUpperInvariant();
             skills = skills.Where(skill => skill.Category.ToUpper() == category);
