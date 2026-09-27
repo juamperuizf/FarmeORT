@@ -1,6 +1,7 @@
 using DataAccess;
 using DataAccess.Repositories;
 using Domain.Entities;
+using IDataAccess;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,9 +32,10 @@ public class SkillRepositoryTests
         _connection.Dispose();
     }
 
-    private static Skill CreateSkill(string code = "SIXSEVEN")
+    private static Skill CreateSkill(string code = "SIXSEVEN", string name = "Six-Seven",
+        string category = "Meme", int difficulty = 3)
     {
-        var (skill, _) = Skill.Create(code, "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        var (skill, _) = Skill.Create(code, name, "Skill de ejemplo con descripcion suficiente", category, difficulty);
         Assert.IsNotNull(skill);
         return skill;
     }
@@ -93,5 +95,17 @@ public class SkillRepositoryTests
         var duplicated = CreateSkill("SIXSEVEN");
 
         await Assert.ThrowsExactlyAsync<DbUpdateException>(() => _repository.AddAsync(duplicated));
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnAllSkillsOrderedByCode_When_NoFiltersAreGiven()
+    {
+        await _repository.AddAsync(CreateSkill("ZULU1"));
+        await _repository.AddAsync(CreateSkill("ALPHA"));
+        await _repository.AddAsync(CreateSkill("MIKE1"));
+
+        var skills = await _repository.GetAllAsync(new SkillFilter(null, null, null, null));
+
+        CollectionAssert.AreEqual(new[] { "ALPHA", "MIKE1", "ZULU1" }, skills.Select(s => s.Code).ToArray());
     }
 }
