@@ -108,4 +108,15 @@ public class SkillRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "ALPHA", "MIKE1", "ZULU1" }, skills.Select(s => s.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnSkillsWhoseNameContainsText_When_NameFilterIsGiven()
+    {
+        await _repository.AddAsync(CreateSkill("SIXSEVEN", name: "Six-Seven"));
+        await _repository.AddAsync(CreateSkill("DANCE", name: "Dance"));
+
+        var skills = await _repository.GetAllAsync(new SkillFilter("X-SEV", null, null, null));
+
+        CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
+    }
 }
