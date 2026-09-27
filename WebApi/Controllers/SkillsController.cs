@@ -24,6 +24,14 @@ public class SkillsController(ISkillService skillService) : ControllerBase
         return Created($"/api/skills/{skill!.Id}", ToResponse(skill));
     }
 
+    [HttpGet]
+    public async Task<IActionResult> GetAll(string? name, string? category, int? difficulty, bool? isActive)
+    {
+        var skills = await skillService.GetSkills(new GetSkillsQuery(name, category, difficulty, isActive));
+
+        return Ok(skills.Select(ToResponse));
+    }
+
     private static SkillResponse ToResponse(Skill skill)
     {
         return new SkillResponse(skill.Id, skill.Code, skill.Name, skill.Description, skill.Category,

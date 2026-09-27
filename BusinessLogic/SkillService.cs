@@ -28,4 +28,9 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
 
         return (skill, notification);
     }
+
+    public Task<IReadOnlyList<Skill>> GetSkills(GetSkillsQuery query)
+    {
+        throw new NotImplementedException();
+    }
 }

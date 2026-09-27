@@ -7,4 +7,6 @@ namespace IBusinessLogic;
 public interface ISkillService
 {
     Task<(Skill? Skill, Notification Notification)> CreateSkill(CreateSkillRequest request);
+
+    Task<IReadOnlyList<Skill>> GetSkills(GetSkillsQuery query);
 }
