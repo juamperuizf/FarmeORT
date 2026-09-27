@@ -181,4 +181,20 @@ public class SkillsControllerTests
 
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
     }
+
+    [TestMethod]
+    [DataRow("/api/skills")]
+    [DataRow("/api/skills/3f2b8c1e-5d4a-4c7e-9b1a-2f6d8e0a7c11")]
+    public async Task Should_ReturnUnauthorized_When_GettingSkillsWithoutToken_AndNotCallService(string route)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync(route);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _skillService.Verify(s => s.GetSkills(It.IsAny<GetSkillsQuery>()), Times.Never);
+        _skillService.Verify(s => s.GetSkill(It.IsAny<Guid>()), Times.Never);
+    }
 }
