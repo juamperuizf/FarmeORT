@@ -193,4 +193,14 @@ public class SkillRepositoryTests
         Assert.IsNotNull(found);
         Assert.AreEqual("SIXSEVEN", found.Code);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNull_When_IdDoesNotExist()
+    {
+        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+
+        var found = await _repository.GetByIdAsync(Guid.NewGuid());
+
+        Assert.IsNull(found);
+    }
 }
