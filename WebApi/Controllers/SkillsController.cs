@@ -32,6 +32,14 @@ public class SkillsController(ISkillService skillService) : ControllerBase
         return Ok(skills.Select(ToResponse));
     }
 
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var skill = await skillService.GetSkill(id);
+
+        return Ok(ToResponse(skill!));
+    }
+
     private static SkillResponse ToResponse(Skill skill)
     {
         return new SkillResponse(skill.Id, skill.Code, skill.Name, skill.Description, skill.Category,

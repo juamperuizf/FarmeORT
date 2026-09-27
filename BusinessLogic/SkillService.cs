@@ -33,4 +33,9 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
     {
         throw new NotImplementedException();
     }
+
+    public Task<Skill?> GetSkill(Guid id)
+    {
+        throw new NotImplementedException();
+    }
 }
