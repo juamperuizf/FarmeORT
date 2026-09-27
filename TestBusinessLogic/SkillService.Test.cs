@@ -72,7 +72,7 @@ public class SkillServiceTests
         var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
         Assert.IsNotNull(skill);
         _skillRepository.Setup(r => r.GetAllAsync(It.IsAny<SkillFilter>()))
-            .ReturnsAsync(new List<Skill> { skill });
+            .ReturnsAsync([skill]);
         var service = CreateService();
 
         var skills = await service.GetSkills(new GetSkillsQuery("six", "Meme", 3, true));

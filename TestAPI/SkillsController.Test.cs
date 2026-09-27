@@ -132,7 +132,7 @@ public class SkillsControllerTests
     {
         var skill = CreateSkill();
         _skillService.Setup(s => s.GetSkills(It.IsAny<GetSkillsQuery>()))
-            .ReturnsAsync(new List<Skill> { skill });
+            .ReturnsAsync([skill]);
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -201,7 +201,7 @@ public class SkillsControllerTests
     [TestMethod]
     public async Task Should_PassQueryFiltersToService_When_GettingSkillsWithQueryString()
     {
-        _skillService.Setup(s => s.GetSkills(It.IsAny<GetSkillsQuery>())).ReturnsAsync(new List<Skill>());
+        _skillService.Setup(s => s.GetSkills(It.IsAny<GetSkillsQuery>())).ReturnsAsync([]);
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
