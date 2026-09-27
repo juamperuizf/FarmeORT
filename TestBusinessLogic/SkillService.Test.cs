@@ -81,4 +81,17 @@ public class SkillServiceTests
         _skillRepository.Verify(r => r.GetAllAsync(It.Is<SkillFilter>(f =>
             f.Name == "six" && f.Category == "Meme" && f.Difficulty == 3 && f.IsActive == true)), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnRepositorySkill_When_GettingSkillById()
+    {
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        var service = CreateService();
+
+        var found = await service.GetSkill(skill.Id);
+
+        Assert.AreEqual(skill, found);
+    }
 }
