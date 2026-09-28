@@ -1,0 +1,126 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using DataAccess.Security;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Shared.Validation;
+using IBusinessLogic;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Models;
+using Moq;
+using WebApi;
+using WebApi.Controllers;
+
+namespace TestAPI;
+
+[TestClass]
+public class SkillsControllerTests
+{
+    private readonly Mock<ISkillService> _skillService = new();
+
+    private static CreateSkillRequest ValidRequest()
+    {
+        return new CreateSkillRequest("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+    }
+
+    private static Skill CreateSkill()
+    {
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        return skill;
+    }
+
+    private static string TokenFor(Role role)
+    {
+        return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role);
+    }
+
+    private WebApplication CreateApplication()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(SkillsController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddSingleton(_skillService.Object);
+
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnCreatedWithLocation_When_AdministratorPostsValidSkill()
+    {
+        var skill = CreateSkill();
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()))
+            .ReturnsAsync((skill, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PostAsJsonAsync("/api/skills", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        Assert.AreEqual($"/api/skills/{skill.Id}", result.Headers.Location?.OriginalString);
+        var response = await result.Content.ReadFromJsonAsync<SkillResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(skill.Id, response.Id);
+        Assert.AreEqual("SIXSEVEN", response.Code);
+        Assert.IsTrue(response.IsActive);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequest_When_SkillServiceReturnsNotification()
+    {
+        var notification = new Notification();
+        notification.AddError("Code is already registered.");
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()))
+            .ReturnsAsync(((Skill?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PostAsJsonAsync("/api/skills", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Code is already registered." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public async Task Should_ReturnForbidden_When_NonAdministratorPostsSkill_AndNotCallService(Role role)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = await client.PostAsJsonAsync("/api/skills", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _skillService.Verify(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_PostingSkillWithoutToken_AndNotCallService()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/skills", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _skillService.Verify(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()), Times.Never);
+    }
+}
