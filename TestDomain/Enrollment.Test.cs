@@ -15,8 +15,9 @@ public class EnrollmentTest
             "hashedPassword", new DateOnly(1990, 1, 1), Role.Organizer);
         Assert.IsNotNull(player);
         Assert.IsNotNull(organizer);
-        var tournament = new Tournament("TORNEO1", "Copa FarmeORT", "Sample tournament description",
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
             new DateTime(2026, 10, 1), new DateTime(2026, 10, 15), 16, organizer);
+        Assert.IsNotNull(tournament);
 
         var enrollment1 = new Enrollment(player, tournament, new DateTime(2026, 9, 12, 14, 30, 0));
         var enrollment2 = new Enrollment(player, tournament, new DateTime(2026, 9, 12, 14, 31, 0));
@@ -33,8 +34,9 @@ public class EnrollmentTest
             "hashedPassword", new DateOnly(1990, 1, 1), Role.Organizer);
         Assert.IsNotNull(player);
         Assert.IsNotNull(organizer);
-        var tournament = new Tournament("TORNEO1", "Copa FarmeORT", "Sample tournament description",
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
             new DateTime(2026, 10, 1), new DateTime(2026, 10, 15), 16, organizer);
+        Assert.IsNotNull(tournament);
         var registeredAt = new DateTime(2026, 9, 12, 14, 30, 0);
 
         var enrollment = new Enrollment(player, tournament, registeredAt);

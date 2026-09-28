@@ -134,4 +134,25 @@ public class UserRepositoryTests
 
         Assert.IsNull(found);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnUser_When_IdIsRegistered()
+    {
+        var user = CreateUser();
+        await _repository.AddAsync(user);
+        _context.ChangeTracker.Clear();
+
+        var found = await _repository.GetByIdAsync(user.Id);
+
+        Assert.IsNotNull(found);
+        Assert.AreEqual(user.Id, found.Id);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNull_When_IdIsNotRegistered()
+    {
+        var found = await _repository.GetByIdAsync(Guid.NewGuid());
+
+        Assert.IsNull(found);
+    }
 }

@@ -37,6 +37,7 @@ public static class AuthorizationConfiguration
                 .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
                 .RequireAuthenticatedUser()
                 .RequireRole("Organizer"));
+
             options.AddPolicy(AdministratorOnly, policy => policy
                 .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
                 .RequireAuthenticatedUser()

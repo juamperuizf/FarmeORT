@@ -21,6 +21,11 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
         return await context.Users.SingleOrDefaultAsync(user => user.Email == email);
     }
 
+    public async Task<User?> GetByIdAsync(Guid id)
+    {
+        return await context.Users.SingleOrDefaultAsync(user => user.Id == id);
+    }
+
     public async Task AddAsync(User user)
     {
         context.Users.Add(user);

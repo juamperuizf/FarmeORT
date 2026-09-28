@@ -6,12 +6,13 @@ namespace DataAccess;
 public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
-
+    public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<Skill> Skills => Set<Skill>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureUser(modelBuilder);
+        ConfigureTournament(modelBuilder);
         ConfigureSkill(modelBuilder);
     }
 
@@ -21,6 +22,17 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         {
             user.HasIndex(u => u.Email).IsUnique();
             user.HasIndex(u => u.Nickname).IsUnique();
+        });
+    }
+
+    private static void ConfigureTournament(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Tournament>(tournament =>
+        {
+            tournament.HasIndex(t => t.Code).IsUnique();
+            tournament.HasOne(t => t.Organizer)
+                .WithMany()
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 

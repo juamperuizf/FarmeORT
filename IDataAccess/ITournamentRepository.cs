@@ -1,0 +1,10 @@
+using Domain.Entities;
+
+namespace IDataAccess;
+
+public interface ITournamentRepository
+{
+    Task<bool> ExistsByCodeAsync(string code);
+
+    Task AddAsync(Tournament tournament);
+}
