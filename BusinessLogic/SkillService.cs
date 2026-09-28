@@ -28,4 +28,16 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
 
         return (skill, notification);
     }
+
+    public async Task<IReadOnlyList<Skill>> GetSkills(GetSkillsQuery query)
+    {
+        var filter = new SkillFilter(query.Name, query.Category, query.Difficulty, query.IsActive);
+
+        return await skillRepository.GetAllAsync(filter);
+    }
+
+    public async Task<Skill?> GetSkill(Guid id)
+    {
+        return await skillRepository.GetByIdAsync(id);
+    }
 }
