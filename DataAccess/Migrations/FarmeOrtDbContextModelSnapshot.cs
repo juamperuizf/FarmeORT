@@ -73,7 +73,7 @@ namespace DataAccess.Migrations
 
                     b.ToTable("Tournaments");
                     b.ToTable("Skills");
-                });
+                }));
 
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {

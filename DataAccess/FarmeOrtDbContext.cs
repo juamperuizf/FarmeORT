@@ -6,7 +6,6 @@ namespace DataAccess;
 public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
-
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<Skill> Skills => Set<Skill>();
 
@@ -34,6 +33,9 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             tournament.HasOne(t => t.Organizer)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
     private static void ConfigureSkill(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Skill>(skill =>
