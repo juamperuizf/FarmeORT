@@ -23,6 +23,7 @@ namespace DataAccess.Migrations
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
             modelBuilder.Entity("Domain.Entities.Tournament", b =>
+            modelBuilder.Entity("Domain.Entities.Skill", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -30,6 +31,9 @@ namespace DataAccess.Migrations
 
                     b.Property<int>("Capacity")
                         .HasColumnType("int");
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -41,6 +45,11 @@ namespace DataAccess.Migrations
 
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -63,6 +72,7 @@ namespace DataAccess.Migrations
                     b.HasIndex("OrganizerId");
 
                     b.ToTable("Tournaments");
+                    b.ToTable("Skills");
                 });
 
             modelBuilder.Entity("Domain.Entities.User", b =>

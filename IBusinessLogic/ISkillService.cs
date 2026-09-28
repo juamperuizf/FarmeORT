@@ -1,0 +1,14 @@
+using Domain.Entities;
+using Domain.Shared.Validation;
+using Models;
+
+namespace IBusinessLogic;
+
+public interface ISkillService
+{
+    Task<(Skill? Skill, Notification Notification)> CreateSkill(CreateSkillRequest request);
+
+    Task<IReadOnlyList<Skill>> GetSkills(GetSkillsQuery query);
+
+    Task<Skill?> GetSkill(Guid id);
+}

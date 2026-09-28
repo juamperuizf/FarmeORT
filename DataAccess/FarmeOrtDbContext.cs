@@ -8,11 +8,13 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     public DbSet<User> Users => Set<User>();
 
     public DbSet<Tournament> Tournaments => Set<Tournament>();
+    public DbSet<Skill> Skills => Set<Skill>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureUser(modelBuilder);
         ConfigureTournament(modelBuilder);
+        ConfigureSkill(modelBuilder);
     }
 
     private static void ConfigureUser(ModelBuilder modelBuilder)
@@ -32,6 +34,11 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             tournament.HasOne(t => t.Organizer)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
+    private static void ConfigureSkill(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Skill>(skill =>
+        {
+            skill.HasIndex(s => s.Code).IsUnique();
         });
     }
 }
