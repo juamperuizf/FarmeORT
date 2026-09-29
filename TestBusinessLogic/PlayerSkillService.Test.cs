@@ -1,6 +1,7 @@
 using BusinessLogic;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
 using Moq;
@@ -52,5 +53,21 @@ public class PlayerSkillServiceTests
         Assert.AreEqual(4, declaration.MasteryLevel);
         Assert.AreNotEqual(default, declaration.DeclaredAt);
         _playerSkillRepository.Verify(r => r.AddAsync(declaration), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_RejectMasteryLevelOutsideRange_When_DeclaringSkill()
+    {
+        var player = CreatePlayer();
+        var skill = CreateSkill();
+        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        var service = CreateService();
+
+        var (declaration, notification) = await service.DeclareSkill(player.Id, new PlayerSkillRequest(skill.Id, 0));
+
+        Assert.IsNull(declaration);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
+        _playerSkillRepository.Verify(r => r.AddAsync(It.IsAny<PlayerSkill>()), Times.Never);
     }
 }

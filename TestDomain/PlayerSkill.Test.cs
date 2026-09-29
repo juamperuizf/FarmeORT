@@ -33,4 +33,19 @@ public class PlayerSkillTest
         Assert.IsNull(playerSkill.Player);
         Assert.AreEqual(0, playerSkill.MasteryLevel);
     }
+
+    [TestMethod]
+    public void Should_ReturnValidationError_When_MasteryLevelIsOutsideRange()
+    {
+        var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
+        Assert.IsNotNull(player);
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Sample skill description", "Meme", 3);
+        Assert.IsNotNull(skill);
+
+        var (declaration, notification) = PlayerSkill.Create(player, skill, 0, new DateOnly(2026, 9, 29));
+
+        Assert.IsNull(declaration);
+        Assert.IsTrue(notification.HasErrors);
+    }
 }
