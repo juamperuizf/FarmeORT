@@ -218,4 +218,15 @@ public class SkillTests
         Assert.AreEqual("Meme", skill.Category);
         Assert.AreEqual(3, skill.Difficulty);
     }
+
+    [TestMethod]
+    public void Should_BeInactive_When_SkillIsDeactivated()
+    {
+        var (skill, _) = CreateWith();
+        Assert.IsNotNull(skill);
+
+        skill.Deactivate();
+
+        Assert.IsFalse(skill.IsActive);
+    }
 }
