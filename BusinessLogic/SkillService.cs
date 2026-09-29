@@ -41,8 +41,14 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
         return await skillRepository.GetByIdAsync(id);
     }
 
-    public Task<(Skill? Skill, Notification Notification)> UpdateSkill(Guid id, UpdateSkillRequest request)
+    public async Task<(Skill? Skill, Notification Notification)> UpdateSkill(Guid id, UpdateSkillRequest request)
     {
-        throw new NotImplementedException();
+        var skill = await skillRepository.GetByIdAsync(id);
+
+        var notification = skill!.Update(request.Name, request.Description, request.Category, request.Difficulty);
+
+        await skillRepository.UpdateAsync(skill);
+
+        return (skill, notification);
     }
 }
