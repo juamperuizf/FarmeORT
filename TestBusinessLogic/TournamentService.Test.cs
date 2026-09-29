@@ -1,6 +1,7 @@
 using BusinessLogic;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
 using Moq;
@@ -60,6 +61,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
         _tournamentRepository.Verify(r => r.AddAsync(It.IsAny<Tournament>()), Times.Never);
     }
 
