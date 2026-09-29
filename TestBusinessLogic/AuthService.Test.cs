@@ -1,6 +1,7 @@
 using BusinessLogic;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
 using Moq;
@@ -41,7 +42,7 @@ public class AuthServiceTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnNullResponseWithoutErrors_When_EmailDoesNotExist()
+    public async Task Should_ReportAuthenticationFailure_When_EmailDoesNotExist()
     {
         _userRepository.Setup(r => r.GetByEmailAsync("missing@mail.com")).ReturnsAsync((User?)null);
         var service = CreateService();
@@ -50,7 +51,8 @@ public class AuthServiceTests
         var (response, notification) = await service.Login(request);
 
         Assert.IsNull(response);
-        Assert.IsFalse(notification.HasErrors);
+        Assert.HasCount(1, notification.Errors);
+        Assert.AreEqual(NotificationErrorKind.AuthenticationFailed, notification.Errors[0].Kind);
         _tokenGenerator.Verify(t => t.GenerateToken(It.IsAny<Guid>(), It.IsAny<Role>()), Times.Never);
     }
 
