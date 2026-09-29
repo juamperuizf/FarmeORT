@@ -136,4 +136,17 @@ public class SkillServiceTests
         Assert.AreEqual(4, skill.Difficulty);
         _skillRepository.Verify(r => r.UpdateAsync(existing), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNullWithoutErrors_When_SkillToUpdateDoesNotExist()
+    {
+        _skillRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Skill?)null);
+        var service = CreateService();
+
+        var (skill, notification) = await service.UpdateSkill(Guid.NewGuid(), ValidUpdateRequest());
+
+        Assert.IsNull(skill);
+        Assert.IsFalse(notification.HasErrors);
+        _skillRepository.Verify(r => r.UpdateAsync(It.IsAny<Skill>()), Times.Never);
+    }
 }
