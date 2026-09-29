@@ -59,8 +59,19 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         return await tournamentRepository.GetAllAsync(filter);
     }
 
-    public Task<(Tournament? Tournament, Notification Notification)> GetTournament(Guid id, bool isAuthenticated)
+    public async Task<(Tournament? Tournament, Notification Notification)> GetTournament(Guid id,
+        bool isAuthenticated)
     {
-        throw new NotImplementedException();
+        var visibleStatuses = isAuthenticated ? AllStatuses : PublicStatuses;
+        var tournament = await tournamentRepository.GetByIdAsync(id);
+        var notification = new Notification();
+
+        if(tournament is null || !visibleStatuses.Contains(tournament.Status))
+        {
+            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
+        return (tournament, notification);
     }
 }

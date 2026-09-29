@@ -9,4 +9,6 @@ public interface ITournamentRepository
     Task AddAsync(Tournament tournament);
 
     Task<IReadOnlyList<Tournament>> GetAllAsync(TournamentFilter filter);
+
+    Task<Tournament?> GetByIdAsync(Guid id);
 }

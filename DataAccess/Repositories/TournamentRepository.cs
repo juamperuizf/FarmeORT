@@ -21,4 +21,9 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
     {
         throw new NotImplementedException();
     }
+
+    public Task<Tournament?> GetByIdAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
 }
