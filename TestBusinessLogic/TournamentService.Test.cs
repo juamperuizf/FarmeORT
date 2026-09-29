@@ -108,4 +108,25 @@ public class TournamentServiceTests
         Assert.IsTrue(notification.HasErrors);
         _tournamentRepository.Verify(r => r.AddAsync(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnRepositoryTournaments_When_GettingTournamentsAsAnonymous()
+    {
+        var organizer = CreateOrganizer();
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+        Assert.IsNotNull(tournament);
+        _tournamentRepository.Setup(r => r.GetAllAsync(It.IsAny<TournamentFilter>())).ReturnsAsync([tournament]);
+        var service = CreateService();
+
+        var tournaments = await service.GetTournaments(new GetTournamentsQuery(), isAuthenticated: false);
+
+        CollectionAssert.AreEqual(new[] { tournament }, tournaments.ToArray());
+        _tournamentRepository.Verify(r => r.GetAllAsync(It.Is<TournamentFilter>(f =>
+            f.VisibleStatuses.Count == 3
+            && f.VisibleStatuses.Contains(TournamentStatus.Open)
+            && f.VisibleStatuses.Contains(TournamentStatus.InProgress)
+            && f.VisibleStatuses.Contains(TournamentStatus.Finished)
+            && !f.VisibleStatuses.Contains(TournamentStatus.Cancelled))), Times.Once);
+    }
 }
