@@ -171,4 +171,15 @@ public class TournamentRepositoryTests
         Assert.IsNotNull(found);
         Assert.AreEqual("TORNEO1", found.Code);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNull_When_IdDoesNotExist()
+    {
+        var organizer = await AddOrganizerAsync();
+        await _repository.AddAsync(CreateTournament(organizer, "TORNEO1"));
+
+        var found = await _repository.GetByIdAsync(Guid.NewGuid());
+
+        Assert.IsNull(found);
+    }
 }
