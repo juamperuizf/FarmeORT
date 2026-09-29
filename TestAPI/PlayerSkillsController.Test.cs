@@ -78,4 +78,25 @@ public class PlayerSkillsControllerTests
         Assert.AreEqual(4, response.MasteryLevel);
         Assert.AreEqual(new DateOnly(2026, 9, 29), response.DeclaredAt);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnOwnDeclaredSkills_When_PlayerGetsRepertoire()
+    {
+        var declaration = CreateDeclaration();
+        _playerSkillService.Setup(s => s.GetSkills(declaration.Player.Id))
+            .ReturnsAsync([declaration]);
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = CreatePlayerClient(app, declaration.Player.Id);
+
+        using var result = await client.GetAsync("/api/me/skills");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<List<PlayerSkillResponse>>();
+        Assert.IsNotNull(response);
+        Assert.HasCount(1, response);
+        Assert.AreEqual(declaration.Skill.Id, response[0].SkillId);
+        Assert.AreEqual(4, response[0].MasteryLevel);
+        _playerSkillService.Verify(s => s.GetSkills(declaration.Player.Id), Times.Once);
+    }
 }
