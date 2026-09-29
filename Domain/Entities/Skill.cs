@@ -49,12 +49,23 @@ public class Skill
 
     public Notification Update(string name, string description, string category, int difficulty)
     {
+        var notification = new Notification();
+
+        ValidateName(name, notification);
+        ValidateDescription(description, notification);
+        ValidateCategory(category, notification);
+        ValidateDifficulty(difficulty, notification);
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
         Name = name;
         Description = description;
         Category = category;
         Difficulty = difficulty;
-
-        return new Notification();
+        return notification;
     }
 
     private static void ValidateCode(string value, Notification notification)
