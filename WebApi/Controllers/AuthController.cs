@@ -35,12 +35,7 @@ public class AuthController(IUserService userService, IAuthService authService) 
             return NotificationHttpResult.From(notification);
         }
 
-        if(response is null)
-        {
-            return Unauthorized();
-        }
-
-        return Ok(response);
+        return Ok(response!);
     }
 
     private static PlayerResponse ToResponse(User user)

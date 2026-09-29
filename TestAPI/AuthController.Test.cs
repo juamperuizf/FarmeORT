@@ -231,7 +231,9 @@ public class AuthControllerTests
     public async Task Should_ReturnUnauthorized_When_CredentialsAreInvalid()
     {
         var request = new LoginRequest("bruno@mail.com", "WrongPassword#123");
-        _authService.Setup(s => s.Login(request)).ReturnsAsync(((LoginResponse?)null, new Notification()));
+        var notification = new Notification();
+        notification.AddError("Invalid credentials.", NotificationErrorKind.AuthenticationFailed);
+        _authService.Setup(s => s.Login(request)).ReturnsAsync(((LoginResponse?)null, notification));
         var controller = CreateController();
 
         var result = await controller.Login(request);
