@@ -218,4 +218,23 @@ public class TournamentsControllerTests
         _tournamentService.Verify(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), It.IsAny<bool>()),
             Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnOkWithTournament_When_TournamentExists()
+    {
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.GetTournament(tournament.Id, false))
+            .ReturnsAsync((tournament, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync($"/api/tournaments/{tournament.Id}");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<TournamentDetailResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(tournament.Id, response.Id);
+        Assert.AreEqual("TORNEO1", response.Code);
+    }
 }
