@@ -268,4 +268,26 @@ public class SkillsControllerTests
         Assert.AreEqual(skill.Id, response.Id);
         Assert.AreEqual("SIXSEVEN", response.Code);
     }
+
+    [TestMethod]
+    public async Task Should_PassRequestToService_When_AdministratorPutsSkill()
+    {
+        var skill = CreateSkill();
+        _skillService.Setup(s => s.UpdateSkill(skill.Id, It.IsAny<UpdateSkillRequest>()))
+            .ReturnsAsync((skill, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{skill.Id}", ValidUpdateRequest(false));
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _skillService.Verify(s => s.UpdateSkill(skill.Id, It.Is<UpdateSkillRequest>(r =>
+            r.Name == "Six-Seven 2"
+            && r.Description == "Descripcion actualizada de la skill"
+            && r.Category == "Dance"
+            && r.Difficulty == 4
+            && !r.IsActive)), Times.Once);
+    }
 }
