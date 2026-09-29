@@ -109,4 +109,20 @@ public class TournamentRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnOnlyTournamentsOfStatus_When_StatusFilterIsGiven()
+    {
+        var organizer = await AddOrganizerAsync();
+        var open = CreateTournament(organizer, "TORNEO1");
+        var inProgress = CreateTournament(organizer, "TORNEO2");
+        SetStatus(inProgress, TournamentStatus.InProgress);
+        await _repository.AddAsync(open);
+        await _repository.AddAsync(inProgress);
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses, TournamentStatus.InProgress));
+
+        CollectionAssert.AreEqual(new[] { "TORNEO2" }, tournaments.Select(t => t.Code).ToArray());
+    }
 }
