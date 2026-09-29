@@ -27,9 +27,14 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
             return (null, notification);
         }
 
-        var playerSkill = new PlayerSkill(player, skill, request.MasteryLevel,
+        var (playerSkill, domainNotification) = PlayerSkill.Create(player, skill, request.MasteryLevel,
             DateOnly.FromDateTime(DateTime.UtcNow));
-        await playerSkillRepository.AddAsync(playerSkill);
-        return (playerSkill, notification);
+        if(domainNotification.HasErrors)
+        {
+            return (null, domainNotification);
+        }
+
+        await playerSkillRepository.AddAsync(playerSkill!);
+        return (playerSkill, domainNotification);
     }
 }

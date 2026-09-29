@@ -29,7 +29,9 @@ public class PlayerSkillsControllerTests
         Assert.IsNotNull(player);
         var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
         Assert.IsNotNull(skill);
-        return new PlayerSkill(player, skill, 4, new DateOnly(2026, 9, 29));
+        var (declaration, _) = PlayerSkill.Create(player, skill, 4, new DateOnly(2026, 9, 29));
+        Assert.IsNotNull(declaration);
+        return declaration;
     }
 
     private WebApplication CreateApplication()
