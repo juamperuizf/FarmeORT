@@ -149,4 +149,20 @@ public class SkillServiceTests
         Assert.IsFalse(notification.HasErrors);
         _skillRepository.Verify(r => r.UpdateAsync(It.IsAny<Skill>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnErrorsAndNotPersist_When_UpdateDataIsInvalid()
+    {
+        var existing = ExistingSkill();
+        _skillRepository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        var request = new UpdateSkillRequest("Ab", "Descripcion actualizada de la skill", "Dance", 4, true);
+        var service = CreateService();
+
+        var (skill, notification) = await service.UpdateSkill(existing.Id, request);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 40 characters." },
+            notification.Errors.ToArray());
+        _skillRepository.Verify(r => r.UpdateAsync(It.IsAny<Skill>()), Times.Never);
+    }
 }
