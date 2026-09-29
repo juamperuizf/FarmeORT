@@ -52,6 +52,11 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
 
         var notification = skill.Update(request.Name, request.Description, request.Category, request.Difficulty);
 
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
         await skillRepository.UpdateAsync(skill);
 
         return (skill, notification);
