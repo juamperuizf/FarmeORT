@@ -20,7 +20,7 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
 
         if(await skillRepository.ExistsByCodeAsync(skill!.Code))
         {
-            notification.AddError("Code is already registered.");
+            notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 

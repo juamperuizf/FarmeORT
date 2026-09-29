@@ -76,10 +76,10 @@ public class SkillsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequest_When_SkillServiceReturnsNotification()
+    public async Task Should_ReturnConflict_When_SkillCodeAlreadyExists()
     {
         var notification = new Notification();
-        notification.AddError("Code is already registered.");
+        notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
         _skillService.Setup(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()))
             .ReturnsAsync(((Skill?)null, notification));
         await using var app = CreateApplication();
@@ -89,7 +89,7 @@ public class SkillsControllerTests
 
         using var result = await client.PostAsJsonAsync("/api/skills", ValidRequest());
 
-        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Code is already registered." }, response.Errors.ToArray());
