@@ -45,7 +45,12 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
     {
         var skill = await skillRepository.GetByIdAsync(id);
 
-        var notification = skill!.Update(request.Name, request.Description, request.Category, request.Difficulty);
+        if(skill is null)
+        {
+            return (null, new Notification());
+        }
+
+        var notification = skill.Update(request.Name, request.Description, request.Category, request.Difficulty);
 
         await skillRepository.UpdateAsync(skill);
 
