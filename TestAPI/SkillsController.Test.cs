@@ -317,7 +317,7 @@ public class SkillsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFound_When_SkillToUpdateDoesNotExist()
+    public async Task Should_ReturnNotFoundWithError_When_SkillToUpdateDoesNotExist()
     {
         _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
             .ReturnsAsync(((Skill?)null, new Notification()));
@@ -329,6 +329,9 @@ public class SkillsControllerTests
         using var result = await client.PutAsJsonAsync($"/api/skills/{Guid.NewGuid()}", ValidUpdateRequest());
 
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Skill was not found." }, response.Errors.ToArray());
     }
 
     [TestMethod]
