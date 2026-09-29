@@ -204,4 +204,18 @@ public class TournamentsControllerTests
             q.Status == "Open" && q.DateFrom == new DateTime(2026, 10, 1) && q.DateTo == new DateTime(2026, 10, 31)
             && q.Name == "copa"), false), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequest_When_StatusFilterIsInvalid_AndNotCallService()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync("/api/tournaments?status=NotAStatus");
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        _tournamentService.Verify(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), It.IsAny<bool>()),
+            Times.Never);
+    }
 }
