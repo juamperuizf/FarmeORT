@@ -46,8 +46,9 @@ public class TournamentRepositoryTests
     private static Tournament CreateTournament(User organizer, string code = "TORNEO1", string name = "Copa FarmeORT",
         DateTime? startDate = null)
     {
+        var effectiveStartDate = startDate ?? DateTime.Now.AddDays(7);
         var (tournament, _) = Tournament.Create(code, name,
-            "Torneo de prueba con descripcion valida", startDate ?? DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16,
+            "Torneo de prueba con descripcion valida", effectiveStartDate, effectiveStartDate.AddDays(14), 16,
             organizer);
         Assert.IsNotNull(tournament);
         return tournament;
