@@ -1,5 +1,7 @@
 using Domain.Entities;
+using Domain.Enums;
 using IBusinessLogic;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Models;
@@ -22,6 +24,18 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         }
 
         return StatusCode(StatusCodes.Status201Created, ToResponse(tournament!));
+    }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetAll(TournamentStatus? status, DateTime? dateFrom, DateTime? dateTo,
+        string? name)
+    {
+        var query = new GetTournamentsQuery(status?.ToString(), dateFrom, dateTo, name);
+        var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        var tournaments = await tournamentService.GetTournaments(query, isAuthenticated);
+
+        return Ok(tournaments.Select(ToResponse));
     }
 
     private static TournamentResponse ToResponse(Tournament tournament)

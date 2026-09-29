@@ -40,4 +40,9 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         return (tournament, notification);
     }
+
+    public Task<IReadOnlyList<Tournament>> GetTournaments(GetTournamentsQuery query, bool isAuthenticated)
+    {
+        throw new NotImplementedException();
+    }
 }

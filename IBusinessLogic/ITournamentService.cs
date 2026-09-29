@@ -7,4 +7,6 @@ namespace IBusinessLogic;
 public interface ITournamentService
 {
     Task<(Tournament? Tournament, Notification Notification)> CreateTournament(CreateTournamentRequest request);
+
+    Task<IReadOnlyList<Tournament>> GetTournaments(GetTournamentsQuery query, bool isAuthenticated);
 }
