@@ -68,6 +68,7 @@ public class PlayerSkillServiceTests
 
         Assert.IsNull(declaration);
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
+        _playerSkillRepository.Verify(r => r.ExistsAsync(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
         _playerSkillRepository.Verify(r => r.AddAsync(It.IsAny<PlayerSkill>()), Times.Never);
     }
 
@@ -85,6 +86,53 @@ public class PlayerSkillServiceTests
 
         Assert.IsNull(declaration);
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
+        _playerSkillRepository.Verify(r => r.AddAsync(It.IsAny<PlayerSkill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFoundAndNotSave_When_SkillDoesNotExist()
+    {
+        var player = CreatePlayer();
+        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        var service = CreateService();
+
+        var (declaration, notification) = await service.DeclareSkill(player.Id,
+            new PlayerSkillRequest(Guid.NewGuid(), 4));
+
+        Assert.IsNull(declaration);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
+        _playerSkillRepository.Verify(r => r.AddAsync(It.IsAny<PlayerSkill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnConflictAndNotSave_When_SkillIsInactive()
+    {
+        var player = CreatePlayer();
+        var skill = CreateSkill();
+        skill.Deactivate();
+        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        var service = CreateService();
+
+        var (declaration, notification) = await service.DeclareSkill(player.Id,
+            new PlayerSkillRequest(skill.Id, 4));
+
+        Assert.IsNull(declaration);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
+        _playerSkillRepository.Verify(r => r.AddAsync(It.IsAny<PlayerSkill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFoundAndNotSave_When_PlayerDoesNotExist()
+    {
+        var service = CreateService();
+
+        var (declaration, notification) = await service.DeclareSkill(Guid.NewGuid(),
+            new PlayerSkillRequest(Guid.NewGuid(), 4));
+
+        Assert.IsNull(declaration);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
+        _skillRepository.Verify(r => r.GetByIdAsync(It.IsAny<Guid>()), Times.Never);
         _playerSkillRepository.Verify(r => r.AddAsync(It.IsAny<PlayerSkill>()), Times.Never);
     }
 }
