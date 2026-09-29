@@ -36,6 +36,12 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
             tournaments = tournaments.Where(tournament => tournament.StartDate <= filter.DateTo);
         }
 
+        if(!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            var name = filter.Name.ToUpperInvariant();
+            tournaments = tournaments.Where(tournament => tournament.Name.ToUpper().Contains(name));
+        }
+
         return await tournaments.ToListAsync();
     }
 
