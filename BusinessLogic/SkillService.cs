@@ -57,7 +57,11 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
             return (null, notification);
         }
 
-        if(!request.IsActive)
+        if(request.IsActive)
+        {
+            skill.Activate();
+        }
+        else
         {
             skill.Deactivate();
         }
