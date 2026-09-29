@@ -16,4 +16,9 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
         context.Tournaments.Add(tournament);
         await context.SaveChangesAsync();
     }
+
+    public Task<IReadOnlyList<Tournament>> GetAllAsync(TournamentFilter filter)
+    {
+        throw new NotImplementedException();
+    }
 }

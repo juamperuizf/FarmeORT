@@ -7,4 +7,6 @@ public interface ITournamentRepository
     Task<bool> ExistsByCodeAsync(string code);
 
     Task AddAsync(Tournament tournament);
+
+    Task<IReadOnlyList<Tournament>> GetAllAsync(TournamentFilter filter);
 }
