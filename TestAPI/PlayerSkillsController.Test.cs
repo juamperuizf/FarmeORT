@@ -48,11 +48,11 @@ public class PlayerSkillsControllerTests
         return app;
     }
 
-    private static HttpClient CreatePlayerClient(WebApplication app, Guid playerId)
+    private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid userId, Role role = Role.Player)
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(playerId, Role.Player));
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role));
         return client;
     }
 
@@ -64,7 +64,7 @@ public class PlayerSkillsControllerTests
             .ReturnsAsync((declaration, new Notification()));
         await using var app = CreateApplication();
         await app.StartAsync();
-        using var client = CreatePlayerClient(app, declaration.Player.Id);
+        using var client = CreateAuthenticatedClient(app, declaration.Player.Id);
 
         using var result = await client.PostAsJsonAsync("/api/me/skills", new PlayerSkillRequest(declaration.Skill.Id, 4));
 
@@ -87,7 +87,7 @@ public class PlayerSkillsControllerTests
             .ReturnsAsync([declaration]);
         await using var app = CreateApplication();
         await app.StartAsync();
-        using var client = CreatePlayerClient(app, declaration.Player.Id);
+        using var client = CreateAuthenticatedClient(app, declaration.Player.Id);
 
         using var result = await client.GetAsync("/api/me/skills");
 
@@ -98,5 +98,112 @@ public class PlayerSkillsControllerTests
         Assert.AreEqual(declaration.Skill.Id, response[0].SkillId);
         Assert.AreEqual(4, response[0].MasteryLevel);
         _playerSkillService.Verify(s => s.GetSkills(declaration.Player.Id), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_AccessingRepertoireWithoutToken()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var getResult = await client.GetAsync("/api/me/skills");
+        using var postResult = await client.PostAsJsonAsync("/api/me/skills", new PlayerSkillRequest(Guid.NewGuid(), 4));
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, getResult.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, postResult.StatusCode);
+        _playerSkillService.Verify(s => s.GetSkills(It.IsAny<Guid>()), Times.Never);
+        _playerSkillService.Verify(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_ReturnForbidden_When_NonPlayerAccessesRepertoire(Role role)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = CreateAuthenticatedClient(app, Guid.NewGuid(), role);
+
+        using var getResult = await client.GetAsync("/api/me/skills");
+        using var postResult = await client.PostAsJsonAsync("/api/me/skills", new PlayerSkillRequest(Guid.NewGuid(), 4));
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, getResult.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Forbidden, postResult.StatusCode);
+        _playerSkillService.Verify(s => s.GetSkills(It.IsAny<Guid>()), Times.Never);
+        _playerSkillService.Verify(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequest_When_MasteryLevelIsInvalid()
+    {
+        var notification = new Notification();
+        notification.AddError("Mastery level needs to be between 1 and 5.");
+        _playerSkillService.Setup(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()))
+            .ReturnsAsync(((PlayerSkill?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = CreateAuthenticatedClient(app, Guid.NewGuid());
+
+        using var result = await client.PostAsJsonAsync("/api/me/skills", new PlayerSkillRequest(Guid.NewGuid(), 0));
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Mastery level needs to be between 1 and 5." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_DeclaringMissingSkill()
+    {
+        var notification = new Notification();
+        notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+        _playerSkillService.Setup(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()))
+            .ReturnsAsync(((PlayerSkill?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = CreateAuthenticatedClient(app, Guid.NewGuid());
+
+        using var result = await client.PostAsJsonAsync("/api/me/skills", new PlayerSkillRequest(Guid.NewGuid(), 4));
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Skill was not found." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnConflict_When_SkillIsAlreadyDeclared()
+    {
+        var notification = new Notification();
+        notification.AddError("Skill is already declared.", NotificationErrorKind.Conflict);
+        _playerSkillService.Setup(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()))
+            .ReturnsAsync(((PlayerSkill?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = CreateAuthenticatedClient(app, Guid.NewGuid());
+
+        using var result = await client.PostAsJsonAsync("/api/me/skills", new PlayerSkillRequest(Guid.NewGuid(), 4));
+
+        Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Skill is already declared." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnEmptyList_When_PlayerHasNoDeclaredSkills()
+    {
+        _playerSkillService.Setup(s => s.GetSkills(It.IsAny<Guid>())).ReturnsAsync([]);
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = CreateAuthenticatedClient(app, Guid.NewGuid());
+
+        using var result = await client.GetAsync("/api/me/skills");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<List<PlayerSkillResponse>>();
+        Assert.IsNotNull(response);
+        Assert.IsEmpty(response);
     }
 }
