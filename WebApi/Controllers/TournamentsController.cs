@@ -32,7 +32,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         string? name)
     {
         var query = new GetTournamentsQuery(status?.ToString(), dateFrom, dateTo, name);
-        var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        var isAuthenticated = User.Identity!.IsAuthenticated;
         var tournaments = await tournamentService.GetTournaments(query, isAuthenticated);
 
         return Ok(tournaments.Select(ToResponse));
@@ -42,7 +42,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [AllowAnonymous]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        var isAuthenticated = User.Identity!.IsAuthenticated;
         var (tournament, notification) = await tournamentService.GetTournament(id, isAuthenticated);
 
         if(notification.HasErrors)
