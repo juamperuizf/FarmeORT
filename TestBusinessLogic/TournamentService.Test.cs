@@ -157,4 +157,15 @@ public class TournamentServiceTests
         Assert.AreEqual(tournament, found);
         Assert.IsFalse(notification.HasErrors);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_TournamentDoesNotExist()
+    {
+        var service = CreateService();
+
+        var (found, notification) = await service.GetTournament(Guid.NewGuid(), isAuthenticated: false);
+
+        Assert.IsNull(found);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
+    }
 }
