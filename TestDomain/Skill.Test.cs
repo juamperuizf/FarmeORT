@@ -67,7 +67,7 @@ public class SkillTests
         var (skill, notification) = CreateWith(code: code);
 
         Assert.IsNull(skill);
-        CollectionAssert.AreEqual(new[] { "Code can't be null or empty." }, notification.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Code can't be null or empty." }, notification.Errors.Select(error => error.Message).ToArray());
     }
 
     [TestMethod]
@@ -79,7 +79,7 @@ public class SkillTests
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Code needs to be between 5 and 20 characters." },
-            notification.Errors.ToArray());
+            notification.Errors.Select(error => error.Message).ToArray());
     }
 
     [TestMethod]
@@ -91,7 +91,7 @@ public class SkillTests
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Code has to be alphanumeric and without spaces." },
-            notification.Errors.ToArray());
+            notification.Errors.Select(error => error.Message).ToArray());
     }
 
     [TestMethod]
@@ -102,7 +102,7 @@ public class SkillTests
         var (skill, notification) = CreateWith(name: name);
 
         Assert.IsNull(skill);
-        CollectionAssert.AreEqual(new[] { "Name can't be null or empty." }, notification.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Name can't be null or empty." }, notification.Errors.Select(error => error.Message).ToArray());
     }
 
     [TestMethod]
@@ -114,7 +114,7 @@ public class SkillTests
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 40 characters." },
-            notification.Errors.ToArray());
+            notification.Errors.Select(error => error.Message).ToArray());
     }
 
     [TestMethod]
@@ -125,7 +125,7 @@ public class SkillTests
         var (skill, notification) = CreateWith(description: description);
 
         Assert.IsNull(skill);
-        CollectionAssert.AreEqual(new[] { "Description can't be null or empty." }, notification.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Description can't be null or empty." }, notification.Errors.Select(error => error.Message).ToArray());
     }
 
     [TestMethod]
@@ -137,7 +137,7 @@ public class SkillTests
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Description needs to be between 20 and 300 characters." },
-            notification.Errors.ToArray());
+            notification.Errors.Select(error => error.Message).ToArray());
     }
 
     [TestMethod]
@@ -148,7 +148,7 @@ public class SkillTests
         var (skill, notification) = CreateWith(category: category);
 
         Assert.IsNull(skill);
-        CollectionAssert.AreEqual(new[] { "Category can't be null or empty." }, notification.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Category can't be null or empty." }, notification.Errors.Select(error => error.Message).ToArray());
     }
 
     [TestMethod]
@@ -160,7 +160,7 @@ public class SkillTests
         var (skill, notification) = CreateWith(difficulty: difficulty);
 
         Assert.IsNull(skill);
-        CollectionAssert.AreEqual(new[] { "Difficulty needs to be between 1 and 5." }, notification.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Difficulty needs to be between 1 and 5." }, notification.Errors.Select(error => error.Message).ToArray());
     }
 
     [TestMethod]

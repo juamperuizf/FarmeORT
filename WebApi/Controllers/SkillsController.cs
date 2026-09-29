@@ -18,7 +18,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
 
         if(notification.HasErrors)
         {
-            return BadRequest(new ErrorResponse(notification.Errors));
+            return NotificationHttpResult.From(notification);
         }
 
         return Created($"/api/skills/{skill!.Id}", ToResponse(skill));
@@ -53,7 +53,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
 
         if(notification.HasErrors)
         {
-            return BadRequest(new ErrorResponse(notification.Errors));
+            return NotificationHttpResult.From(notification);
         }
 
         if(skill is null)

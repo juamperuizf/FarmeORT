@@ -171,7 +171,7 @@ public class UserServiceTests
 
         Assert.IsNull(user);
         Assert.HasCount(1, notification.Errors);
-        Assert.AreEqual("Password can't be null or empty.", notification.Errors[0]);
+        Assert.AreEqual("Password can't be null or empty.", notification.Errors[0].Message);
         _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
     }
 

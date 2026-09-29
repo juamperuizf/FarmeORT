@@ -73,7 +73,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(tournament);
         Assert.HasCount(1, notification.Errors);
-        Assert.AreEqual("Organizer must reference an existing user.", notification.Errors[0]);
+        Assert.AreEqual("Organizer must reference an existing user.", notification.Errors[0].Message);
     }
 
     [TestMethod]

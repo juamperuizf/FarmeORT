@@ -74,7 +74,7 @@ public class TournamentTest
 
         Assert.IsNull(tournament);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Code can't be null or empty.", notification.Errors[0]);
+        Assert.AreEqual("Code can't be null or empty.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -198,7 +198,7 @@ public class TournamentTest
 
         Assert.IsNull(tournament);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Organizer must have the Organizer role.", notification.Errors[0]);
+        Assert.AreEqual("Organizer must have the Organizer role.", notification.Errors[0].Message);
     }
 
     [TestMethod]
