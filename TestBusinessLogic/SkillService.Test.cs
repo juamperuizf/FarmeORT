@@ -105,10 +105,14 @@ public class SkillServiceTests
         Assert.IsNull(found);
     }
 
-    private static Skill ExistingSkill()
+    private static Skill ExistingSkill(bool active = true)
     {
         var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
         Assert.IsNotNull(skill);
+        if(!active)
+        {
+            skill.Deactivate();
+        }
 
         return skill;
     }
@@ -178,5 +182,18 @@ public class SkillServiceTests
         Assert.IsNotNull(skill);
         Assert.IsFalse(skill.IsActive);
         _skillRepository.Verify(r => r.UpdateAsync(existing), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_ReactivateSkill_When_IsActiveIsTrue()
+    {
+        var existing = ExistingSkill(active: false);
+        _skillRepository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        var service = CreateService();
+
+        var (skill, _) = await service.UpdateSkill(existing.Id, ValidUpdateRequest(true));
+
+        Assert.IsNotNull(skill);
+        Assert.IsTrue(skill.IsActive);
     }
 }
