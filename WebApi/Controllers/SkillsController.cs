@@ -46,6 +46,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.AdministratorOnly })]
     public async Task<IActionResult> Update(Guid id, UpdateSkillRequest request)
     {
         var (skill, notification) = await skillService.UpdateSkill(id, request);
