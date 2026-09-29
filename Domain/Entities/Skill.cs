@@ -70,7 +70,7 @@ public class Skill
 
     public void Activate()
     {
-        throw new NotImplementedException();
+        IsActive = true;
     }
 
     public void Deactivate()
