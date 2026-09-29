@@ -10,7 +10,7 @@ public interface ISkillService
 
     Task<IReadOnlyList<Skill>> GetSkills(GetSkillsQuery query);
 
-    Task<Skill?> GetSkill(Guid id);
+    Task<(Skill? Skill, Notification Notification)> GetSkill(Guid id);
 
     Task<(Skill? Skill, Notification Notification)> UpdateSkill(Guid id, UpdateSkillRequest request);
 }

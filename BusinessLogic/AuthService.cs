@@ -30,6 +30,7 @@ public class AuthService(IUserRepository userRepository, IPasswordHasher passwor
         var user = await userRepository.GetByEmailAsync(request.Email);
         if(user is null || !passwordHasher.Verify(request.Password, user.PasswordHash))
         {
+            notification.AddError("Invalid credentials.", NotificationErrorKind.AuthenticationFailed);
             return (null, notification);
         }
 

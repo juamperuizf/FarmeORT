@@ -76,10 +76,10 @@ public class SkillsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequest_When_SkillServiceReturnsNotification()
+    public async Task Should_ReturnConflict_When_SkillCodeAlreadyExists()
     {
         var notification = new Notification();
-        notification.AddError("Code is already registered.");
+        notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
         _skillService.Setup(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()))
             .ReturnsAsync(((Skill?)null, notification));
         await using var app = CreateApplication();
@@ -89,7 +89,7 @@ public class SkillsControllerTests
 
         using var result = await client.PostAsJsonAsync("/api/skills", ValidRequest());
 
-        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Code is already registered." }, response.Errors.ToArray());
@@ -152,7 +152,7 @@ public class SkillsControllerTests
     public async Task Should_ReturnOkWithSkill_When_SkillExists()
     {
         var skill = CreateSkill();
-        _skillService.Setup(s => s.GetSkill(skill.Id)).ReturnsAsync(skill);
+        _skillService.Setup(s => s.GetSkill(skill.Id)).ReturnsAsync((skill, new Notification()));
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -168,10 +168,12 @@ public class SkillsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFound_When_SkillDoesNotExist()
+    public async Task Should_ReturnNotFoundWithError_When_SkillDoesNotExist()
     {
         var id = Guid.NewGuid();
-        _skillService.Setup(s => s.GetSkill(id)).ReturnsAsync((Skill?)null);
+        var notification = new Notification();
+        notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+        _skillService.Setup(s => s.GetSkill(id)).ReturnsAsync(((Skill?)null, notification));
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -180,6 +182,9 @@ public class SkillsControllerTests
         using var result = await client.GetAsync($"/api/skills/{id}");
 
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Skill was not found." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -312,10 +317,12 @@ public class SkillsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFound_When_SkillToUpdateDoesNotExist()
+    public async Task Should_ReturnNotFoundWithError_When_SkillToUpdateDoesNotExist()
     {
+        var notification = new Notification();
+        notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
         _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
-            .ReturnsAsync(((Skill?)null, new Notification()));
+            .ReturnsAsync(((Skill?)null, notification));
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -324,6 +331,9 @@ public class SkillsControllerTests
         using var result = await client.PutAsJsonAsync($"/api/skills/{Guid.NewGuid()}", ValidUpdateRequest());
 
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Skill was not found." }, response.Errors.ToArray());
     }
 
     [TestMethod]

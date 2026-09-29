@@ -20,7 +20,7 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
 
         if(await skillRepository.ExistsByCodeAsync(skill!.Code))
         {
-            notification.AddError("Code is already registered.");
+            notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
@@ -36,9 +36,16 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
         return await skillRepository.GetAllAsync(filter);
     }
 
-    public async Task<Skill?> GetSkill(Guid id)
+    public async Task<(Skill? Skill, Notification Notification)> GetSkill(Guid id)
     {
-        return await skillRepository.GetByIdAsync(id);
+        var skill = await skillRepository.GetByIdAsync(id);
+        var notification = new Notification();
+        if(skill is null)
+        {
+            notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+        }
+
+        return (skill, notification);
     }
 
     public async Task<(Skill? Skill, Notification Notification)> UpdateSkill(Guid id, UpdateSkillRequest request)
@@ -47,7 +54,9 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
 
         if(skill is null)
         {
-            return (null, new Notification());
+            var missingNotification = new Notification();
+            missingNotification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+            return (null, missingNotification);
         }
 
         var notification = skill.Update(request.Name, request.Description, request.Category, request.Difficulty,

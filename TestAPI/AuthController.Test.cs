@@ -121,10 +121,30 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequest_When_RegisterServiceReturnsNotification()
+    public async Task Should_ReturnConflict_When_RegisterEmailAlreadyExists()
     {
         var notification = new Notification();
-        notification.AddError("Email is already registered.");
+        notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+        _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
+            .ReturnsAsync(((User?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+
+        Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequest_When_RegistrationHasValidationAndConflictErrors()
+    {
+        var notification = new Notification();
+        notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+        notification.AddError("Password is too short.");
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
             .ReturnsAsync(((User?)null, notification));
         await using var app = CreateApplication();
@@ -136,7 +156,8 @@ public class AuthControllerTests
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
         var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Email is already registered.", "Password is too short." },
+            response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -159,11 +180,11 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequestWithErrors_When_RegistrationHasErrors()
+    public async Task Should_ReturnBadRequestWithErrors_When_RegistrationHasValidationErrors()
     {
         var request = ValidRequest();
         var notification = new Notification();
-        notification.AddError("Email is already registered.");
+        notification.AddError("Password can't be null or empty.");
         _userService.Setup(s => s.RegisterUser(request)).ReturnsAsync(((User?)null, notification));
         var controller = CreateController();
 
@@ -172,7 +193,7 @@ public class AuthControllerTests
         Assert.IsNotNull(result);
         var response = result.Value as ErrorResponse;
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Password can't be null or empty." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -231,7 +252,9 @@ public class AuthControllerTests
     public async Task Should_ReturnUnauthorized_When_CredentialsAreInvalid()
     {
         var request = new LoginRequest("bruno@mail.com", "WrongPassword#123");
-        _authService.Setup(s => s.Login(request)).ReturnsAsync(((LoginResponse?)null, new Notification()));
+        var notification = new Notification();
+        notification.AddError("Invalid credentials.", NotificationErrorKind.AuthenticationFailed);
+        _authService.Setup(s => s.Login(request)).ReturnsAsync(((LoginResponse?)null, notification));
         var controller = CreateController();
 
         var result = await controller.Login(request);

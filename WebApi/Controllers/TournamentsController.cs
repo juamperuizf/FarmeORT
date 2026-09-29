@@ -18,7 +18,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
 
         if(notification.HasErrors)
         {
-            return BadRequest(new ErrorResponse(notification.Errors));
+            return NotificationHttpResult.From(notification);
         }
 
         return StatusCode(StatusCodes.Status201Created, ToResponse(tournament!));

@@ -66,7 +66,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Surname can't be null or empty.", notification.Errors[0]);
+        Assert.AreEqual("Surname can't be null or empty.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -77,7 +77,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Email can't be null or empty.", notification.Errors[0]);
+        Assert.AreEqual("Email can't be null or empty.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -88,7 +88,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Nickname can't be null or empty.", notification.Errors[0]);
+        Assert.AreEqual("Nickname can't be null or empty.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -202,6 +202,6 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Birthday can't be empty.", notification.Errors[0]);
+        Assert.AreEqual("Birthday can't be empty.", notification.Errors[0].Message);
     }
 }

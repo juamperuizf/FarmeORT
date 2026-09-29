@@ -18,7 +18,7 @@ public class AuthController(IUserService userService, IAuthService authService) 
 
         if(notification.HasErrors)
         {
-            return BadRequest(new ErrorResponse(notification.Errors));
+            return NotificationHttpResult.From(notification);
         }
 
         return StatusCode(StatusCodes.Status201Created, ToResponse(user!));
@@ -32,15 +32,10 @@ public class AuthController(IUserService userService, IAuthService authService) 
 
         if(notification.HasErrors)
         {
-            return BadRequest(new ErrorResponse(notification.Errors));
+            return NotificationHttpResult.From(notification);
         }
 
-        if(response is null)
-        {
-            return Unauthorized();
-        }
-
-        return Ok(response);
+        return Ok(response!);
     }
 
     private static PlayerResponse ToResponse(User user)

@@ -1,5 +1,6 @@
 using BusinessLogic;
 using Domain.Entities;
+using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
 using Moq;
@@ -48,7 +49,8 @@ public class SkillServiceTests
         var (skill, notification) = await service.CreateSkill(ValidRequest());
 
         Assert.IsNull(skill);
-        CollectionAssert.AreEqual(new[] { "Code is already registered." }, notification.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Code is already registered." }, notification.Errors.Select(error => error.Message).ToArray());
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
         _skillRepository.Verify(r => r.AddAsync(It.IsAny<Skill>()), Times.Never);
     }
 
@@ -62,7 +64,7 @@ public class SkillServiceTests
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Code needs to be between 5 and 20 characters." },
-            notification.Errors.ToArray());
+            notification.Errors.Select(error => error.Message).ToArray());
         _skillRepository.Verify(r => r.AddAsync(It.IsAny<Skill>()), Times.Never);
     }
 
@@ -90,19 +92,21 @@ public class SkillServiceTests
         _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
         var service = CreateService();
 
-        var found = await service.GetSkill(skill.Id);
+        var (found, notification) = await service.GetSkill(skill.Id);
 
         Assert.AreEqual(skill, found);
+        Assert.IsFalse(notification.HasErrors);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNull_When_GettingSkillThatDoesNotExist()
+    public async Task Should_ReturnNotFound_When_GettingSkillThatDoesNotExist()
     {
         var service = CreateService();
 
-        var found = await service.GetSkill(Guid.NewGuid());
+        var (found, notification) = await service.GetSkill(Guid.NewGuid());
 
         Assert.IsNull(found);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
     }
 
     private static Skill ExistingSkill(bool active = true)
@@ -142,7 +146,7 @@ public class SkillServiceTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnNullWithoutErrors_When_SkillToUpdateDoesNotExist()
+    public async Task Should_ReturnNotFound_When_SkillToUpdateDoesNotExist()
     {
         _skillRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Skill?)null);
         var service = CreateService();
@@ -150,7 +154,7 @@ public class SkillServiceTests
         var (skill, notification) = await service.UpdateSkill(Guid.NewGuid(), ValidUpdateRequest());
 
         Assert.IsNull(skill);
-        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
         _skillRepository.Verify(r => r.UpdateAsync(It.IsAny<Skill>()), Times.Never);
     }
 
@@ -166,7 +170,7 @@ public class SkillServiceTests
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 40 characters." },
-            notification.Errors.ToArray());
+            notification.Errors.Select(error => error.Message).ToArray());
         _skillRepository.Verify(r => r.UpdateAsync(It.IsAny<Skill>()), Times.Never);
     }
 

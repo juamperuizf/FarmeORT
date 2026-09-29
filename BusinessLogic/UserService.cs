@@ -20,12 +20,12 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
         if(await userRepository.ExistsByEmailAsync(request.Email))
         {
-            notification.AddError("Email is already registered.");
+            notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
         }
 
         if(await userRepository.ExistsByNicknameAsync(request.Nickname))
         {
-            notification.AddError("Nickname is already registered.");
+            notification.AddError("Nickname is already registered.", NotificationErrorKind.Conflict);
         }
 
         var passwordHash = notification.HasErrors ? string.Empty : passwordHasher.Hash(request.Password);

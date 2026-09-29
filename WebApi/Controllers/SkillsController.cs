@@ -18,7 +18,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
 
         if(notification.HasErrors)
         {
-            return BadRequest(new ErrorResponse(notification.Errors));
+            return NotificationHttpResult.From(notification);
         }
 
         return Created($"/api/skills/{skill!.Id}", ToResponse(skill));
@@ -35,14 +35,14 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var skill = await skillService.GetSkill(id);
+        var (skill, notification) = await skillService.GetSkill(id);
 
-        if(skill is null)
+        if(notification.HasErrors)
         {
-            return NotFound();
+            return NotificationHttpResult.From(notification);
         }
 
-        return Ok(ToResponse(skill));
+        return Ok(ToResponse(skill!));
     }
 
     [HttpPut("{id:guid}")]
@@ -53,15 +53,10 @@ public class SkillsController(ISkillService skillService) : ControllerBase
 
         if(notification.HasErrors)
         {
-            return BadRequest(new ErrorResponse(notification.Errors));
+            return NotificationHttpResult.From(notification);
         }
 
-        if(skill is null)
-        {
-            return NotFound();
-        }
-
-        return Ok(ToResponse(skill));
+        return Ok(ToResponse(skill!));
     }
 
     private static SkillResponse ToResponse(Skill skill)
