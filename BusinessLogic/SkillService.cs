@@ -57,6 +57,11 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
             return (null, notification);
         }
 
+        if(!request.IsActive)
+        {
+            skill.Deactivate();
+        }
+
         await skillRepository.UpdateAsync(skill);
 
         return (skill, notification);
