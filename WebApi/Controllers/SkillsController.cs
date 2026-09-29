@@ -55,7 +55,12 @@ public class SkillsController(ISkillService skillService) : ControllerBase
             return BadRequest(new ErrorResponse(notification.Errors));
         }
 
-        return Ok(ToResponse(skill!));
+        if(skill is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(ToResponse(skill));
     }
 
     private static SkillResponse ToResponse(Skill skill)
