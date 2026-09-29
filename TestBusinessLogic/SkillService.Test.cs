@@ -165,4 +165,18 @@ public class SkillServiceTests
             notification.Errors.ToArray());
         _skillRepository.Verify(r => r.UpdateAsync(It.IsAny<Skill>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_DeactivateSkill_When_IsActiveIsFalse()
+    {
+        var existing = ExistingSkill();
+        _skillRepository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        var service = CreateService();
+
+        var (skill, _) = await service.UpdateSkill(existing.Id, ValidUpdateRequest(false));
+
+        Assert.IsNotNull(skill);
+        Assert.IsFalse(skill.IsActive);
+        _skillRepository.Verify(r => r.UpdateAsync(existing), Times.Once);
+    }
 }
