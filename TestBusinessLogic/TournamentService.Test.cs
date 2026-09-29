@@ -168,4 +168,24 @@ public class TournamentServiceTests
         Assert.IsNull(found);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_TournamentIsCancelledAndCallerIsAnonymous()
+    {
+        var organizer = CreateOrganizer();
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+        Assert.IsNotNull(tournament);
+
+        // Tournament.Cancel() todavía no existe (llega en PR #13); se fuerza el estado por reflection
+        // solo para este test, sin anticipar ese diseño en producción.
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.Cancelled);
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        var service = CreateService();
+
+        var (found, notification) = await service.GetTournament(tournament.Id, isAuthenticated: false);
+
+        Assert.IsNull(found);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
+    }
 }
