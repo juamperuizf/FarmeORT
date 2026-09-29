@@ -129,4 +129,16 @@ public class TournamentServiceTests
             && f.VisibleStatuses.Contains(TournamentStatus.Finished)
             && !f.VisibleStatuses.Contains(TournamentStatus.Cancelled))), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_IncludeCancelled_When_GettingTournamentsAsAuthenticated()
+    {
+        _tournamentRepository.Setup(r => r.GetAllAsync(It.IsAny<TournamentFilter>())).ReturnsAsync([]);
+        var service = CreateService();
+
+        await service.GetTournaments(new GetTournamentsQuery(), isAuthenticated: true);
+
+        _tournamentRepository.Verify(r => r.GetAllAsync(It.Is<TournamentFilter>(f =>
+            f.VisibleStatuses.Count == 4 && f.VisibleStatuses.Contains(TournamentStatus.Cancelled))), Times.Once);
+    }
 }
