@@ -40,4 +40,9 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
     {
         return await skillRepository.GetByIdAsync(id);
     }
+
+    public Task<(Skill? Skill, Notification Notification)> UpdateSkill(Guid id, UpdateSkillRequest request)
+    {
+        throw new NotImplementedException();
+    }
 }

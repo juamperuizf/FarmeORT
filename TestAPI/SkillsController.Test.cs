@@ -243,4 +243,29 @@ public class SkillsControllerTests
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
         _skillService.Verify(s => s.GetSkills(It.IsAny<GetSkillsQuery>()), Times.Never);
     }
+
+    private static UpdateSkillRequest ValidUpdateRequest(bool isActive = true)
+    {
+        return new UpdateSkillRequest("Six-Seven 2", "Descripcion actualizada de la skill", "Dance", 4, isActive);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnOkWithUpdatedSkill_When_AdministratorPutsValidSkill()
+    {
+        var skill = CreateSkill();
+        _skillService.Setup(s => s.UpdateSkill(skill.Id, It.IsAny<UpdateSkillRequest>()))
+            .ReturnsAsync((skill, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{skill.Id}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<SkillResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(skill.Id, response.Id);
+        Assert.AreEqual("SIXSEVEN", response.Code);
+    }
 }
