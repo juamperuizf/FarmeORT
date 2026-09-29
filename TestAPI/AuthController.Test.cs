@@ -121,10 +121,10 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequest_When_RegisterServiceReturnsNotification()
+    public async Task Should_ReturnConflict_When_RegisterEmailAlreadyExists()
     {
         var notification = new Notification();
-        notification.AddError("Email is already registered.");
+        notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
             .ReturnsAsync(((User?)null, notification));
         await using var app = CreateApplication();
@@ -133,7 +133,7 @@ public class AuthControllerTests
 
         using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
 
-        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
