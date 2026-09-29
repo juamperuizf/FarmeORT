@@ -70,7 +70,7 @@ public class Skill
 
     public void Deactivate()
     {
-        throw new NotImplementedException();
+        IsActive = false;
     }
 
     private static void ValidateCode(string value, Notification notification)
