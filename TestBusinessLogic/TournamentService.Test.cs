@@ -188,4 +188,33 @@ public class TournamentServiceTests
         Assert.IsNull(found);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnTournament_When_TournamentIsCancelledAndCallerIsAuthenticated()
+    {
+        var organizer = CreateOrganizer();
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+        Assert.IsNotNull(tournament);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.Cancelled);
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        var service = CreateService();
+
+        var (found, notification) = await service.GetTournament(tournament.Id, isAuthenticated: true);
+
+        Assert.AreEqual(tournament, found);
+        Assert.IsFalse(notification.HasErrors);
+    }
+
+    [TestMethod]
+    public async Task Should_FilterByParsedStatus_When_StatusQueryValueIsValid()
+    {
+        _tournamentRepository.Setup(r => r.GetAllAsync(It.IsAny<TournamentFilter>())).ReturnsAsync([]);
+        var service = CreateService();
+
+        await service.GetTournaments(new GetTournamentsQuery(status: "Open"), isAuthenticated: false);
+
+        _tournamentRepository.Verify(r => r.GetAllAsync(It.Is<TournamentFilter>(f =>
+            f.Status == TournamentStatus.Open)), Times.Once);
+    }
 }
