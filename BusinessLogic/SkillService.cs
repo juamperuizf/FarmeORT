@@ -36,9 +36,16 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
         return await skillRepository.GetAllAsync(filter);
     }
 
-    public async Task<Skill?> GetSkill(Guid id)
+    public async Task<(Skill? Skill, Notification Notification)> GetSkill(Guid id)
     {
-        return await skillRepository.GetByIdAsync(id);
+        var skill = await skillRepository.GetByIdAsync(id);
+        var notification = new Notification();
+        if(skill is null)
+        {
+            notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+        }
+
+        return (skill, notification);
     }
 
     public async Task<(Skill? Skill, Notification Notification)> UpdateSkill(Guid id, UpdateSkillRequest request)

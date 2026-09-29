@@ -152,7 +152,7 @@ public class SkillsControllerTests
     public async Task Should_ReturnOkWithSkill_When_SkillExists()
     {
         var skill = CreateSkill();
-        _skillService.Setup(s => s.GetSkill(skill.Id)).ReturnsAsync(skill);
+        _skillService.Setup(s => s.GetSkill(skill.Id)).ReturnsAsync((skill, new Notification()));
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -171,7 +171,9 @@ public class SkillsControllerTests
     public async Task Should_ReturnNotFoundWithError_When_SkillDoesNotExist()
     {
         var id = Guid.NewGuid();
-        _skillService.Setup(s => s.GetSkill(id)).ReturnsAsync((Skill?)null);
+        var notification = new Notification();
+        notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+        _skillService.Setup(s => s.GetSkill(id)).ReturnsAsync(((Skill?)null, notification));
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };

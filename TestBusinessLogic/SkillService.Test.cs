@@ -92,19 +92,21 @@ public class SkillServiceTests
         _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
         var service = CreateService();
 
-        var found = await service.GetSkill(skill.Id);
+        var (found, notification) = await service.GetSkill(skill.Id);
 
         Assert.AreEqual(skill, found);
+        Assert.IsFalse(notification.HasErrors);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNull_When_GettingSkillThatDoesNotExist()
+    public async Task Should_ReturnNotFound_When_GettingSkillThatDoesNotExist()
     {
         var service = CreateService();
 
-        var found = await service.GetSkill(Guid.NewGuid());
+        var (found, notification) = await service.GetSkill(Guid.NewGuid());
 
         Assert.IsNull(found);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
     }
 
     private static Skill ExistingSkill(bool active = true)

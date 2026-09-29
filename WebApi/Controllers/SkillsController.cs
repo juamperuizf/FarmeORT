@@ -35,14 +35,14 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var skill = await skillService.GetSkill(id);
+        var (skill, notification) = await skillService.GetSkill(id);
 
-        if(skill is null)
+        if(notification.HasErrors)
         {
-            return NotFound();
+            return NotificationHttpResult.From(notification);
         }
 
-        return Ok(ToResponse(skill));
+        return Ok(ToResponse(skill!));
     }
 
     [HttpPut("{id:guid}")]
