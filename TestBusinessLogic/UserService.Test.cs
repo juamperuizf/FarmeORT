@@ -1,6 +1,7 @@
 using BusinessLogic;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
 using Moq;
@@ -72,6 +73,7 @@ public class UserServiceTests
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
         _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
     }
 
@@ -86,6 +88,7 @@ public class UserServiceTests
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
         _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
     }
 
