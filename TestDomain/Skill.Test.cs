@@ -229,4 +229,16 @@ public class SkillTests
 
         Assert.IsFalse(skill.IsActive);
     }
+
+    [TestMethod]
+    public void Should_BeActive_When_InactiveSkillIsActivated()
+    {
+        var (skill, _) = CreateWith();
+        Assert.IsNotNull(skill);
+        skill.Deactivate();
+
+        skill.Activate();
+
+        Assert.IsTrue(skill.IsActive);
+    }
 }

@@ -68,6 +68,11 @@ public class Skill
         return notification;
     }
 
+    public void Activate()
+    {
+        throw new NotImplementedException();
+    }
+
     public void Deactivate()
     {
         IsActive = false;
