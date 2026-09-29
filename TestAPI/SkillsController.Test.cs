@@ -290,4 +290,24 @@ public class SkillsControllerTests
             && r.Difficulty == 4
             && !r.IsActive)), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequest_When_SkillServiceReturnsNotificationOnUpdate()
+    {
+        var notification = new Notification();
+        notification.AddError("Difficulty needs to be between 1 and 5.");
+        _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
+            .ReturnsAsync(((Skill?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{Guid.NewGuid()}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Difficulty needs to be between 1 and 5." }, response.Errors.ToArray());
+    }
 }
