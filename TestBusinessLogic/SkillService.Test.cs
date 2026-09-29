@@ -146,7 +146,7 @@ public class SkillServiceTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnNullWithoutErrors_When_SkillToUpdateDoesNotExist()
+    public async Task Should_ReturnNotFound_When_SkillToUpdateDoesNotExist()
     {
         _skillRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Skill?)null);
         var service = CreateService();
@@ -154,7 +154,7 @@ public class SkillServiceTests
         var (skill, notification) = await service.UpdateSkill(Guid.NewGuid(), ValidUpdateRequest());
 
         Assert.IsNull(skill);
-        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
         _skillRepository.Verify(r => r.UpdateAsync(It.IsAny<Skill>()), Times.Never);
     }
 

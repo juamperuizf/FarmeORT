@@ -56,12 +56,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
             return NotificationHttpResult.From(notification);
         }
 
-        if(skill is null)
-        {
-            return NotFound();
-        }
-
-        return Ok(ToResponse(skill));
+        return Ok(ToResponse(skill!));
     }
 
     private static SkillResponse ToResponse(Skill skill)

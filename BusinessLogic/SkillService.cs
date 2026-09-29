@@ -51,13 +51,15 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
     public async Task<(Skill? Skill, Notification Notification)> UpdateSkill(Guid id, UpdateSkillRequest request)
     {
         var skill = await skillRepository.GetByIdAsync(id);
+        var notification = new Notification();
 
         if(skill is null)
         {
-            return (null, new Notification());
+            notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
         }
 
-        var notification = skill.Update(request.Name, request.Description, request.Category, request.Difficulty,
+        notification = skill.Update(request.Name, request.Description, request.Category, request.Difficulty,
             request.IsActive);
 
         if(notification.HasErrors)

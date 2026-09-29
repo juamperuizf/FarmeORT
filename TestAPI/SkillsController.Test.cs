@@ -319,8 +319,10 @@ public class SkillsControllerTests
     [TestMethod]
     public async Task Should_ReturnNotFoundWithError_When_SkillToUpdateDoesNotExist()
     {
+        var notification = new Notification();
+        notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
         _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
-            .ReturnsAsync(((Skill?)null, new Notification()));
+            .ReturnsAsync(((Skill?)null, notification));
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
