@@ -186,4 +186,22 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         _tournamentService.Verify(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), true), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_PassQueryFiltersToService_When_GettingTournamentsWithQueryString()
+    {
+        _tournamentService.Setup(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), It.IsAny<bool>()))
+            .ReturnsAsync([]);
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync(
+            "/api/tournaments?status=Open&dateFrom=2026-10-01&dateTo=2026-10-31&name=copa");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _tournamentService.Verify(s => s.GetTournaments(It.Is<GetTournamentsQuery>(q =>
+            q.Status == "Open" && q.DateFrom == new DateTime(2026, 10, 1) && q.DateTo == new DateTime(2026, 10, 31)
+            && q.Name == "copa"), false), Times.Once);
+    }
 }
