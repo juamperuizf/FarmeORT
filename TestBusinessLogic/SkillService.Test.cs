@@ -1,5 +1,6 @@
 using BusinessLogic;
 using Domain.Entities;
+using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
 using Moq;
@@ -49,6 +50,7 @@ public class SkillServiceTests
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Code is already registered." }, notification.Errors.Select(error => error.Message).ToArray());
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
         _skillRepository.Verify(r => r.AddAsync(It.IsAny<Skill>()), Times.Never);
     }
 
