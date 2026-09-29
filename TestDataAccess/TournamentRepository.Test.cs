@@ -142,4 +142,19 @@ public class TournamentRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnTournamentsWhoseNameContainsText_When_NameFilterIsGiven()
+    {
+        var organizer = await AddOrganizerAsync();
+        var matching = CreateTournament(organizer, "TORNEO1", "Copa FarmeORT");
+        var other = CreateTournament(organizer, "TORNEO2", "Liga de Verano");
+        await _repository.AddAsync(matching);
+        await _repository.AddAsync(other);
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses, name: "farme"));
+
+        CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
+    }
 }
