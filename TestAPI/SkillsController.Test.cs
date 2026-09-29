@@ -325,4 +325,20 @@ public class SkillsControllerTests
 
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
     }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public async Task Should_ReturnForbidden_When_NonAdministratorPutsSkill_AndNotCallService(Role role)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{Guid.NewGuid()}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _skillService.Verify(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()), Times.Never);
+    }
 }
