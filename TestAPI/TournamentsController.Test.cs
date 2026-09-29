@@ -167,4 +167,23 @@ public class TournamentsControllerTests
         Assert.HasCount(1, response);
         Assert.AreEqual(tournament.Id, response[0].Id);
     }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_PassIsAuthenticatedTrue_When_TokenIsPresentOnGetTournaments(Role role)
+    {
+        _tournamentService.Setup(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), It.IsAny<bool>()))
+            .ReturnsAsync([]);
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = await client.GetAsync("/api/tournaments");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _tournamentService.Verify(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), true), Times.Once);
+    }
 }
