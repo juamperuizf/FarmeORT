@@ -49,7 +49,12 @@ public class Skill
 
     public Notification Update(string name, string description, string category, int difficulty)
     {
-        throw new NotImplementedException();
+        Name = name;
+        Description = description;
+        Category = category;
+        Difficulty = difficulty;
+
+        return new Notification();
     }
 
     private static void ValidateCode(string value, Notification notification)
