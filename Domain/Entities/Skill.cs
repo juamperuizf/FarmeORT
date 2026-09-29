@@ -47,6 +47,11 @@ public class Skill
         return (skill, notification);
     }
 
+    public Notification Update(string name, string description, string category, int difficulty)
+    {
+        throw new NotImplementedException();
+    }
+
     private static void ValidateCode(string value, Notification notification)
     {
         if(string.IsNullOrWhiteSpace(value))
