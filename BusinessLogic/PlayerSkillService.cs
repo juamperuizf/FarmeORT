@@ -34,6 +34,12 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
             return (null, domainNotification);
         }
 
+        if(await playerSkillRepository.ExistsAsync(playerId, request.SkillId))
+        {
+            notification.AddError("Skill is already declared.", NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
         await playerSkillRepository.AddAsync(playerSkill!);
         return (playerSkill, domainNotification);
     }
