@@ -17,9 +17,11 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
         await context.SaveChangesAsync();
     }
 
-    public Task<IReadOnlyList<Tournament>> GetAllAsync(TournamentFilter filter)
+    public async Task<IReadOnlyList<Tournament>> GetAllAsync(TournamentFilter filter)
     {
-        throw new NotImplementedException();
+        var tournaments = context.Tournaments.Where(tournament => filter.VisibleStatuses.Contains(tournament.Status));
+
+        return await tournaments.ToListAsync();
     }
 
     public Task<Tournament?> GetByIdAsync(Guid id)
