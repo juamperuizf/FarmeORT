@@ -42,6 +42,11 @@ public class TournamentsControllerTests
         return tournament;
     }
 
+    private static string TokenFor(Role role)
+    {
+        return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role);
+    }
+
     private TournamentsController CreateController()
     {
         return new TournamentsController(_tournamentService.Object);
@@ -70,8 +75,7 @@ public class TournamentsControllerTests
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-        var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), Role.Administrator);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
         using var result = await client.PostAsJsonAsync("/api/tournaments", ValidRequest());
 
@@ -102,8 +106,7 @@ public class TournamentsControllerTests
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-        var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
 
         using var result = await client.PostAsJsonAsync("/api/tournaments", ValidRequest());
 
@@ -144,5 +147,24 @@ public class TournamentsControllerTests
         var response = result.Value as ErrorResponse;
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Code is already registered." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnOkWithTournaments_When_AnonymousGetsTournaments()
+    {
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), false))
+            .ReturnsAsync([tournament]);
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync("/api/tournaments");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<List<TournamentResponse>>();
+        Assert.IsNotNull(response);
+        Assert.HasCount(1, response);
+        Assert.AreEqual(tournament.Id, response[0].Id);
     }
 }
