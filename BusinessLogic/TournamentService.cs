@@ -45,4 +45,9 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     {
         throw new NotImplementedException();
     }
+
+    public Task<(Tournament? Tournament, Notification Notification)> GetTournament(Guid id, bool isAuthenticated)
+    {
+        throw new NotImplementedException();
+    }
 }

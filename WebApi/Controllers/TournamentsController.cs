@@ -38,6 +38,28 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         return Ok(tournaments.Select(ToResponse));
     }
 
+    [HttpGet("{id:guid}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        var (tournament, notification) = await tournamentService.GetTournament(id, isAuthenticated);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(ToDetailResponse(tournament!));
+    }
+
+    private static TournamentDetailResponse ToDetailResponse(Tournament tournament)
+    {
+        return new TournamentDetailResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,
+            tournament.StartDate, tournament.EndDate, tournament.Capacity, tournament.Organizer.Id,
+            tournament.Status.ToString());
+    }
+
     private static TournamentResponse ToResponse(Tournament tournament)
     {
         return new TournamentResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,
