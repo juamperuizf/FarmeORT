@@ -237,4 +237,23 @@ public class TournamentsControllerTests
         Assert.AreEqual(tournament.Id, response.Id);
         Assert.AreEqual("TORNEO1", response.Code);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFoundWithError_When_TournamentDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+        _tournamentService.Setup(s => s.GetTournament(id, false)).ReturnsAsync(((Tournament?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync($"/api/tournaments/{id}");
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
+    }
 }
