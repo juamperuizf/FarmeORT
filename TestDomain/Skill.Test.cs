@@ -203,4 +203,19 @@ public class SkillTests
         Assert.AreEqual("Dance", skill.Category);
         Assert.AreEqual(4, skill.Difficulty);
     }
+
+    [TestMethod]
+    public void Should_NotChangeSkillAndReportAllErrors_When_UpdateDataIsInvalid()
+    {
+        var (skill, _) = CreateWith();
+        Assert.IsNotNull(skill);
+
+        var notification = skill.Update("Ab", "corta", " ", 9);
+
+        Assert.HasCount(4, notification.Errors);
+        Assert.AreEqual("Six-Seven", skill.Name);
+        Assert.AreEqual("Skill de ejemplo con descripcion suficiente", skill.Description);
+        Assert.AreEqual("Meme", skill.Category);
+        Assert.AreEqual(3, skill.Difficulty);
+    }
 }
