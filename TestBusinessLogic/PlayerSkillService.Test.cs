@@ -70,4 +70,21 @@ public class PlayerSkillServiceTests
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
         _playerSkillRepository.Verify(r => r.AddAsync(It.IsAny<PlayerSkill>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnConflictAndNotSave_When_SkillAlreadyDeclared()
+    {
+        var player = CreatePlayer();
+        var skill = CreateSkill();
+        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        _playerSkillRepository.Setup(r => r.ExistsAsync(player.Id, skill.Id)).ReturnsAsync(true);
+        var service = CreateService();
+
+        var (declaration, notification) = await service.DeclareSkill(player.Id, new PlayerSkillRequest(skill.Id, 4));
+
+        Assert.IsNull(declaration);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
+        _playerSkillRepository.Verify(r => r.AddAsync(It.IsAny<PlayerSkill>()), Times.Never);
+    }
 }
