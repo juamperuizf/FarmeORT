@@ -48,7 +48,12 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateSkillRequest request)
     {
-        var (skill, _) = await skillService.UpdateSkill(id, request);
+        var (skill, notification) = await skillService.UpdateSkill(id, request);
+
+        if(notification.HasErrors)
+        {
+            return BadRequest(new ErrorResponse(notification.Errors));
+        }
 
         return Ok(ToResponse(skill!));
     }
