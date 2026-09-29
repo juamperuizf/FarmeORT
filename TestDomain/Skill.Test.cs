@@ -185,4 +185,22 @@ public class SkillTests
         Assert.IsNull(skill);
         Assert.HasCount(5, notification.Errors);
     }
+
+    [TestMethod]
+    public void Should_UpdateFieldsAndKeepIdAndCode_When_UpdateDataIsValid()
+    {
+        var (skill, _) = CreateWith();
+        Assert.IsNotNull(skill);
+        var id = skill.Id;
+
+        var notification = skill.Update("Six-Seven 2", "Descripcion actualizada de la skill", "Dance", 4);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(id, skill.Id);
+        Assert.AreEqual("SIXSEVEN", skill.Code);
+        Assert.AreEqual("Six-Seven 2", skill.Name);
+        Assert.AreEqual("Descripcion actualizada de la skill", skill.Description);
+        Assert.AreEqual("Dance", skill.Category);
+        Assert.AreEqual(4, skill.Difficulty);
+    }
 }
