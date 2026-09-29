@@ -256,4 +256,17 @@ public class TournamentsControllerTests
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_TournamentIdIsNotAGuid()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync("/api/tournaments/not-a-guid");
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        _tournamentService.Verify(s => s.GetTournament(It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never);
+    }
 }
