@@ -16,7 +16,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         if(await tournamentRepository.ExistsByCodeAsync(request.Code))
         {
-            notification.AddError("Code is already registered.");
+            notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
         }
 
         var organizer = await userRepository.GetByIdAsync(request.OrganizerId);

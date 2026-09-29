@@ -130,15 +130,15 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequestWithErrors_When_CreationHasErrors()
+    public async Task Should_ReturnConflict_When_TournamentCodeAlreadyExists()
     {
         var request = ValidRequest();
         var notification = new Notification();
-        notification.AddError("Code is already registered.");
+        notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
         _tournamentService.Setup(s => s.CreateTournament(request)).ReturnsAsync(((Tournament?)null, notification));
         var controller = CreateController();
 
-        var result = await controller.Create(request) as BadRequestObjectResult;
+        var result = await controller.Create(request) as ConflictObjectResult;
 
         Assert.IsNotNull(result);
         var response = result.Value as ErrorResponse;
