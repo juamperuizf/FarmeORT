@@ -26,6 +26,16 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
             tournaments = tournaments.Where(tournament => tournament.Status == filter.Status);
         }
 
+        if(filter.DateFrom is not null)
+        {
+            tournaments = tournaments.Where(tournament => tournament.StartDate >= filter.DateFrom);
+        }
+
+        if(filter.DateTo is not null)
+        {
+            tournaments = tournaments.Where(tournament => tournament.StartDate <= filter.DateTo);
+        }
+
         return await tournaments.ToListAsync();
     }
 
