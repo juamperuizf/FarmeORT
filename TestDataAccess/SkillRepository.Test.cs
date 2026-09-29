@@ -203,4 +203,26 @@ public class SkillRepositoryTests
 
         Assert.IsNull(found);
     }
+
+    [TestMethod]
+    public async Task Should_PersistChanges_When_SkillIsUpdated()
+    {
+        await _repository.AddAsync(CreateSkill());
+        _context.ChangeTracker.Clear();
+        var skill = await _repository.GetByIdAsync(_context.Skills.Single().Id);
+        Assert.IsNotNull(skill);
+        skill.Update("Six-Seven 2", "Descripcion actualizada de la skill", "Dance", 4);
+        skill.Deactivate();
+
+        await _repository.UpdateAsync(skill);
+
+        _context.ChangeTracker.Clear();
+        var stored = await _context.Skills.SingleAsync();
+        Assert.AreEqual("SIXSEVEN", stored.Code);
+        Assert.AreEqual("Six-Seven 2", stored.Name);
+        Assert.AreEqual("Descripcion actualizada de la skill", stored.Description);
+        Assert.AreEqual("Dance", stored.Category);
+        Assert.AreEqual(4, stored.Difficulty);
+        Assert.IsFalse(stored.IsActive);
+    }
 }
