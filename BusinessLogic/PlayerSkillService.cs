@@ -43,4 +43,9 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
         await playerSkillRepository.AddAsync(playerSkill!);
         return (playerSkill, domainNotification);
     }
+
+    public async Task<IReadOnlyList<PlayerSkill>> GetSkills(Guid playerId)
+    {
+        return await playerSkillRepository.GetByPlayerIdAsync(playerId);
+    }
 }

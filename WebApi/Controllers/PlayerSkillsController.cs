@@ -11,6 +11,15 @@ namespace WebApi.Controllers;
 [Route("api/me/skills")]
 public class PlayerSkillsController(IPlayerSkillService playerSkillService) : ControllerBase
 {
+    [HttpGet]
+    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.PlayerOnly })]
+    public async Task<IActionResult> GetAll()
+    {
+        var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var declarations = await playerSkillService.GetSkills(playerId);
+        return Ok(declarations.Select(ToResponse));
+    }
+
     [HttpPost]
     [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.PlayerOnly })]
     public async Task<IActionResult> Declare(PlayerSkillRequest request)

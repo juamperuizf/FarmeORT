@@ -17,4 +17,13 @@ public class PlayerSkillRepository(FarmeOrtDbContext context) : IPlayerSkillRepo
         context.PlayerSkills.Add(playerSkill);
         await context.SaveChangesAsync();
     }
+
+    public async Task<IReadOnlyList<PlayerSkill>> GetByPlayerIdAsync(Guid playerId)
+    {
+        return await context.PlayerSkills
+            .Include(declaration => declaration.Skill)
+            .Where(declaration => declaration.PlayerId == playerId)
+            .OrderBy(declaration => declaration.Skill.Code)
+            .ToListAsync();
+    }
 }
