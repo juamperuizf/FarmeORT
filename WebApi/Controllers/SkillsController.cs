@@ -45,6 +45,14 @@ public class SkillsController(ISkillService skillService) : ControllerBase
         return Ok(ToResponse(skill));
     }
 
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Update(Guid id, UpdateSkillRequest request)
+    {
+        var (skill, _) = await skillService.UpdateSkill(id, request);
+
+        return Ok(ToResponse(skill!));
+    }
+
     private static SkillResponse ToResponse(Skill skill)
     {
         return new SkillResponse(skill.Id, skill.Code, skill.Name, skill.Description, skill.Category,
