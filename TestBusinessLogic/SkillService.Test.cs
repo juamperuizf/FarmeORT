@@ -104,4 +104,96 @@ public class SkillServiceTests
 
         Assert.IsNull(found);
     }
+
+    private static Skill ExistingSkill(bool active = true)
+    {
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        if(!active)
+        {
+            skill.Deactivate();
+        }
+
+        return skill;
+    }
+
+    private static UpdateSkillRequest ValidUpdateRequest(bool isActive = true)
+    {
+        return new UpdateSkillRequest("Six-Seven 2", "Descripcion actualizada de la skill", "Dance", 4, isActive);
+    }
+
+    [TestMethod]
+    public async Task Should_UpdateSkillAndPersist_When_DataIsValid()
+    {
+        var existing = ExistingSkill();
+        _skillRepository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        var service = CreateService();
+
+        var (skill, notification) = await service.UpdateSkill(existing.Id, ValidUpdateRequest());
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skill);
+        Assert.AreEqual("SIXSEVEN", skill.Code);
+        Assert.AreEqual("Six-Seven 2", skill.Name);
+        Assert.AreEqual("Descripcion actualizada de la skill", skill.Description);
+        Assert.AreEqual("Dance", skill.Category);
+        Assert.AreEqual(4, skill.Difficulty);
+        _skillRepository.Verify(r => r.UpdateAsync(existing), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNullWithoutErrors_When_SkillToUpdateDoesNotExist()
+    {
+        _skillRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Skill?)null);
+        var service = CreateService();
+
+        var (skill, notification) = await service.UpdateSkill(Guid.NewGuid(), ValidUpdateRequest());
+
+        Assert.IsNull(skill);
+        Assert.IsFalse(notification.HasErrors);
+        _skillRepository.Verify(r => r.UpdateAsync(It.IsAny<Skill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnErrorsAndNotPersist_When_UpdateDataIsInvalid()
+    {
+        var existing = ExistingSkill();
+        _skillRepository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        var request = new UpdateSkillRequest("Ab", "Descripcion actualizada de la skill", "Dance", 4, true);
+        var service = CreateService();
+
+        var (skill, notification) = await service.UpdateSkill(existing.Id, request);
+
+        Assert.IsNull(skill);
+        CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 40 characters." },
+            notification.Errors.ToArray());
+        _skillRepository.Verify(r => r.UpdateAsync(It.IsAny<Skill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_DeactivateSkill_When_IsActiveIsFalse()
+    {
+        var existing = ExistingSkill();
+        _skillRepository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        var service = CreateService();
+
+        var (skill, _) = await service.UpdateSkill(existing.Id, ValidUpdateRequest(false));
+
+        Assert.IsNotNull(skill);
+        Assert.IsFalse(skill.IsActive);
+        _skillRepository.Verify(r => r.UpdateAsync(existing), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_ReactivateSkill_When_IsActiveIsTrue()
+    {
+        var existing = ExistingSkill(active: false);
+        _skillRepository.Setup(r => r.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        var service = CreateService();
+
+        var (skill, _) = await service.UpdateSkill(existing.Id, ValidUpdateRequest(true));
+
+        Assert.IsNotNull(skill);
+        Assert.IsTrue(skill.IsActive);
+    }
 }

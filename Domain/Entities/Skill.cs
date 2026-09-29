@@ -47,6 +47,38 @@ public class Skill
         return (skill, notification);
     }
 
+    public Notification Update(string name, string description, string category, int difficulty, bool isActive)
+    {
+        var notification = new Notification();
+
+        ValidateName(name, notification);
+        ValidateDescription(description, notification);
+        ValidateCategory(category, notification);
+        ValidateDifficulty(difficulty, notification);
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
+        Name = name;
+        Description = description;
+        Category = category;
+        Difficulty = difficulty;
+        IsActive = isActive;
+        return notification;
+    }
+
+    public void Activate()
+    {
+        IsActive = true;
+    }
+
+    public void Deactivate()
+    {
+        IsActive = false;
+    }
+
     private static void ValidateCode(string value, Notification notification)
     {
         if(string.IsNullOrWhiteSpace(value))

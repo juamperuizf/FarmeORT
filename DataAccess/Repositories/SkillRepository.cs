@@ -51,4 +51,10 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
     {
         return await context.Skills.SingleOrDefaultAsync(skill => skill.Id == id);
     }
+
+    public async Task UpdateAsync(Skill skill)
+    {
+        context.Skills.Update(skill);
+        await context.SaveChangesAsync();
+    }
 }

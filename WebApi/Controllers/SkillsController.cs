@@ -45,6 +45,25 @@ public class SkillsController(ISkillService skillService) : ControllerBase
         return Ok(ToResponse(skill));
     }
 
+    [HttpPut("{id:guid}")]
+    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.AdministratorOnly })]
+    public async Task<IActionResult> Update(Guid id, UpdateSkillRequest request)
+    {
+        var (skill, notification) = await skillService.UpdateSkill(id, request);
+
+        if(notification.HasErrors)
+        {
+            return BadRequest(new ErrorResponse(notification.Errors));
+        }
+
+        if(skill is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(ToResponse(skill));
+    }
+
     private static SkillResponse ToResponse(Skill skill)
     {
         return new SkillResponse(skill.Id, skill.Code, skill.Name, skill.Description, skill.Category,

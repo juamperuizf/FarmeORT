@@ -243,4 +243,115 @@ public class SkillsControllerTests
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
         _skillService.Verify(s => s.GetSkills(It.IsAny<GetSkillsQuery>()), Times.Never);
     }
+
+    private static UpdateSkillRequest ValidUpdateRequest(bool isActive = true)
+    {
+        return new UpdateSkillRequest("Six-Seven 2", "Descripcion actualizada de la skill", "Dance", 4, isActive);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnOkWithUpdatedSkill_When_AdministratorPutsValidSkill()
+    {
+        var skill = CreateSkill();
+        _skillService.Setup(s => s.UpdateSkill(skill.Id, It.IsAny<UpdateSkillRequest>()))
+            .ReturnsAsync((skill, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{skill.Id}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<SkillResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(skill.Id, response.Id);
+        Assert.AreEqual("SIXSEVEN", response.Code);
+    }
+
+    [TestMethod]
+    public async Task Should_PassRequestToService_When_AdministratorPutsSkill()
+    {
+        var skill = CreateSkill();
+        _skillService.Setup(s => s.UpdateSkill(skill.Id, It.IsAny<UpdateSkillRequest>()))
+            .ReturnsAsync((skill, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{skill.Id}", ValidUpdateRequest(false));
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _skillService.Verify(s => s.UpdateSkill(skill.Id, It.Is<UpdateSkillRequest>(r =>
+            r.Name == "Six-Seven 2"
+            && r.Description == "Descripcion actualizada de la skill"
+            && r.Category == "Dance"
+            && r.Difficulty == 4
+            && !r.IsActive)), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnBadRequest_When_SkillServiceReturnsNotificationOnUpdate()
+    {
+        var notification = new Notification();
+        notification.AddError("Difficulty needs to be between 1 and 5.");
+        _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
+            .ReturnsAsync(((Skill?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{Guid.NewGuid()}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Difficulty needs to be between 1 and 5." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_SkillToUpdateDoesNotExist()
+    {
+        _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
+            .ReturnsAsync(((Skill?)null, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{Guid.NewGuid()}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public async Task Should_ReturnForbidden_When_NonAdministratorPutsSkill_AndNotCallService(Role role)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{Guid.NewGuid()}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _skillService.Verify(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_PuttingSkillWithoutToken_AndNotCallService()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PutAsJsonAsync($"/api/skills/{Guid.NewGuid()}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _skillService.Verify(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()), Times.Never);
+    }
 }

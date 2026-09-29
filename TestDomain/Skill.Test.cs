@@ -185,4 +185,62 @@ public class SkillTests
         Assert.IsNull(skill);
         Assert.HasCount(5, notification.Errors);
     }
+
+    [TestMethod]
+    public void Should_UpdateFieldsAndKeepIdAndCode_When_UpdateDataIsValid()
+    {
+        var (skill, _) = CreateWith();
+        Assert.IsNotNull(skill);
+        var id = skill.Id;
+
+        var notification = skill.Update("Six-Seven 2", "Descripcion actualizada de la skill", "Dance", 4, false);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(id, skill.Id);
+        Assert.AreEqual("SIXSEVEN", skill.Code);
+        Assert.AreEqual("Six-Seven 2", skill.Name);
+        Assert.AreEqual("Descripcion actualizada de la skill", skill.Description);
+        Assert.AreEqual("Dance", skill.Category);
+        Assert.AreEqual(4, skill.Difficulty);
+        Assert.IsFalse(skill.IsActive);
+    }
+
+    [TestMethod]
+    public void Should_NotChangeSkillAndReportAllErrors_When_UpdateDataIsInvalid()
+    {
+        var (skill, _) = CreateWith();
+        Assert.IsNotNull(skill);
+
+        var notification = skill.Update("Ab", "corta", " ", 9, false);
+
+        Assert.HasCount(4, notification.Errors);
+        Assert.AreEqual("Six-Seven", skill.Name);
+        Assert.AreEqual("Skill de ejemplo con descripcion suficiente", skill.Description);
+        Assert.AreEqual("Meme", skill.Category);
+        Assert.AreEqual(3, skill.Difficulty);
+        Assert.IsTrue(skill.IsActive);
+    }
+
+    [TestMethod]
+    public void Should_BeInactive_When_SkillIsDeactivated()
+    {
+        var (skill, _) = CreateWith();
+        Assert.IsNotNull(skill);
+
+        skill.Deactivate();
+
+        Assert.IsFalse(skill.IsActive);
+    }
+
+    [TestMethod]
+    public void Should_BeActive_When_InactiveSkillIsActivated()
+    {
+        var (skill, _) = CreateWith();
+        Assert.IsNotNull(skill);
+        skill.Deactivate();
+
+        skill.Activate();
+
+        Assert.IsTrue(skill.IsActive);
+    }
 }

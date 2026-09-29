@@ -11,4 +11,6 @@ public interface ISkillRepository
     Task<IReadOnlyList<Skill>> GetAllAsync(SkillFilter filter);
 
     Task<Skill?> GetByIdAsync(Guid id);
+
+    Task UpdateAsync(Skill skill);
 }
