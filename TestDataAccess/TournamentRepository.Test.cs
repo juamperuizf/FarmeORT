@@ -157,4 +157,18 @@ public class TournamentRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnTournament_When_IdExists()
+    {
+        var organizer = await AddOrganizerAsync();
+        var tournament = CreateTournament(organizer, "TORNEO1");
+        await _repository.AddAsync(tournament);
+        _context.ChangeTracker.Clear();
+
+        var found = await _repository.GetByIdAsync(tournament.Id);
+
+        Assert.IsNotNull(found);
+        Assert.AreEqual("TORNEO1", found.Code);
+    }
 }
