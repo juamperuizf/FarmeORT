@@ -21,6 +21,11 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
     {
         var tournaments = context.Tournaments.Where(tournament => filter.VisibleStatuses.Contains(tournament.Status));
 
+        if(filter.Status is not null)
+        {
+            tournaments = tournaments.Where(tournament => tournament.Status == filter.Status);
+        }
+
         return await tournaments.ToListAsync();
     }
 
