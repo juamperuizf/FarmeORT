@@ -2,6 +2,7 @@ using DataAccess;
 using DataAccess.Repositories;
 using Domain.Entities;
 using Domain.Enums;
+using IDataAccess;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -42,13 +43,21 @@ public class TournamentRepositoryTests
         return organizer;
     }
 
-    private static Tournament CreateTournament(User organizer, string code = "TORNEO1")
+    private static Tournament CreateTournament(User organizer, string code = "TORNEO1", string name = "Copa FarmeORT",
+        DateTime? startDate = null)
     {
-        var (tournament, _) = Tournament.Create(code, "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16,
+        var (tournament, _) = Tournament.Create(code, name,
+            "Torneo de prueba con descripcion valida", startDate ?? DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16,
             organizer);
         Assert.IsNotNull(tournament);
         return tournament;
+    }
+
+    private static void SetStatus(Tournament tournament, TournamentStatus status)
+    {
+        // Las transiciones de estado (Cancel/Finish/generar ronda) llegan en PRs futuros (#13/#16/#20);
+        // se fuerza el estado por reflection solo para poder testear la visibilidad de la consulta.
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
     }
 
     [TestMethod]
@@ -83,5 +92,21 @@ public class TournamentRepositoryTests
         var exists = await _repository.ExistsByCodeAsync("TORNEO1");
 
         Assert.IsFalse(exists);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnOnlyTournamentsInVisibleStatuses_When_NoOtherFiltersAreGiven()
+    {
+        var organizer = await AddOrganizerAsync();
+        var open = CreateTournament(organizer, "TORNEO1");
+        var cancelled = CreateTournament(organizer, "TORNEO2");
+        SetStatus(cancelled, TournamentStatus.Cancelled);
+        await _repository.AddAsync(open);
+        await _repository.AddAsync(cancelled);
+
+        var visibleOnly = new TournamentFilter([TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished]);
+        var tournaments = await _repository.GetAllAsync(visibleOnly);
+
+        CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }
 }
