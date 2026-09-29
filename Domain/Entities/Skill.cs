@@ -47,7 +47,7 @@ public class Skill
         return (skill, notification);
     }
 
-    public Notification Update(string name, string description, string category, int difficulty)
+    public Notification Update(string name, string description, string category, int difficulty, bool isActive)
     {
         var notification = new Notification();
 
@@ -65,6 +65,7 @@ public class Skill
         Description = description;
         Category = category;
         Difficulty = difficulty;
+        IsActive = isActive;
         return notification;
     }
 

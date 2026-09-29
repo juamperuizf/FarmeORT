@@ -50,20 +50,12 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
             return (null, new Notification());
         }
 
-        var notification = skill.Update(request.Name, request.Description, request.Category, request.Difficulty);
+        var notification = skill.Update(request.Name, request.Description, request.Category, request.Difficulty,
+            request.IsActive);
 
         if(notification.HasErrors)
         {
             return (null, notification);
-        }
-
-        if(request.IsActive)
-        {
-            skill.Activate();
-        }
-        else
-        {
-            skill.Deactivate();
         }
 
         await skillRepository.UpdateAsync(skill);

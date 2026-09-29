@@ -211,8 +211,7 @@ public class SkillRepositoryTests
         _context.ChangeTracker.Clear();
         var skill = await _repository.GetByIdAsync(_context.Skills.Single().Id);
         Assert.IsNotNull(skill);
-        skill.Update("Six-Seven 2", "Descripcion actualizada de la skill", "Dance", 4);
-        skill.Deactivate();
+        skill.Update("Six-Seven 2", "Descripcion actualizada de la skill", "Dance", 4, false);
 
         await _repository.UpdateAsync(skill);
 
