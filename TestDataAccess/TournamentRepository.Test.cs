@@ -125,4 +125,20 @@ public class TournamentRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "TORNEO2" }, tournaments.Select(t => t.Code).ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnOnlyTournamentsStartingWithinRange_When_DateFiltersAreGiven()
+    {
+        var organizer = await AddOrganizerAsync();
+        var inRange = CreateTournament(organizer, "TORNEO1", startDate: new DateTime(2026, 10, 10));
+        var outOfRange = CreateTournament(organizer, "TORNEO2", startDate: new DateTime(2026, 11, 10));
+        await _repository.AddAsync(inRange);
+        await _repository.AddAsync(outOfRange);
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses,
+            dateFrom: new DateTime(2026, 10, 1), dateTo: new DateTime(2026, 10, 31)));
+
+        CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
+    }
 }
