@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using DataAccess.Security;
 using Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
@@ -121,7 +122,45 @@ public class AuthorizationFilterUnitTests
         Assert.IsNull(context.Result);
     }
 
-    private static AuthorizationFilterContext CreateContext(string? authorizationHeader = null)
+    [TestMethod]
+    public void Should_ContinueAnonymously_When_EndpointAllowsAnonymousAndTokenIsMissing()
+    {
+        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var context = CreateContext(allowAnonymous: true);
+
+        filter.OnAuthorization(context);
+
+        Assert.IsNull(context.Result);
+        Assert.IsFalse(context.HttpContext.User.Identity!.IsAuthenticated);
+    }
+
+    [TestMethod]
+    public void Should_ContinueAnonymously_When_EndpointAllowsAnonymousAndTokenIsInvalid()
+    {
+        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var context = CreateContext("Bearer not-a-jwt", allowAnonymous: true);
+
+        filter.OnAuthorization(context);
+
+        Assert.IsNull(context.Result);
+        Assert.IsFalse(context.HttpContext.User.Identity!.IsAuthenticated);
+    }
+
+    [TestMethod]
+    public void Should_AuthenticateUser_When_EndpointAllowsAnonymousAndTokenIsValid()
+    {
+        var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), Role.Player);
+        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var context = CreateContext($"Bearer {token}", allowAnonymous: true);
+
+        filter.OnAuthorization(context);
+
+        Assert.IsNull(context.Result);
+        Assert.IsTrue(context.HttpContext.User.Identity!.IsAuthenticated);
+    }
+
+    private static AuthorizationFilterContext CreateContext(string? authorizationHeader = null,
+        bool allowAnonymous = false)
     {
         var httpContext = new DefaultHttpContext();
         if(authorizationHeader is not null)
@@ -129,7 +168,13 @@ public class AuthorizationFilterUnitTests
             httpContext.Request.Headers.Authorization = authorizationHeader;
         }
 
-        var actionContext = new ActionContext(httpContext, new RouteData(), new ActionDescriptor());
+        var actionDescriptor = new ActionDescriptor();
+        if(allowAnonymous)
+        {
+            actionDescriptor.EndpointMetadata = [new AllowAnonymousAttribute()];
+        }
+
+        var actionContext = new ActionContext(httpContext, new RouteData(), actionDescriptor);
         return new AuthorizationFilterContext(actionContext, []);
     }
 }
