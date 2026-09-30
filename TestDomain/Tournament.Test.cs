@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 
 namespace TestDomain;
 
@@ -223,5 +224,56 @@ public class TournamentTest
 
         Assert.AreEqual(Guid.Empty, tournament.Id);
         Assert.AreEqual(string.Empty, tournament.Code);
+    }
+
+    private static Tournament CreateOpenTournament(User organizer)
+    {
+        var (start, end) = ValidDates();
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+        Assert.IsNotNull(tournament);
+        return tournament;
+    }
+
+    [TestMethod]
+    public void Should_UpdateFieldsAndKeepCodeAndStatus_When_TournamentIsOpen()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var newOrganizer = CreateOrganizer();
+        var start = DateTime.Now.AddDays(10);
+        var end = DateTime.Now.AddDays(30);
+
+        var notification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida", start,
+            end, 32, newOrganizer);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual("Copa FarmeORT 2", tournament.Name);
+        Assert.AreEqual("Descripcion actualizada del torneo valida", tournament.Description);
+        Assert.AreEqual(start, tournament.StartDate);
+        Assert.AreEqual(end, tournament.EndDate);
+        Assert.AreEqual(32, tournament.Capacity);
+        Assert.AreEqual(newOrganizer, tournament.Organizer);
+        Assert.AreEqual("TORNEO1", tournament.Code);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndKeepData_When_TournamentIsNotOpen(TournamentStatus status)
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateOpenTournament(organizer);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, CreateOrganizer());
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only an open tournament can be modified.", notification.Errors.Single().Message);
+        Assert.AreEqual("Copa FarmeORT", tournament.Name);
+        Assert.AreEqual(16, tournament.Capacity);
+        Assert.AreEqual(organizer, tournament.Organizer);
     }
 }

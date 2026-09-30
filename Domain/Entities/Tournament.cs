@@ -65,6 +65,12 @@ public class Tournament
         return (tournament, notification);
     }
 
+    public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
+        int capacity, User organizer)
+    {
+        throw new NotImplementedException();
+    }
+
     private static void ValidateCode(string value, Notification notification)
     {
         if(string.IsNullOrWhiteSpace(value))
