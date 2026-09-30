@@ -92,6 +92,35 @@ public class AuthorizationFilterUnitTests
         Assert.IsFalse(context.HttpContext.User.Identity!.IsAuthenticated);
     }
 
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Administrator)]
+    public void Should_ReturnForbidden_When_RoleIsNotAllowed(Role tokenRole)
+    {
+        var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), tokenRole);
+        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, [Role.Organizer]);
+        var context = CreateContext($"Bearer {token}");
+
+        filter.OnAuthorization(context);
+
+        Assert.IsInstanceOfType<StatusCodeResult>(context.Result);
+        Assert.AreEqual(StatusCodes.Status403Forbidden, ((StatusCodeResult)context.Result).StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public void Should_AllowRequest_When_RoleIsAmongAllowedRoles(Role tokenRole)
+    {
+        var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), tokenRole);
+        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, [Role.Organizer, Role.Administrator]);
+        var context = CreateContext($"Bearer {token}");
+
+        filter.OnAuthorization(context);
+
+        Assert.IsNull(context.Result);
+    }
+
     private static AuthorizationFilterContext CreateContext(string? authorizationHeader = null)
     {
         var httpContext = new DefaultHttpContext();
