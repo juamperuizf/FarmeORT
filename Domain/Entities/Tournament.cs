@@ -122,7 +122,10 @@ public class Tournament
             return notification;
         }
 
-        _requiredSkills.RemoveAll(required => required.Id == skillId);
+        if(_requiredSkills.RemoveAll(required => required.Id == skillId) == 0)
+        {
+            notification.AddError("Skill is not a required skill of the tournament.", NotificationErrorKind.NotFound);
+        }
 
         return notification;
     }
