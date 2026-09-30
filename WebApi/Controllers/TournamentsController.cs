@@ -54,6 +54,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     }
 
     [HttpPut("{id:guid}")]
+    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.AdministratorOnly })]
     public async Task<IActionResult> Update(Guid id, UpdateTournamentRequest request)
     {
         var (tournament, notification) = await tournamentService.UpdateTournament(id, request);
