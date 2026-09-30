@@ -38,6 +38,21 @@ public class RequiredSkillsControllerTests
         return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role);
     }
 
+    private static string TokenWithUserId(string? userId)
+    {
+        var claims = new List<Claim> { new(ClaimTypes.Role, nameof(Role.Organizer)) };
+        if(userId is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.NameIdentifier, userId));
+        }
+
+        var credentials = new SigningCredentials(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwt.SigningKey)), SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(claims: claims, expires: DateTime.UtcNow.AddMinutes(5),
+            signingCredentials: credentials);
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
     private WebApplication CreateApplication()
     {
         var builder = WebApplication.CreateBuilder();
@@ -58,21 +73,11 @@ public class RequiredSkillsControllerTests
     [DataRow("00000000-0000-0000-0000-000000000000")]
     public async Task Should_ReturnUnauthorized_When_RequiredSkillTokenHasInvalidUserId(string? userId)
     {
-        var claims = new List<Claim> { new(ClaimTypes.Role, nameof(Role.Organizer)) };
-        if(userId is not null)
-        {
-            claims.Add(new Claim(ClaimTypes.NameIdentifier, userId));
-        }
-
-        var credentials = new SigningCredentials(
-            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwt.SigningKey)), SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(claims: claims, expires: DateTime.UtcNow.AddMinutes(5),
-            signingCredentials: credentials);
         await using var app = CreateApplication();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtSecurityTokenHandler().WriteToken(token));
+            TokenWithUserId(userId));
 
         using var result = await client.PostAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}/required-skills",
             new RequiredSkillRequest(Guid.NewGuid()));
