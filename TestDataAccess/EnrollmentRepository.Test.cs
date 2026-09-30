@@ -58,6 +58,22 @@ public class EnrollmentRepositoryTests
     }
 
     [TestMethod]
+    public async Task Should_RejectSecondAcceptedEnrollment_When_PlayerAndTournamentAreRepeated()
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var player = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var tournament = AddTournament(organizer);
+        var first = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
+        await _repository.AddAsync(first);
+        var second = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => _repository.AddAsync(second));
+
+        _context.ChangeTracker.Clear();
+        Assert.AreEqual(1, await _repository.CountAcceptedAsync(tournament.Id));
+    }
+
+    [TestMethod]
     public async Task Should_KeepCancelledHistory_When_PlayerEnrollsAgain()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
