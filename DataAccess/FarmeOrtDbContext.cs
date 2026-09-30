@@ -75,6 +75,10 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             enrollment.HasOne(e => e.Tournament)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
+
+            enrollment.HasIndex("TournamentId", "PlayerId")
+                .IsUnique()
+                .HasFilter("[Status] = 0");
         });
     }
 }
