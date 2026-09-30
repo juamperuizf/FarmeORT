@@ -25,6 +25,35 @@ public class EnrollmentRegistrationTests
     }
 
     [TestMethod]
+    [DataRow("role", NotificationErrorKind.Forbidden)]
+    [DataRow("InProgress", NotificationErrorKind.Conflict)]
+    [DataRow("Finished", NotificationErrorKind.Conflict)]
+    [DataRow("Cancelled", NotificationErrorKind.Conflict)]
+    [DataRow("duplicate", NotificationErrorKind.Conflict)]
+    [DataRow("full", NotificationErrorKind.Conflict)]
+    [DataRow("missingSkill", NotificationErrorKind.Conflict)]
+    public void Should_RejectEnrollment_When_RegistrationRulesAreNotSatisfied(string scenario,
+        NotificationErrorKind expectedKind)
+    {
+        var player = CreateUser(scenario == "role" ? Role.Organizer : Role.Player);
+        var status = Enum.TryParse<TournamentStatus>(scenario, out var parsed) ? parsed : TournamentStatus.Open;
+        var tournament = CreateTournament(status);
+        if(scenario == "missingSkill")
+        {
+            var (skill, _) = Skill.Create("SKILL1", "Skill Uno", "Sample skill description", "Meme", 3);
+            Assert.IsNotNull(skill);
+            tournament.AddRequiredSkill(skill, []);
+        }
+
+        var (enrollment, notification) = Enrollment.Create(player, tournament, DateTime.UtcNow,
+            scenario == "duplicate", scenario == "full" ? 4 : 0, []);
+
+        Assert.IsNull(enrollment);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == expectedKind));
+    }
+
+    [TestMethod]
     public void Should_CreateAcceptedEnrollment_When_RegistrationRulesAreSatisfied()
     {
         var player = CreateUser(Role.Player);
