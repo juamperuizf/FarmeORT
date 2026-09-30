@@ -90,6 +90,12 @@ public class Tournament
             notification.AddError("Skill is already required by the tournament.", NotificationErrorKind.Conflict);
         }
 
+        foreach(var player in playersWithoutSkill)
+        {
+            notification.AddError($"Player '{player.Nickname}' does not have the skill declared.",
+                NotificationErrorKind.Conflict);
+        }
+
         if(_requiredSkills.Count >= MaximumRequiredSkills)
         {
             notification.AddError("A tournament can have at most 2 required skills.", NotificationErrorKind.Conflict);
