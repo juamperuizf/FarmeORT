@@ -60,6 +60,28 @@ public class EnrollmentsControllerTests
     }
 
     [TestMethod]
+    public async Task Should_ReturnCancelledEnrollment_When_PlayerCancelsOwnEnrollment()
+    {
+        var enrollment = CreateEnrollment();
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, EnrollmentStatus.Cancelled);
+        _service.Setup(s => s.Cancel(enrollment.Player.Id, enrollment.Id)).ReturnsAsync((enrollment, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        Authenticate(client, enrollment.Player.Id, Role.Player);
+
+        using var result = await client.PostAsync($"/api/enrollments/{enrollment.Id}/cancel", null);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<EnrollmentResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(enrollment.Id, response.Id);
+        Assert.AreEqual("Cancelled", response.Status);
+        Assert.AreEqual(enrollment.RegisteredAt, response.RegisteredAt);
+        _service.Verify(s => s.Cancel(enrollment.Player.Id, enrollment.Id), Times.Once);
+    }
+
+    [TestMethod]
     public async Task Should_ReturnCreated_When_PlayerEnrollsInTournament()
     {
         var enrollment = CreateEnrollment();

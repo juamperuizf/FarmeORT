@@ -40,6 +40,11 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
         });
     }
 
+    public Task<(Enrollment? Enrollment, Notification Notification)> Cancel(Guid playerId, Guid enrollmentId)
+    {
+        throw new NotImplementedException();
+    }
+
     private static Notification NotFound(string message)
     {
         var notification = new Notification();
