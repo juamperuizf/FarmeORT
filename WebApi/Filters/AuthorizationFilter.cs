@@ -9,16 +9,11 @@ using Microsoft.IdentityModel.Tokens;
 namespace WebApi.Filters;
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
-public class AuthorizationFilter : Attribute, IAuthorizationFilter
+public class AuthorizationFilter(params Role[] allowedRoles) : Attribute, IAuthorizationFilter
 {
     private const string BearerPrefix = "Bearer ";
 
-    private readonly IReadOnlyCollection<Role> _allowedRoles;
-
-    public AuthorizationFilter(params Role[] allowedRoles)
-    {
-        _allowedRoles = allowedRoles;
-    }
+    private readonly IReadOnlyCollection<Role> _allowedRoles = allowedRoles;
 
     public void OnAuthorization(AuthorizationFilterContext context)
     {
@@ -67,7 +62,11 @@ public class AuthorizationFilter : Attribute, IAuthorizationFilter
             return new JwtSecurityTokenHandler().ValidateToken(header[BearerPrefix.Length..], validationParameters,
                 out _);
         }
-        catch (Exception exception) when (exception is SecurityTokenException or ArgumentException)
+        catch(SecurityTokenException)
+        {
+            return null;
+        }
+        catch(ArgumentException)
         {
             return null;
         }
