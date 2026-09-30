@@ -170,4 +170,21 @@ public class RequiredSkillServiceTests
             notification.Errors.Select(error => error.Message).ToArray());
         _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_RemoveRequiredSkillAndPersist_When_OrganizerOwnsOpenTournament()
+    {
+        var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
+        var tournament = CreateTournament(organizer);
+        var skill = CreateSkill();
+        tournament.AddRequiredSkill(skill, []);
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        var service = CreateService();
+
+        var notification = await service.RemoveRequiredSkill(organizer.Id, tournament.Id, skill.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsEmpty(tournament.RequiredSkills);
+        _tournamentRepository.Verify(r => r.UpdateAsync(tournament), Times.Once);
+    }
 }
