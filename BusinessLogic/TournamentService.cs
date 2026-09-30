@@ -87,6 +87,15 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, missingNotification);
         }
 
+        var organizer = await userRepository.GetByIdAsync(request.OrganizerId);
+
+        if(organizer is null)
+        {
+            var organizerNotification = new Notification();
+            organizerNotification.AddError("Organizer must reference an existing user.");
+            return (null, organizerNotification);
+        }
+
         throw new NotImplementedException();
     }
 }
