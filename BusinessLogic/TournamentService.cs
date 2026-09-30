@@ -7,7 +7,8 @@ using Models;
 
 namespace BusinessLogic;
 
-public class TournamentService(ITournamentRepository tournamentRepository, IUserRepository userRepository)
+public class TournamentService(ITournamentRepository tournamentRepository, IUserRepository userRepository,
+    IEnrollmentRepository enrollmentRepository, ITransactionRunner transactionRunner)
     : ITournamentService
 {
     public async Task<(Tournament? Tournament, Notification Notification)> CreateTournament(
@@ -70,7 +71,13 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         return (tournament, notification);
     }
 
-    public async Task<(Tournament? Tournament, Notification Notification)> UpdateTournament(Guid id,
+    public Task<(Tournament? Tournament, Notification Notification)> UpdateTournament(Guid id,
+        UpdateTournamentRequest request)
+    {
+        return transactionRunner.ExecuteAsync(() => UpdateTournamentCore(id, request));
+    }
+
+    private async Task<(Tournament? Tournament, Notification Notification)> UpdateTournamentCore(Guid id,
         UpdateTournamentRequest request)
     {
         var tournament = await tournamentRepository.GetByIdAsync(id);
@@ -91,8 +98,9 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, organizerNotification);
         }
 
+        var acceptedCount = await enrollmentRepository.CountAcceptedAsync(id);
         var notification = tournament.Update(request.Name, request.Description, request.StartDate,
-            request.EndDate, request.Capacity, organizer, 0);
+            request.EndDate, request.Capacity, organizer, acceptedCount);
 
         if(notification.HasErrors)
         {
