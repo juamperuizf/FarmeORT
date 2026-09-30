@@ -40,7 +40,23 @@ public class Enrollment
 
     public Notification Cancel()
     {
-        throw new NotImplementedException();
+        var notification = new Notification();
+        ValidateTournamentStatus(Tournament, notification);
+        ValidateAcceptedStatus(Status, notification);
+        if(!notification.HasErrors)
+        {
+            Status = EnrollmentStatus.Cancelled;
+        }
+
+        return notification;
+    }
+
+    private static void ValidateAcceptedStatus(EnrollmentStatus status, Notification notification)
+    {
+        if(status != EnrollmentStatus.Accepted)
+        {
+            notification.AddError("Only an accepted enrollment can be cancelled.", NotificationErrorKind.Conflict);
+        }
     }
 
     private static void ValidatePlayer(User player, Notification notification)
