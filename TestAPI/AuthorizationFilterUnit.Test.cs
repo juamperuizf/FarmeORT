@@ -1,4 +1,6 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Text;
 using DataAccess.Security;
 using Domain.Enums;
 using Microsoft.AspNetCore.Http;
@@ -6,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.IdentityModel.Tokens;
 using WebApi.Filters;
 
 namespace TestAPI;
@@ -39,6 +42,54 @@ public class AuthorizationFilterUnitTests
         Assert.IsTrue(user.Identity!.IsAuthenticated);
         Assert.AreEqual(userId.ToString(), user.FindFirstValue(ClaimTypes.NameIdentifier));
         Assert.IsTrue(user.IsInRole(nameof(Role.Organizer)));
+    }
+
+    [TestMethod]
+    [DataRow("Basic abc")]
+    [DataRow("Bearer")]
+    [DataRow("Bearer not-a-jwt")]
+    public void Should_ReturnUnauthorized_When_AuthorizationHeaderIsMalformed(string header)
+    {
+        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var context = CreateContext(header);
+
+        filter.OnAuthorization(context);
+
+        Assert.IsInstanceOfType<UnauthorizedResult>(context.Result);
+        Assert.IsFalse(context.HttpContext.User.Identity!.IsAuthenticated);
+    }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_TokenSignatureIsInvalid()
+    {
+        var token = new JwtTokenGenerator("a-different-test-signing-key-over-32-bytes")
+            .GenerateToken(Guid.NewGuid(), Role.Organizer);
+        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var context = CreateContext($"Bearer {token}");
+
+        filter.OnAuthorization(context);
+
+        Assert.IsInstanceOfType<UnauthorizedResult>(context.Result);
+        Assert.IsFalse(context.HttpContext.User.Identity!.IsAuthenticated);
+    }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_TokenHasExpired()
+    {
+        var credentials = new SigningCredentials(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwt.SigningKey)), SecurityAlgorithms.HmacSha256);
+        var expiredToken = new JwtSecurityToken(
+            claims: [new Claim(ClaimTypes.Role, nameof(Role.Organizer))],
+            notBefore: DateTime.UtcNow.AddMinutes(-2),
+            expires: DateTime.UtcNow.AddMinutes(-1),
+            signingCredentials: credentials);
+        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var context = CreateContext($"Bearer {new JwtSecurityTokenHandler().WriteToken(expiredToken)}");
+
+        filter.OnAuthorization(context);
+
+        Assert.IsInstanceOfType<UnauthorizedResult>(context.Result);
+        Assert.IsFalse(context.HttpContext.User.Identity!.IsAuthenticated);
     }
 
     private static AuthorizationFilterContext CreateContext(string? authorizationHeader = null)
