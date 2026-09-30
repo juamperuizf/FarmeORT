@@ -113,4 +113,21 @@ public class EnrollmentRepositoryTests
 
         Assert.IsEmpty(players);
     }
+
+    [TestMethod]
+    public async Task Should_ExcludePlayer_When_EnrollmentBelongsToAnotherTournament()
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var player = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var tournament = AddTournament(organizer, "TORNEO1");
+        var other = AddTournament(organizer, "TORNEO2");
+        var skill = AddSkill();
+        _context.Enrollments.Add(new Enrollment(player, other, DateTime.Now));
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var players = await _repository.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id);
+
+        Assert.IsEmpty(players);
+    }
 }
