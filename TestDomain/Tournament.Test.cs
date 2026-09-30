@@ -357,4 +357,23 @@ public class TournamentTest
         Assert.IsFalse(notification.HasErrors);
         Assert.AreEqual(start, tournament.StartDate);
     }
+
+    private static Skill CreateRequiredCandidate(string code = "SIXSEVEN")
+    {
+        var (skill, _) = Skill.Create(code, "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        return skill;
+    }
+
+    [TestMethod]
+    public void Should_AddRequiredSkill_When_TournamentIsOpenAndSkillIsActive()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+
+        var notification = tournament.AddRequiredSkill(skill, []);
+
+        Assert.IsFalse(notification.HasErrors);
+        CollectionAssert.AreEqual(new[] { skill }, tournament.RequiredSkills.ToArray());
+    }
 }
