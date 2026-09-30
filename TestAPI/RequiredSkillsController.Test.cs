@@ -49,6 +49,29 @@ public class RequiredSkillsControllerTests
     }
 
     [TestMethod]
+    [DataRow("bearer")]
+    [DataRow("BEARER")]
+    public async Task Should_AcceptBearerSchemeRegardlessOfCase_When_PostingRequiredSkill(string scheme)
+    {
+        var organizerId = Guid.NewGuid();
+        var tournamentId = Guid.NewGuid();
+        _requiredSkillService.Setup(s => s.AddRequiredSkill(organizerId, tournamentId, It.IsAny<RequiredSkillRequest>()))
+            .ReturnsAsync(([], new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(scheme,
+            TokenFor(organizerId, Role.Organizer));
+
+        using var result = await client.PostAsJsonAsync($"/api/tournaments/{tournamentId}/required-skills",
+            new RequiredSkillRequest(Guid.NewGuid()));
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _requiredSkillService.Verify(s => s.AddRequiredSkill(organizerId, tournamentId,
+            It.IsAny<RequiredSkillRequest>()), Times.Once);
+    }
+
+    [TestMethod]
     public async Task Should_ReturnOkWithRequiredSkills_When_OrganizerPostsRequiredSkill()
     {
         var organizerId = Guid.NewGuid();
