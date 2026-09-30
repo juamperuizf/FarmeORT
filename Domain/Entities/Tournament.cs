@@ -68,7 +68,22 @@ public class Tournament
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
         int capacity, User organizer)
     {
-        throw new NotImplementedException();
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.Open)
+        {
+            notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        Name = name;
+        Description = description;
+        StartDate = startDate;
+        EndDate = endDate;
+        Capacity = capacity;
+        Organizer = organizer;
+
+        return notification;
     }
 
     private static void ValidateCode(string value, Notification notification)
