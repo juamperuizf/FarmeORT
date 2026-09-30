@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -21,15 +22,34 @@ public class AuthorizationFilter : IAuthorizationFilter
 
     public void OnAuthorization(AuthorizationFilterContext context)
     {
-        var header = context.HttpContext.Request.Headers.Authorization.ToString();
+        var user = Authenticate(context.HttpContext.Request);
 
-        if(string.IsNullOrEmpty(header))
+        if(user is null)
         {
             context.Result = new UnauthorizedResult();
             return;
         }
 
-        var token = header[BearerPrefix.Length..];
-        context.HttpContext.User = new JwtSecurityTokenHandler().ValidateToken(token, _validationParameters, out _);
+        context.HttpContext.User = user;
+    }
+
+    private ClaimsPrincipal? Authenticate(HttpRequest request)
+    {
+        var header = request.Headers.Authorization.ToString();
+
+        if(!header.StartsWith(BearerPrefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new JwtSecurityTokenHandler().ValidateToken(header[BearerPrefix.Length..], _validationParameters,
+                out _);
+        }
+        catch(Exception exception) when (exception is SecurityTokenException or ArgumentException)
+        {
+            return null;
+        }
     }
 }
