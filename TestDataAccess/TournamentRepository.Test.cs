@@ -237,4 +237,28 @@ public class TournamentRepositoryTests
 
         Assert.AreEqual(organizer.Id, tournaments.Single().Organizer.Id);
     }
+
+    [TestMethod]
+    public async Task Should_PersistRequiredSkills_When_TournamentIsUpdatedWithRequiredSkill()
+    {
+        var organizer = await AddOrganizerAsync();
+        var tournament = CreateTournament(organizer, "TORNEO1");
+        await _repository.AddAsync(tournament);
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        _context.Skills.Add(skill);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+        var loaded = await _repository.GetByIdAsync(tournament.Id);
+        Assert.IsNotNull(loaded);
+        var loadedSkill = await _context.Skills.SingleAsync();
+        loaded.AddRequiredSkill(loadedSkill, []);
+
+        await _repository.UpdateAsync(loaded);
+
+        _context.ChangeTracker.Clear();
+        var stored = await _repository.GetByIdAsync(tournament.Id);
+        Assert.IsNotNull(stored);
+        Assert.AreEqual(skill.Id, stored.RequiredSkills.Single().Id);
+    }
 }
