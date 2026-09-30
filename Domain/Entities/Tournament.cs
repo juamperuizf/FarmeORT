@@ -76,6 +76,17 @@ public class Tournament
             return notification;
         }
 
+        ValidateName(name, notification);
+        ValidateDescription(description, notification);
+        ValidateEndDate(startDate, endDate, notification);
+        ValidateCapacity(capacity, notification);
+        ValidateOrganizer(organizer, notification);
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
         Name = name;
         Description = description;
         StartDate = startDate;
@@ -140,6 +151,11 @@ public class Tournament
             notification.AddError("Start date can't be earlier than today.");
         }
 
+        ValidateEndDate(startDate, endDate, notification);
+    }
+
+    private static void ValidateEndDate(DateTime startDate, DateTime endDate, Notification notification)
+    {
         if(endDate <= startDate)
         {
             notification.AddError("End date must be after start date.");
