@@ -73,6 +73,12 @@ public class Tournament
     {
         var notification = new Notification();
 
+        if(Status != TournamentStatus.Open)
+        {
+            notification.AddError("Required skills can only be modified while the tournament is open.",
+                NotificationErrorKind.Conflict);
+        }
+
         if(!skill.IsActive)
         {
             notification.AddError("Skill is inactive and cannot be required.", NotificationErrorKind.Conflict);
