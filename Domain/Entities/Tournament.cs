@@ -70,9 +70,9 @@ public class Tournament
     {
         var notification = new Notification();
 
-        if(Status != TournamentStatus.Open)
+        ValidateStatus(Status, notification);
+        if(notification.HasErrors)
         {
-            notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
             return notification;
         }
 
@@ -169,6 +169,14 @@ public class Tournament
         if(!isPowerOfTwo || value < MinimumCapacity || value > MaximumCapacity)
         {
             notification.AddError("Capacity must be a power of two between 4 and 64.");
+        }
+    }
+
+    private static void ValidateStatus(TournamentStatus status, Notification notification)
+    {
+        if(status != TournamentStatus.Open)
+        {
+            notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
         }
     }
 
