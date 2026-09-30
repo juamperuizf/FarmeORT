@@ -435,4 +435,28 @@ public class TournamentTest
         Assert.AreEqual("A tournament can have at most 2 required skills.", notification.Errors.Single().Message);
         Assert.HasCount(2, tournament.RequiredSkills);
     }
+
+    [TestMethod]
+    public void Should_ReturnOneConflictPerPlayer_When_AcceptedPlayersLackTheSkill()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var (first, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop", "hashedPassword",
+            new DateOnly(2005, 3, 15), Role.Player);
+        var (second, _) = User.Create("Carla", "Lopez", "carla@mail.com", "carlal", "hashedPassword",
+            new DateOnly(2004, 5, 20), Role.Player);
+        Assert.IsNotNull(first);
+        Assert.IsNotNull(second);
+
+        var notification = tournament.AddRequiredSkill(CreateRequiredCandidate(), [first, second]);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "Player 'brunop' does not have the skill declared.",
+                "Player 'carlal' does not have the skill declared.",
+            },
+            notification.Errors.Select(error => error.Message).ToArray());
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        Assert.IsEmpty(tournament.RequiredSkills);
+    }
 }
