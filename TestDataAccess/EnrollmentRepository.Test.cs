@@ -93,4 +93,24 @@ public class EnrollmentRepositoryTests
 
         Assert.AreEqual(without.Id, players.Single().Id);
     }
+
+    [TestMethod]
+    [DataRow(EnrollmentStatus.Cancelled)]
+    [DataRow(EnrollmentStatus.Eliminated)]
+    public async Task Should_ExcludePlayer_When_EnrollmentIsNotAccepted(EnrollmentStatus status)
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var player = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var tournament = AddTournament(organizer);
+        var skill = AddSkill();
+        var enrollment = new Enrollment(player, tournament, DateTime.Now);
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+        _context.Enrollments.Add(enrollment);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var players = await _repository.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id);
+
+        Assert.IsEmpty(players);
+    }
 }
