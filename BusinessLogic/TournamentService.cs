@@ -75,9 +75,18 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         return (tournament, notification);
     }
 
-    public Task<(Tournament? Tournament, Notification Notification)> UpdateTournament(Guid id,
+    public async Task<(Tournament? Tournament, Notification Notification)> UpdateTournament(Guid id,
         UpdateTournamentRequest request)
     {
+        var tournament = await tournamentRepository.GetByIdAsync(id);
+
+        if(tournament is null)
+        {
+            var missingNotification = new Notification();
+            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, missingNotification);
+        }
+
         throw new NotImplementedException();
     }
 }
