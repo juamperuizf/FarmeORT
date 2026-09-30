@@ -65,9 +65,13 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
         return notification;
     }
 
-    public Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId)
+    public async Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId)
     {
-        throw new NotImplementedException();
+        var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
+        var notification = tournament!.RemoveRequiredSkill(skillId);
+        await tournamentRepository.UpdateAsync(tournament);
+
+        return notification;
     }
 
     public Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> GetRequiredSkills(Guid tournamentId,
