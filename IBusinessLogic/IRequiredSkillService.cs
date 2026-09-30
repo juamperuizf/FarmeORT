@@ -10,4 +10,7 @@ public interface IRequiredSkillService
         RequiredSkillRequest request);
 
     Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId);
+
+    Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> GetRequiredSkills(Guid tournamentId,
+        bool isAuthenticated);
 }

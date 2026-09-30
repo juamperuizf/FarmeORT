@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Domain.Entities;
 using IBusinessLogic;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Models;
@@ -11,6 +12,21 @@ namespace WebApi.Controllers;
 [Route("api/tournaments/{tournamentId:guid}/required-skills")]
 public class RequiredSkillsController(IRequiredSkillService requiredSkillService) : ControllerBase
 {
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetAll(Guid tournamentId)
+    {
+        var (skills, notification) = await requiredSkillService.GetRequiredSkills(tournamentId,
+            User.Identity!.IsAuthenticated);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(skills!.Select(ToResponse));
+    }
+
     [HttpPost]
     [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.OrganizerOnly })]
     public async Task<IActionResult> Add(Guid tournamentId, RequiredSkillRequest request)
