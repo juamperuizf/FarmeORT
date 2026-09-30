@@ -171,4 +171,23 @@ public class RequiredSkillsControllerTests
 
         Assert.AreEqual(HttpStatusCode.NoContent, result.StatusCode);
     }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_ReturnForbidden_When_NonOrganizerDeletesRequiredSkill_AndNotCallService(Role role)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TokenFor(Guid.NewGuid(), role));
+
+        using var result = await client.DeleteAsync(
+            $"/api/tournaments/{Guid.NewGuid()}/required-skills/{Guid.NewGuid()}");
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _requiredSkillService.Verify(s => s.RemoveRequiredSkill(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<Guid>()), Times.Never);
+    }
 }
