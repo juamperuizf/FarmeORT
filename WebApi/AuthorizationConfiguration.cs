@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using System.Text;
+using Domain.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.IdentityModel.Tokens;
+using WebApi.Filters;
 
 namespace WebApi;
 
@@ -17,21 +19,21 @@ public static class AuthorizationConfiguration
 
     public static IServiceCollection AddFarmeOrtAuthorization(this IServiceCollection services, string signingKey)
     {
+        var validationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = ClaimTypes.NameIdentifier,
+            RoleClaimType = ClaimTypes.Role,
+        };
+        services.AddSingleton(validationParameters);
+
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
-                    ValidateIssuer = false,
-                    ValidateAudience = false,
-                    ValidateLifetime = true,
-                    ClockSkew = TimeSpan.Zero,
-                    NameClaimType = ClaimTypes.NameIdentifier,
-                    RoleClaimType = ClaimTypes.Role,
-                };
-            });
+            .AddJwtBearer(options => options.TokenValidationParameters = validationParameters);
 
         services.AddAuthorization(options =>
         {
@@ -57,6 +59,10 @@ public static class AuthorizationConfiguration
                 .RequireAuthenticatedUser()
                 .Build();
             options.Filters.Add(new AuthorizeFilter(policy));
+            options.Filters.Add(new TypeFilterAttribute(typeof(AuthorizationFilter))
+            {
+                Arguments = [Array.Empty<Role>()],
+            });
         });
 
         return services;
