@@ -96,6 +96,16 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, organizerNotification);
         }
 
-        throw new NotImplementedException();
+        var notification = tournament.Update(request.Name, request.Description, request.StartDate,
+            request.EndDate, request.Capacity, organizer);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        await tournamentRepository.UpdateAsync(tournament);
+
+        return (tournament, notification);
     }
 }
