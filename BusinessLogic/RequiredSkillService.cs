@@ -89,9 +89,11 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
         return notification;
     }
 
-    public Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> GetRequiredSkills(Guid tournamentId,
-        bool isAuthenticated)
+    public async Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> GetRequiredSkills(
+        Guid tournamentId, bool isAuthenticated)
     {
-        throw new NotImplementedException();
+        var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
+
+        return (tournament!.RequiredSkills, new Notification());
     }
 }
