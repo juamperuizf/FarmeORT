@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using DataAccess.Security;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Shared.Validation;
@@ -260,5 +262,34 @@ public class AuthControllerTests
         var result = await controller.Login(request);
 
         Assert.IsInstanceOfType<UnauthorizedResult>(result);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_ReturnNoContent_When_PostingToAuthLogoutWithValidToken(Role role)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role));
+
+        using var result = await client.PostAsync("/api/auth/logout", null);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, result.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_PostingToAuthLogoutWithoutToken()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsync("/api/auth/logout", null);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
     }
 }
