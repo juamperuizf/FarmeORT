@@ -26,9 +26,43 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
         await context.SaveChangesAsync();
     }
 
-    public Task<IReadOnlyList<Enrollment>> GetAllAsync(EnrollmentFilter filter)
+    public async Task<IReadOnlyList<Enrollment>> GetAllAsync(EnrollmentFilter filter)
     {
-        throw new NotImplementedException();
+        var enrollments = context.Enrollments.AsNoTracking().Include(enrollment => enrollment.Player)
+            .Include(enrollment => enrollment.Tournament).AsQueryable();
+
+        if(filter.PlayerId is not null)
+        {
+            enrollments = enrollments.Where(enrollment => enrollment.Player.Id == filter.PlayerId);
+        }
+
+        if(filter.OrganizerId is not null)
+        {
+            enrollments = enrollments.Where(enrollment => enrollment.Tournament.Organizer.Id == filter.OrganizerId);
+        }
+
+        if(filter.TournamentId is not null)
+        {
+            enrollments = enrollments.Where(enrollment => enrollment.Tournament.Id == filter.TournamentId);
+        }
+
+        if(filter.Status is not null)
+        {
+            enrollments = enrollments.Where(enrollment => enrollment.Status == filter.Status);
+        }
+
+        if(filter.DateFrom is not null)
+        {
+            enrollments = enrollments.Where(enrollment => enrollment.RegisteredAt >= filter.DateFrom);
+        }
+
+        if(filter.DateTo is not null)
+        {
+            enrollments = enrollments.Where(enrollment => enrollment.RegisteredAt <= filter.DateTo);
+        }
+
+        return await enrollments.OrderByDescending(enrollment => enrollment.RegisteredAt)
+            .ThenBy(enrollment => enrollment.Id).ToListAsync();
     }
 
     public async Task<bool> ExistsAcceptedAsync(Guid playerId, Guid tournamentId)
