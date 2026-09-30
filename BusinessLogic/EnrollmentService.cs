@@ -1,7 +1,9 @@
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
+using Models;
 
 namespace BusinessLogic;
 
@@ -67,6 +69,12 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
             await enrollmentRepository.UpdateAsync(enrollment);
             return (enrollment, notification);
         });
+    }
+
+    public Task<(IReadOnlyList<Enrollment>? Enrollments, Notification Notification)> GetEnrollments(Guid actorId,
+        Role actorRole, GetEnrollmentsQuery query)
+    {
+        throw new NotImplementedException();
     }
 
     private static Notification NotFound(string message)

@@ -60,6 +60,35 @@ public class EnrollmentsControllerTests
     }
 
     [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_ReturnEnrollmentsWithFilters_When_AuthenticatedUserQueries(Role role)
+    {
+        var enrollment = CreateEnrollment();
+        var actorId = Guid.NewGuid();
+        var from = new DateTime(2026, 9, 1);
+        var to = new DateTime(2026, 10, 1);
+        _service.Setup(s => s.GetEnrollments(actorId, role, It.Is<GetEnrollmentsQuery>(query =>
+                query.TournamentId == enrollment.Tournament.Id && query.Status == "Accepted"
+                && query.DateFrom == from && query.DateTo == to)))
+            .ReturnsAsync(([enrollment], new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        Authenticate(client, actorId, role);
+
+        using var result = await client.GetAsync($"/api/enrollments?tournamentId={enrollment.Tournament.Id}"
+            + "&status=Accepted&dateFrom=2026-09-01&dateTo=2026-10-01");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<List<EnrollmentResponse>>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(enrollment.Id, response.Single().Id);
+        _service.VerifyAll();
+    }
+
+    [TestMethod]
     public async Task Should_ReturnCancelledEnrollment_When_PlayerCancelsOwnEnrollment()
     {
         var enrollment = CreateEnrollment();
