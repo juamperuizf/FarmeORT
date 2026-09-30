@@ -459,4 +459,17 @@ public class TournamentTest
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
         Assert.IsEmpty(tournament.RequiredSkills);
     }
+
+    [TestMethod]
+    public void Should_RemoveRequiredSkill_When_TournamentIsOpenAndSkillIsRequired()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+        tournament.AddRequiredSkill(skill, []);
+
+        var notification = tournament.RemoveRequiredSkill(skill.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsEmpty(tournament.RequiredSkills);
+    }
 }
