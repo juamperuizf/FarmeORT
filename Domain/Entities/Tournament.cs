@@ -71,9 +71,21 @@ public class Tournament
 
     public Notification AddRequiredSkill(Skill skill, IReadOnlyList<User> playersWithoutSkill)
     {
+        var notification = new Notification();
+
+        if(!skill.IsActive)
+        {
+            notification.AddError("Skill is inactive and cannot be required.", NotificationErrorKind.Conflict);
+        }
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
         _requiredSkills.Add(skill);
 
-        return new Notification();
+        return notification;
     }
 
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
