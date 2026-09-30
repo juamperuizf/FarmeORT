@@ -430,4 +430,24 @@ public class TournamentsControllerTests
         _tournamentService.Verify(s => s.GetTournaments(It.Is<GetTournamentsQuery>(q =>
             q.RequiredSkillId == skillId), false), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_IncludeRequiredSkills_When_TournamentDetailIsReturned()
+    {
+        var tournament = CreateTournament();
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        tournament.AddRequiredSkill(skill, []);
+        _tournamentService.Setup(s => s.GetTournament(tournament.Id, false))
+            .ReturnsAsync((tournament, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync($"/api/tournaments/{tournament.Id}");
+
+        var response = await result.Content.ReadFromJsonAsync<TournamentDetailResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual("SIXSEVEN", response.RequiredSkills.Single().Code);
+    }
 }
