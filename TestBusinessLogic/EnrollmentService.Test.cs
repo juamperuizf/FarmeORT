@@ -47,6 +47,86 @@ public class EnrollmentServiceTests
         _playerSkills.Setup(r => r.GetByPlayerIdAsync(player.Id)).ReturnsAsync([]);
     }
 
+    private static Skill CreateSkill()
+    {
+        var (skill, _) = Skill.Create("SKILL1", "Skill Uno", "Sample skill description", "Meme", 3);
+        Assert.IsNotNull(skill);
+        return skill;
+    }
+
+    [TestMethod]
+    [DataRow("duplicate")]
+    [DataRow("full")]
+    [DataRow("requiredSkill")]
+    [DataRow("closed")]
+    public async Task Should_NotPersistEnrollment_When_RegistrationHasConflict(string scenario)
+    {
+        var player = CreateUser(Role.Player, "player1");
+        var tournament = CreateTournament();
+        GivenPlayerAndTournament(player, tournament);
+        _enrollments.Setup(r => r.ExistsAcceptedAsync(player.Id, tournament.Id)).ReturnsAsync(scenario == "duplicate");
+        _enrollments.Setup(r => r.CountAcceptedAsync(tournament.Id)).ReturnsAsync(scenario == "full" ? 4 : 0);
+        if(scenario == "requiredSkill")
+        {
+            tournament.AddRequiredSkill(CreateSkill(), []);
+        }
+
+        if(scenario == "closed")
+        {
+            typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.InProgress);
+        }
+
+        var (enrollment, notification) = await CreateService().Enroll(player.Id, tournament.Id);
+
+        Assert.IsNull(enrollment);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        _enrollments.Verify(r => r.AddAsync(It.IsAny<Enrollment>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task Should_ReturnNotFoundWithoutPersisting_When_EnrollmentReferenceIsMissing(bool missingPlayer)
+    {
+        var player = CreateUser(Role.Player, "player1");
+        var tournament = CreateTournament();
+        GivenPlayerAndTournament(player, tournament);
+        if(missingPlayer)
+        {
+            _users.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync((User?)null);
+        }
+        else
+        {
+            _tournaments.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync((Tournament?)null);
+        }
+
+        var (enrollment, notification) = await CreateService().Enroll(player.Id, tournament.Id);
+
+        Assert.IsNull(enrollment);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _enrollments.Verify(r => r.AddAsync(It.IsAny<Enrollment>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_EnrollWithDeclaredRequiredSkill_When_PlayerHasRequiredDeclaration()
+    {
+        var player = CreateUser(Role.Player, "player1");
+        var tournament = CreateTournament();
+        var skill = CreateSkill();
+        tournament.AddRequiredSkill(skill, []);
+        GivenPlayerAndTournament(player, tournament);
+        var (declaration, _) = PlayerSkill.Create(player, skill, 1, DateOnly.FromDateTime(DateTime.Today));
+        Assert.IsNotNull(declaration);
+        _playerSkills.Setup(r => r.GetByPlayerIdAsync(player.Id)).ReturnsAsync([declaration]);
+
+        var (enrollment, notification) = await CreateService().Enroll(player.Id, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(enrollment);
+        _enrollments.Verify(r => r.AddAsync(enrollment), Times.Once);
+    }
+
     [TestMethod]
     [DataRow(Role.Player)]
     [DataRow(Role.Organizer)]
