@@ -1,4 +1,5 @@
 using Domain.Enums;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.IdentityModel.Tokens;
 
@@ -17,5 +18,6 @@ public class AuthorizationFilter : IAuthorizationFilter
 
     public void OnAuthorization(AuthorizationFilterContext context)
     {
+        context.Result = new UnauthorizedResult();
     }
 }
