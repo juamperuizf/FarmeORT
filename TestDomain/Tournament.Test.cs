@@ -390,4 +390,21 @@ public class TournamentTest
         Assert.AreEqual("Skill is inactive and cannot be required.", notification.Errors.Single().Message);
         Assert.IsEmpty(tournament.RequiredSkills);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndNotAdd_When_TournamentIsNotOpenOnAddRequiredSkill(TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.AddRequiredSkill(CreateRequiredCandidate(), []);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Required skills can only be modified while the tournament is open.",
+            notification.Errors.Single().Message);
+        Assert.IsEmpty(tournament.RequiredSkills);
+    }
 }
