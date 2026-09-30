@@ -38,6 +38,11 @@ public class Enrollment
     public DateTime RegisteredAt { get; private set; }
     public EnrollmentStatus Status { get; private set; }
 
+    public Notification Cancel()
+    {
+        throw new NotImplementedException();
+    }
+
     private static void ValidatePlayer(User player, Notification notification)
     {
         if(player.Role != Role.Player)
