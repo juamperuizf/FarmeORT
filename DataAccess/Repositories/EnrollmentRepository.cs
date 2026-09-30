@@ -13,14 +13,17 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
         await context.SaveChangesAsync();
     }
 
-    public Task<Enrollment?> GetByIdAsync(Guid id)
+    public async Task<Enrollment?> GetByIdAsync(Guid id)
     {
-        throw new NotImplementedException();
+        return await context.Enrollments.Include(enrollment => enrollment.Player)
+            .Include(enrollment => enrollment.Tournament)
+            .SingleOrDefaultAsync(enrollment => enrollment.Id == id);
     }
 
-    public Task UpdateAsync(Enrollment enrollment)
+    public async Task UpdateAsync(Enrollment enrollment)
     {
-        throw new NotImplementedException();
+        context.Entry(enrollment).Property(entry => entry.Status).IsModified = true;
+        await context.SaveChangesAsync();
     }
 
     public async Task<bool> ExistsAcceptedAsync(Guid playerId, Guid tournamentId)
