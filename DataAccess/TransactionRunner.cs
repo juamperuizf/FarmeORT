@@ -35,7 +35,14 @@ public class TransactionRunner(FarmeOrtDbContext context) : ITransactionRunner
 
     private static bool IsDeadlock(Exception exception)
     {
-        return exception is SqlException { Number: 1205 }
-               or DbUpdateException { InnerException: SqlException { Number: 1205 } };
+        for(Exception? cause = exception; cause is not null; cause = cause.InnerException)
+        {
+            if(cause is SqlException { Number: 1205 })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
