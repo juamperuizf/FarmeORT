@@ -17,6 +17,7 @@ public class JwtTokenGenerator(string signingKey) : ITokenGenerator
         [
             new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
             new Claim(ClaimTypes.Role, role.ToString()),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
         ];
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
