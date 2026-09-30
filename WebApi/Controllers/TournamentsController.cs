@@ -29,9 +29,9 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [HttpGet]
     [AllowAnonymous]
     public async Task<IActionResult> GetAll(TournamentStatus? status, DateTime? dateFrom, DateTime? dateTo,
-        string? name)
+        string? name, Guid? requiredSkillId)
     {
-        var query = new GetTournamentsQuery(status?.ToString(), dateFrom, dateTo, name);
+        var query = new GetTournamentsQuery(status?.ToString(), dateFrom, dateTo, name, requiredSkillId);
         var isAuthenticated = User.Identity!.IsAuthenticated;
         var tournaments = await tournamentService.GetTournaments(query, isAuthenticated);
 
