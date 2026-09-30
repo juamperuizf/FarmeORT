@@ -190,4 +190,19 @@ public class RequiredSkillsControllerTests
         _requiredSkillService.Verify(s => s.RemoveRequiredSkill(It.IsAny<Guid>(), It.IsAny<Guid>(),
             It.IsAny<Guid>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_DeletingRequiredSkillWithoutToken_AndNotCallService()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.DeleteAsync(
+            $"/api/tournaments/{Guid.NewGuid()}/required-skills/{Guid.NewGuid()}");
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _requiredSkillService.Verify(s => s.RemoveRequiredSkill(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<Guid>()), Times.Never);
+    }
 }
