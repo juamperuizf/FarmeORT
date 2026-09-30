@@ -52,7 +52,7 @@ public class AuthorizationFilter(params Role[] allowedRoles) : Attribute, IAutho
     {
         var header = request.Headers.Authorization.ToString();
 
-        if(!header.StartsWith(BearerPrefix, StringComparison.Ordinal))
+        if(!header.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
