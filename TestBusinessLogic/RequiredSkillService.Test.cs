@@ -257,4 +257,22 @@ public class RequiredSkillServiceTests
         Assert.IsNull(skills);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
     }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(true, true)]
+    public async Task Should_HideCancelledTournamentRequiredSkills_Only_When_CallerIsAnonymous(bool isAuthenticated,
+        bool expectedVisible)
+    {
+        var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
+        var tournament = CreateTournament(organizer);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.Cancelled);
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        var service = CreateService();
+
+        var (skills, notification) = await service.GetRequiredSkills(tournament.Id, isAuthenticated);
+
+        Assert.AreEqual(expectedVisible, skills is not null);
+        Assert.AreEqual(!expectedVisible, notification.HasErrors);
+    }
 }
