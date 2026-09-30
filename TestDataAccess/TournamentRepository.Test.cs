@@ -224,4 +224,17 @@ public class TournamentRepositoryTests
         Assert.IsNotNull(found.Organizer);
         Assert.AreEqual(organizer.Id, found.Organizer.Id);
     }
+
+    [TestMethod]
+    public async Task Should_LoadOrganizer_When_TournamentsAreListed()
+    {
+        var organizer = await AddOrganizerAsync();
+        await _repository.AddAsync(CreateTournament(organizer, "TORNEO1"));
+        _context.ChangeTracker.Clear();
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses));
+
+        Assert.AreEqual(organizer.Id, tournaments.Single().Organizer.Id);
+    }
 }
