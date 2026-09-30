@@ -246,4 +246,15 @@ public class RequiredSkillServiceTests
         Assert.IsNotNull(skills);
         CollectionAssert.AreEqual(new[] { skill }, skills.ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_TournamentDoesNotExistOnGetRequiredSkills()
+    {
+        var service = CreateService();
+
+        var (skills, notification) = await service.GetRequiredSkills(Guid.NewGuid(), isAuthenticated: false);
+
+        Assert.IsNull(skills);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
+    }
 }
