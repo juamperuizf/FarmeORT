@@ -73,7 +73,17 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return NotFound("Tournament was not found.");
         }
 
+        if(tournament.Organizer.Id != actorId)
+        {
+            return Forbidden();
+        }
+
         var notification = tournament.RemoveRequiredSkill(skillId);
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
         await tournamentRepository.UpdateAsync(tournament);
 
         return notification;
