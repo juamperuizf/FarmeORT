@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.IdentityModel.Tokens;
@@ -24,18 +25,31 @@ public class AuthorizationFilter : IAuthorizationFilter
     {
         var user = Authenticate(context.HttpContext.Request);
 
+        if(user is not null)
+        {
+            context.HttpContext.User = user;
+        }
+
+        if(AllowsAnonymous(context))
+        {
+            return;
+        }
+
         if(user is null)
         {
             context.Result = new UnauthorizedResult();
             return;
         }
 
-        context.HttpContext.User = user;
-
         if(!HasAllowedRole(user))
         {
             context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
         }
+    }
+
+    private static bool AllowsAnonymous(AuthorizationFilterContext context)
+    {
+        return context.ActionDescriptor.EndpointMetadata?.OfType<IAllowAnonymous>().Any() == true;
     }
 
     private bool HasAllowedRole(ClaimsPrincipal user)
