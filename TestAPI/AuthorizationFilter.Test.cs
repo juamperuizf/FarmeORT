@@ -8,11 +8,11 @@ using Domain.Enums;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Moq;
 using WebApi;
+using WebApi.Filters;
 
 namespace TestAPI;
 
@@ -40,7 +40,7 @@ public class AuthorizationProbeController(IAuthorizationProbe probe) : Controlle
     }
 
     [HttpGet("organizer")]
-    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.OrganizerOnly })]
+    [AuthorizeRoles(Role.Organizer)]
     public IActionResult Organizer()
     {
         probe.Execute();
