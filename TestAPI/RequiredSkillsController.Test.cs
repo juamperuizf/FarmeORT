@@ -71,4 +71,38 @@ public class RequiredSkillsControllerTests
         Assert.HasCount(1, response);
         Assert.AreEqual(skill.Id, response[0].Id);
     }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_ReturnForbidden_When_NonOrganizerPostsRequiredSkill_AndNotCallService(Role role)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TokenFor(Guid.NewGuid(), role));
+
+        using var result = await client.PostAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}/required-skills",
+            new RequiredSkillRequest(Guid.NewGuid()));
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _requiredSkillService.Verify(s => s.AddRequiredSkill(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<RequiredSkillRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_PostingRequiredSkillWithoutToken_AndNotCallService()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}/required-skills",
+            new RequiredSkillRequest(Guid.NewGuid()));
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _requiredSkillService.Verify(s => s.AddRequiredSkill(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<RequiredSkillRequest>()), Times.Never);
+    }
 }
