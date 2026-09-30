@@ -94,6 +94,11 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
     {
         var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
 
-        return (tournament!.RequiredSkills, new Notification());
+        if(tournament is null || !TournamentVisibility.For(isAuthenticated).Contains(tournament.Status))
+        {
+            return (null, NotFound("Tournament was not found."));
+        }
+
+        return (tournament.RequiredSkills, new Notification());
     }
 }
