@@ -8,12 +8,14 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     public DbSet<User> Users => Set<User>();
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<Skill> Skills => Set<Skill>();
+    public DbSet<PlayerSkill> PlayerSkills => Set<PlayerSkill>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureUser(modelBuilder);
         ConfigureTournament(modelBuilder);
         ConfigureSkill(modelBuilder);
+        ConfigurePlayerSkill(modelBuilder);
     }
 
     private static void ConfigureUser(ModelBuilder modelBuilder)
@@ -41,6 +43,20 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         modelBuilder.Entity<Skill>(skill =>
         {
             skill.HasIndex(s => s.Code).IsUnique();
+        });
+    }
+
+    private static void ConfigurePlayerSkill(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<PlayerSkill>(playerSkill =>
+        {
+            playerSkill.HasKey(declaration => new { declaration.PlayerId, declaration.SkillId });
+            playerSkill.HasOne(declaration => declaration.Player)
+                .WithMany()
+                .HasForeignKey(declaration => declaration.PlayerId);
+            playerSkill.HasOne(declaration => declaration.Skill)
+                .WithMany()
+                .HasForeignKey(declaration => declaration.SkillId);
         });
     }
 }

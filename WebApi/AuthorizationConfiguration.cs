@@ -10,6 +10,8 @@ namespace WebApi;
 
 public static class AuthorizationConfiguration
 {
+    public const string PlayerOnly = "PlayerOnly";
+
     public const string OrganizerOnly = "OrganizerOnly";
     public const string AdministratorOnly = "AdministratorOnly";
 
@@ -33,6 +35,11 @@ public static class AuthorizationConfiguration
 
         services.AddAuthorization(options =>
         {
+            options.AddPolicy(PlayerOnly, policy => policy
+                .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser()
+                .RequireRole("Player"));
+
             options.AddPolicy(OrganizerOnly, policy => policy
                 .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
                 .RequireAuthenticatedUser()
