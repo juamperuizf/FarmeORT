@@ -7,7 +7,8 @@ public class TournamentFilter(
     TournamentStatus? status = null,
     DateTime? dateFrom = null,
     DateTime? dateTo = null,
-    string? name = null)
+    string? name = null,
+    Guid? requiredSkillId = null)
 {
     public IReadOnlyList<TournamentStatus> VisibleStatuses { get; } = visibleStatuses;
 
@@ -18,4 +19,6 @@ public class TournamentFilter(
     public DateTime? DateTo { get; } = dateTo;
 
     public string? Name { get; } = name;
+
+    public Guid? RequiredSkillId { get; } = requiredSkillId;
 }

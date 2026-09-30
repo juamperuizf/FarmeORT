@@ -43,6 +43,12 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
             tournaments = tournaments.Where(tournament => tournament.Name.ToUpper().Contains(name));
         }
 
+        if(filter.RequiredSkillId is not null)
+        {
+            tournaments = tournaments.Where(tournament =>
+                tournament.RequiredSkills.Any(skill => skill.Id == filter.RequiredSkillId));
+        }
+
         return await tournaments.ToListAsync();
     }
 
