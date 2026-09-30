@@ -247,4 +247,24 @@ public class RequiredSkillsControllerTests
         Assert.IsNotNull(response);
         Assert.AreEqual(skill.Id, response.Single().Id);
     }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_PassIsAuthenticatedTrue_When_TokenIsPresentOnGetRequiredSkills(Role role)
+    {
+        _requiredSkillService.Setup(s => s.GetRequiredSkills(It.IsAny<Guid>(), It.IsAny<bool>()))
+            .ReturnsAsync(([], new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TokenFor(Guid.NewGuid(), role));
+
+        using var result = await client.GetAsync($"/api/tournaments/{Guid.NewGuid()}/required-skills");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _requiredSkillService.Verify(s => s.GetRequiredSkills(It.IsAny<Guid>(), true), Times.Once);
+    }
 }
