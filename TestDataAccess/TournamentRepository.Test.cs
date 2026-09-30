@@ -208,4 +208,19 @@ public class TournamentRepositoryTests
         Assert.AreEqual(organizer.Id, stored.Organizer.Id);
         Assert.AreEqual(TournamentStatus.Open, stored.Status);
     }
+
+    [TestMethod]
+    public async Task Should_LoadOrganizer_When_TournamentIsReadById()
+    {
+        var organizer = await AddOrganizerAsync();
+        var tournament = CreateTournament(organizer, "TORNEO1");
+        await _repository.AddAsync(tournament);
+        _context.ChangeTracker.Clear();
+
+        var found = await _repository.GetByIdAsync(tournament.Id);
+
+        Assert.IsNotNull(found);
+        Assert.IsNotNull(found.Organizer);
+        Assert.AreEqual(organizer.Id, found.Organizer.Id);
+    }
 }
