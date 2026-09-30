@@ -1,6 +1,7 @@
 using BusinessLogic;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 using IDataAccess;
 using Moq;
 
@@ -43,6 +44,48 @@ public class EnrollmentServiceTests
         _users.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
         _tournaments.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
         _playerSkills.Setup(r => r.GetByPlayerIdAsync(player.Id)).ReturnsAsync([]);
+    }
+
+    [TestMethod]
+    public async Task Should_CancelAndPersistEnrollment_When_PlayerOwnsAcceptedEnrollment()
+    {
+        var player = CreateUser(Role.Player, "player1");
+        var enrollment = Enrollment.Create(player, CreateTournament(), DateTime.UtcNow, false, 0, []).Enrollment!;
+        _enrollments.Setup(r => r.GetByIdAsync(enrollment.Id)).ReturnsAsync(enrollment);
+        var service = CreateService();
+
+        var (cancelled, notification) = await service.Cancel(player.Id, enrollment.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(enrollment, cancelled);
+        Assert.AreEqual(EnrollmentStatus.Cancelled, enrollment.Status);
+        _enrollments.Verify(r => r.UpdateAsync(enrollment), Times.Once);
+        Assert.AreEqual(1, _transactions.Executions);
+    }
+
+    [TestMethod]
+    public async Task Should_RejectCancellation_When_PlayerDoesNotOwnEnrollment()
+    {
+        var player = CreateUser(Role.Player, "player1");
+        var enrollment = Enrollment.Create(player, CreateTournament(), DateTime.UtcNow, false, 0, []).Enrollment!;
+        _enrollments.Setup(r => r.GetByIdAsync(enrollment.Id)).ReturnsAsync(enrollment);
+
+        var (cancelled, notification) = await CreateService().Cancel(Guid.NewGuid(), enrollment.Id);
+
+        Assert.IsNull(cancelled);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
+        _enrollments.Verify(r => r.UpdateAsync(It.IsAny<Enrollment>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_CancelledEnrollmentDoesNotExist()
+    {
+        var (cancelled, notification) = await CreateService().Cancel(Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.IsNull(cancelled);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _enrollments.Verify(r => r.UpdateAsync(It.IsAny<Enrollment>()), Times.Never);
     }
 
     [TestMethod]
