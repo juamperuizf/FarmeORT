@@ -267,4 +267,23 @@ public class RequiredSkillsControllerTests
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         _requiredSkillService.Verify(s => s.GetRequiredSkills(It.IsAny<Guid>(), true), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFoundWithError_When_TournamentOfRequiredSkillsDoesNotExist()
+    {
+        var notification = new Notification();
+        notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+        _requiredSkillService.Setup(s => s.GetRequiredSkills(It.IsAny<Guid>(), It.IsAny<bool>()))
+            .ReturnsAsync(((IReadOnlyList<Skill>?)null, notification));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync($"/api/tournaments/{Guid.NewGuid()}/required-skills");
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
+    }
 }
