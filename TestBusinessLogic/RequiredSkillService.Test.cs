@@ -117,4 +117,20 @@ public class RequiredSkillServiceTests
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
         _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFoundAndNotPersist_When_SkillDoesNotExist()
+    {
+        var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
+        var tournament = CreateTournament(organizer);
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        var service = CreateService();
+
+        var (skills, notification) = await service.AddRequiredSkill(organizer.Id, tournament.Id,
+            new RequiredSkillRequest(Guid.NewGuid()));
+
+        Assert.IsNull(skills);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
+        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+    }
 }
