@@ -10,6 +10,8 @@ public interface IEnrollmentRepository
 
     Task UpdateAsync(Enrollment enrollment);
 
+    Task<IReadOnlyList<Enrollment>> GetAllAsync(EnrollmentFilter filter);
+
     Task<bool> ExistsAcceptedAsync(Guid playerId, Guid tournamentId);
 
     Task<int> CountAcceptedAsync(Guid tournamentId);

@@ -26,6 +26,11 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
         await context.SaveChangesAsync();
     }
 
+    public Task<IReadOnlyList<Enrollment>> GetAllAsync(EnrollmentFilter filter)
+    {
+        throw new NotImplementedException();
+    }
+
     public async Task<bool> ExistsAcceptedAsync(Guid playerId, Guid tournamentId)
     {
         return await context.Enrollments.AnyAsync(enrollment => enrollment.Player.Id == playerId
