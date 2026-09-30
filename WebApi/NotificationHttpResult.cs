@@ -30,6 +30,11 @@ public static class NotificationHttpResult
             return new UnauthorizedResult();
         }
 
+        if(notification.Errors.Any(error => error.Kind == NotificationErrorKind.Forbidden))
+        {
+            return new ObjectResult(response) { StatusCode = StatusCodes.Status403Forbidden };
+        }
+
         throw new InvalidOperationException("Notification has no recognized errors.");
     }
 }

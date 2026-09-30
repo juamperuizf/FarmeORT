@@ -7,5 +7,6 @@ public enum NotificationErrorKind
     NotFound,
     Conflict,
     AuthenticationFailed,
+    Forbidden,
 #pragma warning restore SA1602
 }
