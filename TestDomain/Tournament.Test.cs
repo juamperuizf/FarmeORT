@@ -472,4 +472,22 @@ public class TournamentTest
         Assert.IsFalse(notification.HasErrors);
         Assert.IsEmpty(tournament.RequiredSkills);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndKeepSkill_When_TournamentIsNotOpenOnRemoveRequiredSkill(
+        TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+        tournament.AddRequiredSkill(skill, []);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.RemoveRequiredSkill(skill.Id);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.HasCount(1, tournament.RequiredSkills);
+    }
 }
