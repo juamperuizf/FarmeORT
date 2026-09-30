@@ -72,4 +72,25 @@ public class EnrollmentRepositoryTests
 
         Assert.AreEqual(player.Id, players.Single().Id);
     }
+
+    [TestMethod]
+    public async Task Should_ExcludePlayer_When_PlayerAlreadyDeclaredTheSkill()
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var withSkill = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var without = AddUser("carla@mail.com", "carlal", Role.Player);
+        var tournament = AddTournament(organizer);
+        var skill = AddSkill();
+        var (declaration, _) = PlayerSkill.Create(withSkill, skill, 3, new DateOnly(2026, 9, 1));
+        Assert.IsNotNull(declaration);
+        _context.PlayerSkills.Add(declaration);
+        _context.Enrollments.Add(new Enrollment(withSkill, tournament, DateTime.Now));
+        _context.Enrollments.Add(new Enrollment(without, tournament, DateTime.Now));
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var players = await _repository.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id);
+
+        Assert.AreEqual(without.Id, players.Single().Id);
+    }
 }
