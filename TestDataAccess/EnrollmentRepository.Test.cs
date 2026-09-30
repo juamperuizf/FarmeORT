@@ -1,0 +1,75 @@
+using DataAccess;
+using DataAccess.Repositories;
+using Domain.Entities;
+using Domain.Enums;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace TestDataAccess;
+
+[TestClass]
+public class EnrollmentRepositoryTests
+{
+    private SqliteConnection _connection = null!;
+    private FarmeOrtDbContext _context = null!;
+    private EnrollmentRepository _repository = null!;
+
+    [TestInitialize]
+    public void SetUp()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        _connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(_connection).Options;
+        _context = new FarmeOrtDbContext(options);
+        _context.Database.EnsureCreated();
+        _repository = new EnrollmentRepository(_context);
+    }
+
+    [TestCleanup]
+    public void TearDown()
+    {
+        _context.Dispose();
+        _connection.Dispose();
+    }
+
+    private User AddUser(string email, string nickname, Role role)
+    {
+        var (user, _) = User.Create("Ana", "Gomez", email, nickname, "hashed-value", new DateOnly(1990, 1, 1), role);
+        Assert.IsNotNull(user);
+        _context.Users.Add(user);
+        return user;
+    }
+
+    private Tournament AddTournament(User organizer, string code = "TORNEO1")
+    {
+        var (tournament, _) = Tournament.Create(code, "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+        Assert.IsNotNull(tournament);
+        _context.Tournaments.Add(tournament);
+        return tournament;
+    }
+
+    private Skill AddSkill()
+    {
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        _context.Skills.Add(skill);
+        return skill;
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnAcceptedPlayer_When_PlayerLacksTheSkill()
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var player = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var tournament = AddTournament(organizer);
+        var skill = AddSkill();
+        _context.Enrollments.Add(new Enrollment(player, tournament, DateTime.Now));
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var players = await _repository.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id);
+
+        Assert.AreEqual(player.Id, players.Single().Id);
+    }
+}
