@@ -111,6 +111,13 @@ public class Tournament
         return notification;
     }
 
+    public Notification RemoveRequiredSkill(Guid skillId)
+    {
+        _requiredSkills.RemoveAll(required => required.Id == skillId);
+
+        return new Notification();
+    }
+
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
         int capacity, User organizer)
     {
