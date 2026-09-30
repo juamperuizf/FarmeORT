@@ -228,4 +228,23 @@ public class RequiredSkillsControllerTests
 
         Assert.AreEqual(expected, result.StatusCode);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnOkWithRequiredSkills_When_AnonymousGetsRequiredSkills()
+    {
+        var tournamentId = Guid.NewGuid();
+        var skill = CreateSkill();
+        _requiredSkillService.Setup(s => s.GetRequiredSkills(tournamentId, false))
+            .ReturnsAsync(([skill], new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync($"/api/tournaments/{tournamentId}/required-skills");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<List<SkillResponse>>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(skill.Id, response.Single().Id);
+    }
 }
