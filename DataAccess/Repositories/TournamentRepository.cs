@@ -19,7 +19,8 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
 
     public async Task<IReadOnlyList<Tournament>> GetAllAsync(TournamentFilter filter)
     {
-        var tournaments = context.Tournaments.Where(tournament => filter.VisibleStatuses.Contains(tournament.Status));
+        var tournaments = context.Tournaments.Include(tournament => tournament.Organizer)
+            .Where(tournament => filter.VisibleStatuses.Contains(tournament.Status));
 
         if(filter.Status is not null)
         {
