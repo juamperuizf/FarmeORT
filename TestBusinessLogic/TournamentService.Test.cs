@@ -238,4 +238,29 @@ public class TournamentServiceTests
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
         Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
     }
+
+    private static Tournament CreateTournament(User organizer)
+    {
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
+            "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16,
+            organizer);
+        Assert.IsNotNull(tournament);
+        return tournament;
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnError_When_OrganizerToAssignDoesNotExist()
+    {
+        var tournament = CreateTournament(CreateOrganizer());
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _userRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((User?)null);
+        var service = CreateService();
+
+        var (updated, notification) = await service.UpdateTournament(tournament.Id,
+            ValidUpdateRequest(Guid.NewGuid()));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual("Organizer must reference an existing user.", notification.Errors.Single().Message);
+        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+    }
 }
