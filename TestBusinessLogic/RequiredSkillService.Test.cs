@@ -1,0 +1,72 @@
+using BusinessLogic;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Shared.Validation;
+using IDataAccess;
+using Models;
+using Moq;
+
+namespace TestBusinessLogic;
+
+[TestClass]
+public class RequiredSkillServiceTests
+{
+    private readonly Mock<ITournamentRepository> _tournamentRepository = new();
+    private readonly Mock<ISkillRepository> _skillRepository = new();
+    private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+
+    private static User CreateUser(string email, string nickname, Role role)
+    {
+        var (user, _) = User.Create("Ana", "Gomez", email, nickname, "hashed-value", new DateOnly(1990, 1, 1), role);
+        Assert.IsNotNull(user);
+        return user;
+    }
+
+    private static Tournament CreateTournament(User organizer)
+    {
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+        Assert.IsNotNull(tournament);
+        return tournament;
+    }
+
+    private static Skill CreateSkill(string code = "SIXSEVEN")
+    {
+        var (skill, _) = Skill.Create(code, "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        return skill;
+    }
+
+    private RequiredSkillService CreateService()
+    {
+        return new RequiredSkillService(_tournamentRepository.Object, _skillRepository.Object,
+            _enrollmentRepository.Object);
+    }
+
+    private void GivenTournamentAndSkill(Tournament tournament, Skill skill, IReadOnlyList<User>? playersWithoutSkill = null)
+    {
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        _enrollmentRepository.Setup(r => r.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id))
+            .ReturnsAsync(playersWithoutSkill ?? []);
+    }
+
+    [TestMethod]
+    public async Task Should_AddRequiredSkillAndPersist_When_OrganizerOwnsOpenTournament()
+    {
+        var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
+        var tournament = CreateTournament(organizer);
+        var skill = CreateSkill();
+        GivenTournamentAndSkill(tournament, skill);
+        var service = CreateService();
+
+        var (skills, notification) = await service.AddRequiredSkill(organizer.Id, tournament.Id,
+            new RequiredSkillRequest(skill.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skills);
+        CollectionAssert.AreEqual(new[] { skill }, skills.ToArray());
+        CollectionAssert.AreEqual(new[] { skill }, tournament.RequiredSkills.ToArray());
+        _tournamentRepository.Verify(r => r.UpdateAsync(tournament), Times.Once);
+    }
+}
