@@ -152,4 +152,23 @@ public class RequiredSkillsControllerTests
 
         Assert.AreEqual(expected, result.StatusCode);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNoContent_When_OrganizerDeletesRequiredSkill()
+    {
+        var organizerId = Guid.NewGuid();
+        var tournamentId = Guid.NewGuid();
+        var skillId = Guid.NewGuid();
+        _requiredSkillService.Setup(s => s.RemoveRequiredSkill(organizerId, tournamentId, skillId))
+            .ReturnsAsync(new Notification());
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TokenFor(organizerId, Role.Organizer));
+
+        using var result = await client.DeleteAsync($"/api/tournaments/{tournamentId}/required-skills/{skillId}");
+
+        Assert.AreEqual(HttpStatusCode.NoContent, result.StatusCode);
+    }
 }
