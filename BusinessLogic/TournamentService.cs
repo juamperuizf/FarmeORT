@@ -42,15 +42,9 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         return (tournament, notification);
     }
 
-    private static readonly IReadOnlyList<TournamentStatus> PublicStatuses =
-        [TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished];
-
-    private static readonly IReadOnlyList<TournamentStatus> AllStatuses =
-        [TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled];
-
     public async Task<IReadOnlyList<Tournament>> GetTournaments(GetTournamentsQuery query, bool isAuthenticated)
     {
-        var visibleStatuses = isAuthenticated ? AllStatuses : PublicStatuses;
+        var visibleStatuses = TournamentVisibility.For(isAuthenticated);
         TournamentStatus? status = Enum.TryParse<TournamentStatus>(query.Status, out var parsedStatus)
             ? parsedStatus
             : null;
@@ -62,7 +56,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     public async Task<(Tournament? Tournament, Notification Notification)> GetTournament(Guid id,
         bool isAuthenticated)
     {
-        var visibleStatuses = isAuthenticated ? AllStatuses : PublicStatuses;
+        var visibleStatuses = TournamentVisibility.For(isAuthenticated);
         var tournament = await tournamentRepository.GetByIdAsync(id);
         var notification = new Notification();
 
