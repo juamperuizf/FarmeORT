@@ -151,4 +151,23 @@ public class RequiredSkillServiceTests
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
         _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnOneConflictPerPlayerAndNotPersist_When_AcceptedPlayersLackTheSkill()
+    {
+        var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
+        var player = CreateUser("bruno@mail.com", "brunop", Role.Player);
+        var tournament = CreateTournament(organizer);
+        var skill = CreateSkill();
+        GivenTournamentAndSkill(tournament, skill, [player]);
+        var service = CreateService();
+
+        var (skills, notification) = await service.AddRequiredSkill(organizer.Id, tournament.Id,
+            new RequiredSkillRequest(skill.Id));
+
+        Assert.IsNull(skills);
+        CollectionAssert.AreEqual(new[] { "Player 'brunop' does not have the skill declared." },
+            notification.Errors.Select(error => error.Message).ToArray());
+        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+    }
 }
