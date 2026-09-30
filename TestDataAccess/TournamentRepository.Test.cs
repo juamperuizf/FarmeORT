@@ -261,4 +261,27 @@ public class TournamentRepositoryTests
         Assert.IsNotNull(stored);
         Assert.AreEqual(skill.Id, stored.RequiredSkills.Single().Id);
     }
+
+    [TestMethod]
+    public async Task Should_RemoveRequiredSkillLink_When_TournamentIsUpdatedAfterRemoval()
+    {
+        var organizer = await AddOrganizerAsync();
+        var tournament = CreateTournament(organizer, "TORNEO1");
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        tournament.AddRequiredSkill(skill, []);
+        await _repository.AddAsync(tournament);
+        _context.ChangeTracker.Clear();
+        var loaded = await _repository.GetByIdAsync(tournament.Id);
+        Assert.IsNotNull(loaded);
+        loaded.RemoveRequiredSkill(skill.Id);
+
+        await _repository.UpdateAsync(loaded);
+
+        _context.ChangeTracker.Clear();
+        var stored = await _repository.GetByIdAsync(tournament.Id);
+        Assert.IsNotNull(stored);
+        Assert.IsEmpty(stored.RequiredSkills);
+        Assert.AreEqual(1, await _context.Skills.CountAsync());
+    }
 }
