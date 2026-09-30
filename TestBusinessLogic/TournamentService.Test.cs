@@ -13,6 +13,7 @@ public class TournamentServiceTests
 {
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IUserRepository> _userRepository = new();
+    private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
 
     private static CreateTournamentRequest ValidRequest(Guid organizerId)
     {
@@ -222,6 +223,25 @@ public class TournamentServiceTests
     {
         return new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizerId);
+    }
+
+    [TestMethod]
+    public async Task Should_RejectCapacityReduction_When_AcceptedEnrollmentsExceedNewCapacity()
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateTournament(organizer);
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        _enrollmentRepository.Setup(r => r.CountAcceptedAsync(tournament.Id)).ReturnsAsync(5);
+        var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            tournament.StartDate, tournament.EndDate, 4, organizer.Id);
+
+        var (updated, notification) = await CreateService().UpdateTournament(tournament.Id, request);
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(16, tournament.Capacity);
+        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
