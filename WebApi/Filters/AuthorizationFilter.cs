@@ -59,8 +59,11 @@ public class AuthorizationFilter(params Role[] allowedRoles) : Attribute, IAutho
 
         try
         {
-            return new JwtSecurityTokenHandler().ValidateToken(header[BearerPrefix.Length..], validationParameters,
+            var user = new JwtSecurityTokenHandler().ValidateToken(header[BearerPrefix.Length..], validationParameters,
                 out _);
+            return Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) && userId != Guid.Empty
+                ? user
+                : null;
         }
         catch(SecurityTokenException)
         {
