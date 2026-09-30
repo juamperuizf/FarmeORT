@@ -34,4 +34,19 @@ public class JwtTokenGeneratorTests
         var expectedExpiration = before.AddMinutes(60);
         Assert.IsLessThan(5, Math.Abs((jwt.ValidTo - expectedExpiration).TotalSeconds));
     }
+
+    [TestMethod]
+    public void Should_IncludeUniqueTokenId_When_GeneratingTokens()
+    {
+        var userId = Guid.NewGuid();
+
+        var firstToken = _generator.GenerateToken(userId, Role.Player);
+        var secondToken = _generator.GenerateToken(userId, Role.Player);
+
+        var handler = new JwtSecurityTokenHandler();
+        var firstId = handler.ReadJwtToken(firstToken).Id;
+        var secondId = handler.ReadJwtToken(secondToken).Id;
+        Assert.IsFalse(string.IsNullOrWhiteSpace(firstId));
+        Assert.AreNotEqual(firstId, secondId);
+    }
 }
