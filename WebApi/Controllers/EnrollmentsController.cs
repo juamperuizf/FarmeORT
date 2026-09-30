@@ -40,6 +40,23 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
         return Ok(ToResponse(enrollment!));
     }
 
+    [HttpGet]
+    [AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]
+    public async Task<IActionResult> GetAll(Guid? tournamentId, EnrollmentStatus? status, DateTime? dateFrom,
+        DateTime? dateTo)
+    {
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var role = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+        var query = new GetEnrollmentsQuery(tournamentId, status?.ToString(), dateFrom, dateTo);
+        var (enrollments, notification) = await enrollmentService.GetEnrollments(actorId, role, query);
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(enrollments!.Select(ToResponse));
+    }
+
     private static EnrollmentResponse ToResponse(Enrollment enrollment)
     {
         return new EnrollmentResponse(enrollment.Id, enrollment.Player.Nickname, enrollment.Player.Elo,
