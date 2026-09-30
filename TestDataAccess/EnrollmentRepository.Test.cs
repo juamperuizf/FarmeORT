@@ -2,6 +2,7 @@ using DataAccess;
 using DataAccess.Repositories;
 using Domain.Entities;
 using Domain.Enums;
+using IDataAccess;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -55,6 +56,45 @@ public class EnrollmentRepositoryTests
         Assert.IsNotNull(skill);
         _context.Skills.Add(skill);
         return skill;
+    }
+
+    [TestMethod]
+    public async Task Should_ApplyAllFilters_When_EnrollmentsAreQueried()
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var otherOrganizer = AddUser("otherorg@mail.com", "otherorg", Role.Organizer);
+        var player = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var otherPlayer = AddUser("carla@mail.com", "carlal", Role.Player);
+        var tournament = AddTournament(organizer, "TORNEO1");
+        var otherTournament = AddTournament(otherOrganizer, "TORNEO2");
+        var targetDate = new DateTime(2026, 9, 2, 12, 0, 0);
+        var target = Enrollment.Create(player, tournament, targetDate, false, 0, []).Enrollment!;
+        var cancelled = Enrollment.Create(player, tournament, targetDate.AddDays(1), false, 0, []).Enrollment!;
+        cancelled.Cancel();
+        _context.Enrollments.AddRange(target, cancelled,
+            Enrollment.Create(otherPlayer, tournament, targetDate, false, 0, []).Enrollment!,
+            Enrollment.Create(player, otherTournament, targetDate, false, 0, []).Enrollment!);
+        await _context.SaveChangesAsync();
+        _context.Entry(player).Property(user => user.Elo).CurrentValue = 1500;
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+        var filter = new EnrollmentFilter(player.Id, organizer.Id, tournament.Id, EnrollmentStatus.Accepted,
+            targetDate, targetDate);
+
+        var result = await _repository.GetAllAsync(filter);
+
+        Assert.AreEqual(target.Id, result.Single().Id);
+        Assert.AreEqual(player.Nickname, result.Single().Player.Nickname);
+        Assert.AreEqual(1500, result.Single().Player.Elo);
+        Assert.AreEqual(tournament.Name, result.Single().Tournament.Name);
+        var outsideScope = await _repository.GetAllAsync(new EnrollmentFilter(organizerId: organizer.Id,
+            tournamentId: otherTournament.Id));
+        Assert.IsEmpty(outsideScope);
+        Assert.HasCount(4, await _repository.GetAllAsync(new EnrollmentFilter()));
+        Assert.HasCount(3, await _repository.GetAllAsync(new EnrollmentFilter(playerId: player.Id)));
+        Assert.HasCount(3, await _repository.GetAllAsync(new EnrollmentFilter(organizerId: organizer.Id)));
+        Assert.AreEqual(cancelled.Id,
+            (await _repository.GetAllAsync(new EnrollmentFilter(status: EnrollmentStatus.Cancelled))).Single().Id);
     }
 
     [TestMethod]
