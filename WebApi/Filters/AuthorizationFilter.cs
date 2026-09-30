@@ -31,6 +31,16 @@ public class AuthorizationFilter : IAuthorizationFilter
         }
 
         context.HttpContext.User = user;
+
+        if(!HasAllowedRole(user))
+        {
+            context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
+        }
+    }
+
+    private bool HasAllowedRole(ClaimsPrincipal user)
+    {
+        return _allowedRoles.Count == 0 || _allowedRoles.Any(role => user.IsInRole(role.ToString()));
     }
 
     private ClaimsPrincipal? Authenticate(HttpRequest request)
