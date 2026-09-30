@@ -7,6 +7,21 @@ namespace DataAccess.Repositories;
 
 public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentRepository
 {
+    public Task AddAsync(Enrollment enrollment)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<bool> ExistsAcceptedAsync(Guid playerId, Guid tournamentId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<int> CountAcceptedAsync(Guid tournamentId)
+    {
+        throw new NotImplementedException();
+    }
+
     public async Task<IReadOnlyList<User>> GetAcceptedPlayersWithoutSkillAsync(Guid tournamentId, Guid skillId)
     {
         return await context.Enrollments
