@@ -187,4 +187,15 @@ public class RequiredSkillServiceTests
         Assert.IsEmpty(tournament.RequiredSkills);
         _tournamentRepository.Verify(r => r.UpdateAsync(tournament), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFoundAndNotPersist_When_TournamentDoesNotExistOnRemove()
+    {
+        var service = CreateService();
+
+        var notification = await service.RemoveRequiredSkill(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
+        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+    }
 }
