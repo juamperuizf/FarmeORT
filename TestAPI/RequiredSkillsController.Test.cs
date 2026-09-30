@@ -205,4 +205,27 @@ public class RequiredSkillsControllerTests
         _requiredSkillService.Verify(s => s.RemoveRequiredSkill(It.IsAny<Guid>(), It.IsAny<Guid>(),
             It.IsAny<Guid>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow(NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public async Task Should_TranslateNotificationKindToStatus_When_DeletingRequiredSkillFails(
+        NotificationErrorKind kind, HttpStatusCode expected)
+    {
+        var notification = new Notification();
+        notification.AddError("Something failed.", kind);
+        _requiredSkillService.Setup(s => s.RemoveRequiredSkill(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>()))
+            .ReturnsAsync(notification);
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TokenFor(Guid.NewGuid(), Role.Organizer));
+
+        using var result = await client.DeleteAsync(
+            $"/api/tournaments/{Guid.NewGuid()}/required-skills/{Guid.NewGuid()}");
+
+        Assert.AreEqual(expected, result.StatusCode);
+    }
 }
