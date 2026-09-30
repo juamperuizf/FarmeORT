@@ -84,6 +84,11 @@ public class Tournament
             notification.AddError("Skill is inactive and cannot be required.", NotificationErrorKind.Conflict);
         }
 
+        if(_requiredSkills.Any(required => required.Id == skill.Id))
+        {
+            notification.AddError("Skill is already required by the tournament.", NotificationErrorKind.Conflict);
+        }
+
         if(notification.HasErrors)
         {
             return notification;
