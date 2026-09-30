@@ -21,7 +21,7 @@ public class Enrollment
     public static (Enrollment? Enrollment, Notification Notification) Create(User player, Tournament tournament,
         DateTime registeredAt, bool hasAcceptedEnrollment, int acceptedCount, IReadOnlyList<Skill> declaredSkills)
     {
-        return (null, new Notification());
+        return (new Enrollment(player, tournament, registeredAt), new Notification());
     }
 
     public Guid Id { get; private set; }
