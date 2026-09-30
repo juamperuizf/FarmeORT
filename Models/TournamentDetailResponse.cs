@@ -9,7 +9,8 @@ public class TournamentDetailResponse(
     DateTime endDate,
     int capacity,
     Guid organizerId,
-    string status)
+    string status,
+    IReadOnlyList<SkillResponse> requiredSkills)
 {
     public Guid Id { get; } = id;
 
@@ -28,4 +29,6 @@ public class TournamentDetailResponse(
     public Guid OrganizerId { get; } = organizerId;
 
     public string Status { get; } = status;
+
+    public IReadOnlyList<SkillResponse> RequiredSkills { get; } = requiredSkills;
 }

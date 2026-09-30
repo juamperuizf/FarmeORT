@@ -29,9 +29,9 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [HttpGet]
     [AllowAnonymous]
     public async Task<IActionResult> GetAll(TournamentStatus? status, DateTime? dateFrom, DateTime? dateTo,
-        string? name)
+        string? name, Guid? requiredSkillId)
     {
-        var query = new GetTournamentsQuery(status?.ToString(), dateFrom, dateTo, name);
+        var query = new GetTournamentsQuery(status?.ToString(), dateFrom, dateTo, name, requiredSkillId);
         var isAuthenticated = User.Identity!.IsAuthenticated;
         var tournaments = await tournamentService.GetTournaments(query, isAuthenticated);
 
@@ -71,7 +71,13 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     {
         return new TournamentDetailResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,
             tournament.StartDate, tournament.EndDate, tournament.Capacity, tournament.Organizer.Id,
-            tournament.Status.ToString());
+            tournament.Status.ToString(), tournament.RequiredSkills.Select(ToSkillResponse).ToList());
+    }
+
+    private static SkillResponse ToSkillResponse(Skill skill)
+    {
+        return new SkillResponse(skill.Id, skill.Code, skill.Name, skill.Description, skill.Category,
+            skill.Difficulty, skill.IsActive);
     }
 
     private static TournamentResponse ToResponse(Tournament tournament)

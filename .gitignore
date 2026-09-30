@@ -122,3 +122,7 @@ Backup*/
 UpgradeLog*.XML
 .vs
 ObligatorioDA2_2026.2_1.pdf
+
+# Contrato local del proyecto (no se versiona)
+AGENTS.md
+CLAUDE.md
