@@ -1,10 +1,11 @@
 using System.Security.Claims;
 using Domain.Entities;
+using Domain.Enums;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Authorization;
 using Models;
+using WebApi.Filters;
 
 namespace WebApi.Controllers;
 
@@ -28,7 +29,7 @@ public class RequiredSkillsController(IRequiredSkillService requiredSkillService
     }
 
     [HttpPost]
-    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.OrganizerOnly })]
+    [AuthorizationFilter(Role.Organizer)]
     public async Task<IActionResult> Add(Guid tournamentId, RequiredSkillRequest request)
     {
         var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -43,7 +44,7 @@ public class RequiredSkillsController(IRequiredSkillService requiredSkillService
     }
 
     [HttpDelete("{skillId:guid}")]
-    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.OrganizerOnly })]
+    [AuthorizationFilter(Role.Organizer)]
     public async Task<IActionResult> Remove(Guid tournamentId, Guid skillId)
     {
         var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
