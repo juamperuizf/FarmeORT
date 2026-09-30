@@ -382,4 +382,35 @@ public class TournamentsControllerTests
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Only an open tournament can be modified." }, response.Errors.ToArray());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnUnauthorized_When_TokenIsMissingOnUpdate()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PutAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public async Task Should_ReturnForbiddenOnUpdate_When_RoleIsNotAdministrator(Role role)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = await client.PutAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}", ValidUpdateRequest());
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
+            Times.Never);
+    }
 }
