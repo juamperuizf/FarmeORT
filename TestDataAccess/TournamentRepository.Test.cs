@@ -182,4 +182,30 @@ public class TournamentRepositoryTests
 
         Assert.IsNull(found);
     }
+
+    [TestMethod]
+    public async Task Should_PersistChanges_When_TournamentIsUpdated()
+    {
+        var organizer = await AddOrganizerAsync();
+        await _repository.AddAsync(CreateTournament(organizer));
+        _context.ChangeTracker.Clear();
+        var tournament = await _repository.GetByIdAsync(_context.Tournaments.Single().Id);
+        Assert.IsNotNull(tournament);
+        var start = DateTime.Now.AddDays(10);
+        var end = DateTime.Now.AddDays(30);
+        tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida", start, end, 32, organizer);
+
+        await _repository.UpdateAsync(tournament);
+
+        _context.ChangeTracker.Clear();
+        var stored = await _context.Tournaments.Include(t => t.Organizer).SingleAsync();
+        Assert.AreEqual("TORNEO1", stored.Code);
+        Assert.AreEqual("Copa FarmeORT 2", stored.Name);
+        Assert.AreEqual("Descripcion actualizada del torneo valida", stored.Description);
+        Assert.AreEqual(start, stored.StartDate);
+        Assert.AreEqual(end, stored.EndDate);
+        Assert.AreEqual(32, stored.Capacity);
+        Assert.AreEqual(organizer.Id, stored.Organizer.Id);
+        Assert.AreEqual(TournamentStatus.Open, stored.Status);
+    }
 }
