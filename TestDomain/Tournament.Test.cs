@@ -357,4 +357,148 @@ public class TournamentTest
         Assert.IsFalse(notification.HasErrors);
         Assert.AreEqual(start, tournament.StartDate);
     }
+
+    private static Skill CreateRequiredCandidate(string code = "SIXSEVEN")
+    {
+        var (skill, _) = Skill.Create(code, "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        return skill;
+    }
+
+    [TestMethod]
+    public void Should_AddRequiredSkill_When_TournamentIsOpenAndSkillIsActive()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+
+        var notification = tournament.AddRequiredSkill(skill, []);
+
+        Assert.IsFalse(notification.HasErrors);
+        CollectionAssert.AreEqual(new[] { skill }, tournament.RequiredSkills.ToArray());
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictAndNotAdd_When_SkillIsInactive()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+        skill.Deactivate();
+
+        var notification = tournament.AddRequiredSkill(skill, []);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Skill is inactive and cannot be required.", notification.Errors.Single().Message);
+        Assert.IsEmpty(tournament.RequiredSkills);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndNotAdd_When_TournamentIsNotOpenOnAddRequiredSkill(TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.AddRequiredSkill(CreateRequiredCandidate(), []);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Required skills can only be modified while the tournament is open.",
+            notification.Errors.Single().Message);
+        Assert.IsEmpty(tournament.RequiredSkills);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictAndNotAdd_When_SkillIsAlreadyRequired()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+        tournament.AddRequiredSkill(skill, []);
+
+        var notification = tournament.AddRequiredSkill(skill, []);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Skill is already required by the tournament.", notification.Errors.Single().Message);
+        Assert.HasCount(1, tournament.RequiredSkills);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictAndNotAdd_When_TournamentAlreadyHasTwoRequiredSkills()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        tournament.AddRequiredSkill(CreateRequiredCandidate("SKILLONE"), []);
+        tournament.AddRequiredSkill(CreateRequiredCandidate("SKILLTWO"), []);
+
+        var notification = tournament.AddRequiredSkill(CreateRequiredCandidate("SKILLTHREE"), []);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("A tournament can have at most 2 required skills.", notification.Errors.Single().Message);
+        Assert.HasCount(2, tournament.RequiredSkills);
+    }
+
+    [TestMethod]
+    public void Should_ReturnOneConflictPerPlayer_When_AcceptedPlayersLackTheSkill()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var (first, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop", "hashedPassword",
+            new DateOnly(2005, 3, 15), Role.Player);
+        var (second, _) = User.Create("Carla", "Lopez", "carla@mail.com", "carlal", "hashedPassword",
+            new DateOnly(2004, 5, 20), Role.Player);
+        Assert.IsNotNull(first);
+        Assert.IsNotNull(second);
+
+        var notification = tournament.AddRequiredSkill(CreateRequiredCandidate(), [first, second]);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "Player 'brunop' does not have the skill declared.",
+                "Player 'carlal' does not have the skill declared.",
+            },
+            notification.Errors.Select(error => error.Message).ToArray());
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        Assert.IsEmpty(tournament.RequiredSkills);
+    }
+
+    [TestMethod]
+    public void Should_RemoveRequiredSkill_When_TournamentIsOpenAndSkillIsRequired()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+        tournament.AddRequiredSkill(skill, []);
+
+        var notification = tournament.RemoveRequiredSkill(skill.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsEmpty(tournament.RequiredSkills);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndKeepSkill_When_TournamentIsNotOpenOnRemoveRequiredSkill(
+        TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+        tournament.AddRequiredSkill(skill, []);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.RemoveRequiredSkill(skill.Id);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.HasCount(1, tournament.RequiredSkills);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_SkillIsNotRequiredOnRemove()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+
+        var notification = tournament.RemoveRequiredSkill(Guid.NewGuid());
+
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("Skill is not a required skill of the tournament.", notification.Errors.Single().Message);
+    }
 }

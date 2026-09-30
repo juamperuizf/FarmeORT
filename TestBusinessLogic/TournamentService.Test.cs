@@ -302,4 +302,17 @@ public class TournamentServiceTests
         Assert.AreEqual("Capacity must be a power of two between 4 and 64.", notification.Errors.Single().Message);
         _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_PassRequiredSkillIdToRepositoryFilter_When_QueryHasRequiredSkillId()
+    {
+        var skillId = Guid.NewGuid();
+        _tournamentRepository.Setup(r => r.GetAllAsync(It.IsAny<TournamentFilter>())).ReturnsAsync([]);
+        var service = CreateService();
+
+        await service.GetTournaments(new GetTournamentsQuery(requiredSkillId: skillId), isAuthenticated: false);
+
+        _tournamentRepository.Verify(r => r.GetAllAsync(It.Is<TournamentFilter>(f =>
+            f.RequiredSkillId == skillId)), Times.Once);
+    }
 }

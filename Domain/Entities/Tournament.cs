@@ -7,6 +7,9 @@ public class Tournament
 {
     private const int MinimumCapacity = 4;
     private const int MaximumCapacity = 64;
+    private const int MaximumRequiredSkills = 2;
+
+    private readonly List<Skill> _requiredSkills = [];
 
     private Tournament()
     {
@@ -44,6 +47,8 @@ public class Tournament
 
     public TournamentStatus Status { get; private set; }
 
+    public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
+
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
         string description, DateTime startDate, DateTime endDate, int capacity, User organizer)
     {
@@ -63,6 +68,66 @@ public class Tournament
 
         var tournament = new Tournament(code, name, description, startDate, endDate, capacity, organizer);
         return (tournament, notification);
+    }
+
+    public Notification AddRequiredSkill(Skill skill, IReadOnlyList<User> playersWithoutSkill)
+    {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.Open)
+        {
+            notification.AddError("Required skills can only be modified while the tournament is open.",
+                NotificationErrorKind.Conflict);
+        }
+
+        if(!skill.IsActive)
+        {
+            notification.AddError("Skill is inactive and cannot be required.", NotificationErrorKind.Conflict);
+        }
+
+        if(_requiredSkills.Any(required => required.Id == skill.Id))
+        {
+            notification.AddError("Skill is already required by the tournament.", NotificationErrorKind.Conflict);
+        }
+
+        foreach(var player in playersWithoutSkill)
+        {
+            notification.AddError($"Player '{player.Nickname}' does not have the skill declared.",
+                NotificationErrorKind.Conflict);
+        }
+
+        if(_requiredSkills.Count >= MaximumRequiredSkills)
+        {
+            notification.AddError("A tournament can have at most 2 required skills.", NotificationErrorKind.Conflict);
+        }
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
+        _requiredSkills.Add(skill);
+
+        return notification;
+    }
+
+    public Notification RemoveRequiredSkill(Guid skillId)
+    {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.Open)
+        {
+            notification.AddError("Required skills can only be modified while the tournament is open.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        if(_requiredSkills.RemoveAll(required => required.Id == skillId) == 0)
+        {
+            notification.AddError("Skill is not a required skill of the tournament.", NotificationErrorKind.NotFound);
+        }
+
+        return notification;
     }
 
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,

@@ -9,6 +9,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<PlayerSkill> PlayerSkills => Set<PlayerSkill>();
+    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -16,6 +17,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         ConfigureTournament(modelBuilder);
         ConfigureSkill(modelBuilder);
         ConfigurePlayerSkill(modelBuilder);
+        ConfigureEnrollment(modelBuilder);
     }
 
     private static void ConfigureUser(ModelBuilder modelBuilder)
@@ -35,6 +37,9 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             tournament.HasOne(t => t.Organizer)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
+            tournament.HasMany(t => t.RequiredSkills)
+                .WithMany()
+                .UsingEntity("RequiredSkills");
         });
     }
 
@@ -57,6 +62,19 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             playerSkill.HasOne(declaration => declaration.Skill)
                 .WithMany()
                 .HasForeignKey(declaration => declaration.SkillId);
+        });
+    }
+
+    private static void ConfigureEnrollment(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Enrollment>(enrollment =>
+        {
+            enrollment.HasOne(e => e.Player)
+                .WithMany()
+                .OnDelete(DeleteBehavior.Restrict);
+            enrollment.HasOne(e => e.Tournament)
+                .WithMany()
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
