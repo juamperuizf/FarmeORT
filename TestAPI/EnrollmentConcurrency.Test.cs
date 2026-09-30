@@ -78,9 +78,9 @@ public class EnrollmentConcurrencyTests
         Assert.AreEqual(samePlayer ? 1 : 4,
             await verify.Enrollments.CountAsync(enrollment => enrollment.Status == EnrollmentStatus.Accepted));
         Assert.IsFalse(await verify.Enrollments.GroupBy(enrollment => new
-            {
-                TournamentId = enrollment.Tournament.Id,
-                PlayerId = enrollment.Player.Id,
-            }).AnyAsync(group => group.Count() > 1));
+        {
+            TournamentId = enrollment.Tournament.Id,
+            PlayerId = enrollment.Player.Id,
+        }).AnyAsync(group => group.Count() > 1));
     }
 }
