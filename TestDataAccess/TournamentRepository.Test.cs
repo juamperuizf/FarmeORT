@@ -284,4 +284,22 @@ public class TournamentRepositoryTests
         Assert.IsEmpty(stored.RequiredSkills);
         Assert.AreEqual(1, await _context.Skills.CountAsync());
     }
+
+    [TestMethod]
+    public async Task Should_ReturnOnlyTournamentsRequiringSkill_When_RequiredSkillFilterIsGiven()
+    {
+        var organizer = await AddOrganizerAsync();
+        var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
+        Assert.IsNotNull(skill);
+        var requiring = CreateTournament(organizer, "TORNEO1");
+        requiring.AddRequiredSkill(skill, []);
+        await _repository.AddAsync(requiring);
+        await _repository.AddAsync(CreateTournament(organizer, "TORNEO2"));
+        _context.ChangeTracker.Clear();
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses, requiredSkillId: skill.Id));
+
+        CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
+    }
 }
