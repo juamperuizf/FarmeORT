@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using WebApi.Filters;
 
@@ -20,7 +21,7 @@ public class AuthorizationFilterUnitTests
     [TestMethod]
     public void Should_ReturnUnauthorized_When_AuthorizationHeaderIsMissing()
     {
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var filter = new AuthorizationFilter();
         var context = CreateContext();
 
         filter.OnAuthorization(context);
@@ -33,7 +34,7 @@ public class AuthorizationFilterUnitTests
     {
         var userId = Guid.NewGuid();
         var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, Role.Organizer);
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var filter = new AuthorizationFilter();
         var context = CreateContext($"Bearer {token}");
 
         filter.OnAuthorization(context);
@@ -51,7 +52,7 @@ public class AuthorizationFilterUnitTests
     [DataRow("Bearer not-a-jwt")]
     public void Should_ReturnUnauthorized_When_AuthorizationHeaderIsMalformed(string header)
     {
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var filter = new AuthorizationFilter();
         var context = CreateContext(header);
 
         filter.OnAuthorization(context);
@@ -65,7 +66,7 @@ public class AuthorizationFilterUnitTests
     {
         var token = new JwtTokenGenerator("a-different-test-signing-key-over-32-bytes")
             .GenerateToken(Guid.NewGuid(), Role.Organizer);
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var filter = new AuthorizationFilter();
         var context = CreateContext($"Bearer {token}");
 
         filter.OnAuthorization(context);
@@ -84,7 +85,7 @@ public class AuthorizationFilterUnitTests
             notBefore: DateTime.UtcNow.AddMinutes(-2),
             expires: DateTime.UtcNow.AddMinutes(-1),
             signingCredentials: credentials);
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var filter = new AuthorizationFilter();
         var context = CreateContext($"Bearer {new JwtSecurityTokenHandler().WriteToken(expiredToken)}");
 
         filter.OnAuthorization(context);
@@ -99,7 +100,7 @@ public class AuthorizationFilterUnitTests
     public void Should_ReturnForbidden_When_RoleIsNotAllowed(Role tokenRole)
     {
         var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), tokenRole);
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, [Role.Organizer]);
+        var filter = new AuthorizationFilter(Role.Organizer);
         var context = CreateContext($"Bearer {token}");
 
         filter.OnAuthorization(context);
@@ -114,7 +115,7 @@ public class AuthorizationFilterUnitTests
     public void Should_AllowRequest_When_RoleIsAmongAllowedRoles(Role tokenRole)
     {
         var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), tokenRole);
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, [Role.Organizer, Role.Administrator]);
+        var filter = new AuthorizationFilter(Role.Organizer, Role.Administrator);
         var context = CreateContext($"Bearer {token}");
 
         filter.OnAuthorization(context);
@@ -125,7 +126,7 @@ public class AuthorizationFilterUnitTests
     [TestMethod]
     public void Should_ContinueAnonymously_When_EndpointAllowsAnonymousAndTokenIsMissing()
     {
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var filter = new AuthorizationFilter();
         var context = CreateContext(allowAnonymous: true);
 
         filter.OnAuthorization(context);
@@ -137,7 +138,7 @@ public class AuthorizationFilterUnitTests
     [TestMethod]
     public void Should_ContinueAnonymously_When_EndpointAllowsAnonymousAndTokenIsInvalid()
     {
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var filter = new AuthorizationFilter();
         var context = CreateContext("Bearer not-a-jwt", allowAnonymous: true);
 
         filter.OnAuthorization(context);
@@ -150,7 +151,7 @@ public class AuthorizationFilterUnitTests
     public void Should_AuthenticateUser_When_EndpointAllowsAnonymousAndTokenIsValid()
     {
         var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), Role.Player);
-        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var filter = new AuthorizationFilter();
         var context = CreateContext($"Bearer {token}", allowAnonymous: true);
 
         filter.OnAuthorization(context);
@@ -162,7 +163,10 @@ public class AuthorizationFilterUnitTests
     private static AuthorizationFilterContext CreateContext(string? authorizationHeader = null,
         bool allowAnonymous = false)
     {
-        var httpContext = new DefaultHttpContext();
+        var httpContext = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddSingleton(TestJwt.ValidationParameters).BuildServiceProvider(),
+        };
         if(authorizationHeader is not null)
         {
             httpContext.Request.Headers.Authorization = authorizationHeader;

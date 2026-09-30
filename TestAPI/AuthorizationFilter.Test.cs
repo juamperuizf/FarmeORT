@@ -40,7 +40,7 @@ public class AuthorizationProbeController(IAuthorizationProbe probe) : Controlle
     }
 
     [HttpGet("organizer")]
-    [AuthorizeRoles(Role.Organizer)]
+    [AuthorizationFilter(Role.Organizer)]
     public IActionResult Organizer()
     {
         probe.Execute();
@@ -98,7 +98,7 @@ public class AuthorizationFilterTests
     }
 
     [TestMethod]
-    public async Task Should_AllowOrganizerToken_ThroughRolePolicy()
+    public async Task Should_AllowOrganizerToken_ThroughRoleFilter()
     {
         var probe = new Mock<IAuthorizationProbe>();
         await using var app = CreateApplication(probe.Object);

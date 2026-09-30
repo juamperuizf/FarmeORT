@@ -13,7 +13,7 @@ namespace WebApi.Controllers;
 public class TournamentsController(ITournamentService tournamentService) : ControllerBase
 {
     [HttpPost]
-    [AuthorizeRoles(Role.Administrator)]
+    [AuthorizationFilter(Role.Administrator)]
     public async Task<IActionResult> Create(CreateTournamentRequest request)
     {
         var (tournament, notification) = await tournamentService.CreateTournament(request);
@@ -54,7 +54,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     }
 
     [HttpPut("{id:guid}")]
-    [AuthorizeRoles(Role.Administrator)]
+    [AuthorizationFilter(Role.Administrator)]
     public async Task<IActionResult> Update(Guid id, UpdateTournamentRequest request)
     {
         var (tournament, notification) = await tournamentService.UpdateTournament(id, request);

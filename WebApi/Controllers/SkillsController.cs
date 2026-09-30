@@ -12,7 +12,7 @@ namespace WebApi.Controllers;
 public class SkillsController(ISkillService skillService) : ControllerBase
 {
     [HttpPost]
-    [AuthorizeRoles(Role.Administrator)]
+    [AuthorizationFilter(Role.Administrator)]
     public async Task<IActionResult> Create(CreateSkillRequest request)
     {
         var (skill, notification) = await skillService.CreateSkill(request);
@@ -47,7 +47,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [AuthorizeRoles(Role.Administrator)]
+    [AuthorizationFilter(Role.Administrator)]
     public async Task<IActionResult> Update(Guid id, UpdateSkillRequest request)
     {
         var (skill, notification) = await skillService.UpdateSkill(id, request);

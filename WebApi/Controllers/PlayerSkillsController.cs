@@ -13,7 +13,7 @@ namespace WebApi.Controllers;
 public class PlayerSkillsController(IPlayerSkillService playerSkillService) : ControllerBase
 {
     [HttpGet]
-    [AuthorizeRoles(Role.Player)]
+    [AuthorizationFilter(Role.Player)]
     public async Task<IActionResult> GetAll()
     {
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -22,7 +22,7 @@ public class PlayerSkillsController(IPlayerSkillService playerSkillService) : Co
     }
 
     [HttpPost]
-    [AuthorizeRoles(Role.Player)]
+    [AuthorizationFilter(Role.Player)]
     public async Task<IActionResult> Declare(PlayerSkillRequest request)
     {
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

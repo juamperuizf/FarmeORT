@@ -8,22 +8,23 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace WebApi.Filters;
 
-public class AuthorizationFilter : IAuthorizationFilter
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public class AuthorizationFilter : Attribute, IAuthorizationFilter
 {
     private const string BearerPrefix = "Bearer ";
 
-    private readonly TokenValidationParameters _validationParameters;
     private readonly IReadOnlyCollection<Role> _allowedRoles;
 
-    public AuthorizationFilter(TokenValidationParameters validationParameters, IReadOnlyCollection<Role> allowedRoles)
+    public AuthorizationFilter(params Role[] allowedRoles)
     {
-        _validationParameters = validationParameters;
         _allowedRoles = allowedRoles;
     }
 
     public void OnAuthorization(AuthorizationFilterContext context)
     {
-        var user = Authenticate(context.HttpContext.Request);
+        var validationParameters = context.HttpContext.RequestServices
+            .GetRequiredService<TokenValidationParameters>();
+        var user = Authenticate(context.HttpContext.Request, validationParameters);
 
         if(user is not null)
         {
@@ -52,12 +53,7 @@ public class AuthorizationFilter : IAuthorizationFilter
         return context.ActionDescriptor.EndpointMetadata?.OfType<IAllowAnonymous>().Any() == true;
     }
 
-    private bool HasAllowedRole(ClaimsPrincipal user)
-    {
-        return _allowedRoles.Count == 0 || _allowedRoles.Any(role => user.IsInRole(role.ToString()));
-    }
-
-    private ClaimsPrincipal? Authenticate(HttpRequest request)
+    private static ClaimsPrincipal? Authenticate(HttpRequest request, TokenValidationParameters validationParameters)
     {
         var header = request.Headers.Authorization.ToString();
 
@@ -68,12 +64,17 @@ public class AuthorizationFilter : IAuthorizationFilter
 
         try
         {
-            return new JwtSecurityTokenHandler().ValidateToken(header[BearerPrefix.Length..], _validationParameters,
+            return new JwtSecurityTokenHandler().ValidateToken(header[BearerPrefix.Length..], validationParameters,
                 out _);
         }
-        catch(Exception exception) when (exception is SecurityTokenException or ArgumentException)
+        catch (Exception exception) when (exception is SecurityTokenException or ArgumentException)
         {
             return null;
         }
+    }
+
+    private bool HasAllowedRole(ClaimsPrincipal user)
+    {
+        return _allowedRoles.Count == 0 || _allowedRoles.Any(role => user.IsInRole(role.ToString()));
     }
 }
