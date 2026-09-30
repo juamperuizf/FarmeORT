@@ -7,6 +7,7 @@ public class Tournament
 {
     private const int MinimumCapacity = 4;
     private const int MaximumCapacity = 64;
+    private const int MaximumRequiredSkills = 2;
 
     private readonly List<Skill> _requiredSkills = [];
 
@@ -87,6 +88,11 @@ public class Tournament
         if(_requiredSkills.Any(required => required.Id == skill.Id))
         {
             notification.AddError("Skill is already required by the tournament.", NotificationErrorKind.Conflict);
+        }
+
+        if(_requiredSkills.Count >= MaximumRequiredSkills)
+        {
+            notification.AddError("A tournament can have at most 2 required skills.", NotificationErrorKind.Conflict);
         }
 
         if(notification.HasErrors)
