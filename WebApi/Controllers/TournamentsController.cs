@@ -3,8 +3,8 @@ using Domain.Enums;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Authorization;
 using Models;
+using WebApi.Filters;
 
 namespace WebApi.Controllers;
 
@@ -13,7 +13,7 @@ namespace WebApi.Controllers;
 public class TournamentsController(ITournamentService tournamentService) : ControllerBase
 {
     [HttpPost]
-    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.AdministratorOnly })]
+    [AuthorizationFilter(Role.Administrator)]
     public async Task<IActionResult> Create(CreateTournamentRequest request)
     {
         var (tournament, notification) = await tournamentService.CreateTournament(request);
@@ -54,7 +54,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     }
 
     [HttpPut("{id:guid}")]
-    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.AdministratorOnly })]
+    [AuthorizationFilter(Role.Administrator)]
     public async Task<IActionResult> Update(Guid id, UpdateTournamentRequest request)
     {
         var (tournament, notification) = await tournamentService.UpdateTournament(id, request);

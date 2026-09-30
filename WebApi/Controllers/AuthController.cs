@@ -38,6 +38,12 @@ public class AuthController(IUserService userService, IAuthService authService) 
         return Ok(response!);
     }
 
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        return NoContent();
+    }
+
     private static PlayerResponse ToResponse(User user)
     {
         return new PlayerResponse(user.Id, user.Name, user.Surname, user.Email, user.Nickname, user.Elo);

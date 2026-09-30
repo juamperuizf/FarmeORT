@@ -1,8 +1,9 @@
 using Domain.Entities;
+using Domain.Enums;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Authorization;
 using Models;
+using WebApi.Filters;
 
 namespace WebApi.Controllers;
 
@@ -11,7 +12,7 @@ namespace WebApi.Controllers;
 public class SkillsController(ISkillService skillService) : ControllerBase
 {
     [HttpPost]
-    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.AdministratorOnly })]
+    [AuthorizationFilter(Role.Administrator)]
     public async Task<IActionResult> Create(CreateSkillRequest request)
     {
         var (skill, notification) = await skillService.CreateSkill(request);
@@ -46,7 +47,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.AdministratorOnly })]
+    [AuthorizationFilter(Role.Administrator)]
     public async Task<IActionResult> Update(Guid id, UpdateSkillRequest request)
     {
         var (skill, notification) = await skillService.UpdateSkill(id, request);

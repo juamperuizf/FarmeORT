@@ -1,9 +1,10 @@
 using System.Security.Claims;
 using Domain.Entities;
+using Domain.Enums;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Authorization;
 using Models;
+using WebApi.Filters;
 
 namespace WebApi.Controllers;
 
@@ -12,7 +13,7 @@ namespace WebApi.Controllers;
 public class PlayerSkillsController(IPlayerSkillService playerSkillService) : ControllerBase
 {
     [HttpGet]
-    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.PlayerOnly })]
+    [AuthorizationFilter(Role.Player)]
     public async Task<IActionResult> GetAll()
     {
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -21,7 +22,7 @@ public class PlayerSkillsController(IPlayerSkillService playerSkillService) : Co
     }
 
     [HttpPost]
-    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.PlayerOnly })]
+    [AuthorizationFilter(Role.Player)]
     public async Task<IActionResult> Declare(PlayerSkillRequest request)
     {
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
