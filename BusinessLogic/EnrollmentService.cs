@@ -71,10 +71,49 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
         });
     }
 
-    public Task<(IReadOnlyList<Enrollment>? Enrollments, Notification Notification)> GetEnrollments(Guid actorId,
+    public async Task<(IReadOnlyList<Enrollment>? Enrollments, Notification Notification)> GetEnrollments(Guid actorId,
         Role actorRole, GetEnrollmentsQuery query)
     {
-        throw new NotImplementedException();
+        if(actorRole != Role.Player && actorRole != Role.Organizer && actorRole != Role.Administrator)
+        {
+            var forbidden = new Notification();
+            forbidden.AddError("Role cannot consult enrollments.", NotificationErrorKind.Forbidden);
+            return (null, forbidden);
+        }
+
+        var (status, notification) = ValidateQuery(query);
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        var filter = new EnrollmentFilter(actorRole == Role.Player ? actorId : null,
+            actorRole == Role.Organizer ? actorId : null, query.TournamentId, status, query.DateFrom, query.DateTo);
+        return (await enrollmentRepository.GetAllAsync(filter), notification);
+    }
+
+    private static (EnrollmentStatus? Status, Notification Notification) ValidateQuery(GetEnrollmentsQuery query)
+    {
+        var notification = new Notification();
+        EnrollmentStatus? status = null;
+        if(query.Status is not null)
+        {
+            if(Enum.TryParse<EnrollmentStatus>(query.Status, true, out var parsed) && Enum.IsDefined(parsed))
+            {
+                status = parsed;
+            }
+            else
+            {
+                notification.AddError("Enrollment status is invalid.");
+            }
+        }
+
+        if(query.DateFrom > query.DateTo)
+        {
+            notification.AddError("Date from must not be after date to.");
+        }
+
+        return (status, notification);
     }
 
     private static Notification NotFound(string message)
