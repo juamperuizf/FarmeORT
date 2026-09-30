@@ -217,4 +217,25 @@ public class TournamentServiceTests
         _tournamentRepository.Verify(r => r.GetAllAsync(It.Is<TournamentFilter>(f =>
             f.Status == TournamentStatus.Open)), Times.Once);
     }
+
+    private static UpdateTournamentRequest ValidUpdateRequest(Guid organizerId)
+    {
+        return new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizerId);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_TournamentToUpdateDoesNotExist()
+    {
+        _tournamentRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Tournament?)null);
+        var service = CreateService();
+
+        var (tournament, notification) = await service.UpdateTournament(Guid.NewGuid(),
+            ValidUpdateRequest(Guid.NewGuid()));
+
+        Assert.IsNull(tournament);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+    }
 }
