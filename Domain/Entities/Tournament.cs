@@ -113,9 +113,18 @@ public class Tournament
 
     public Notification RemoveRequiredSkill(Guid skillId)
     {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.Open)
+        {
+            notification.AddError("Required skills can only be modified while the tournament is open.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
         _requiredSkills.RemoveAll(required => required.Id == skillId);
 
-        return new Notification();
+        return notification;
     }
 
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
