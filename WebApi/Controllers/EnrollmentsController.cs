@@ -26,6 +26,20 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
         return StatusCode(StatusCodes.Status201Created, ToResponse(enrollment!));
     }
 
+    [HttpPost("{id:guid}/cancel")]
+    [AuthorizationFilter(Role.Player)]
+    public async Task<IActionResult> Cancel(Guid id)
+    {
+        var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var (enrollment, notification) = await enrollmentService.Cancel(playerId, id);
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(ToResponse(enrollment!));
+    }
+
     private static EnrollmentResponse ToResponse(Enrollment enrollment)
     {
         return new EnrollmentResponse(enrollment.Id, enrollment.Player.Nickname, enrollment.Player.Elo,
