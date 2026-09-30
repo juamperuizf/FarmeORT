@@ -131,7 +131,7 @@ public class Tournament
     }
 
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
-        int capacity, User organizer)
+        int capacity, User organizer, int acceptedCount)
     {
         var notification = new Notification();
 
