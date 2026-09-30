@@ -68,7 +68,12 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
     public async Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId)
     {
         var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
-        var notification = tournament!.RemoveRequiredSkill(skillId);
+        if(tournament is null)
+        {
+            return NotFound("Tournament was not found.");
+        }
+
+        var notification = tournament.RemoveRequiredSkill(skillId);
         await tournamentRepository.UpdateAsync(tournament);
 
         return notification;
