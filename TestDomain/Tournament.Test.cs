@@ -490,4 +490,15 @@ public class TournamentTest
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
         Assert.HasCount(1, tournament.RequiredSkills);
     }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_SkillIsNotRequiredOnRemove()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+
+        var notification = tournament.RemoveRequiredSkill(Guid.NewGuid());
+
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("Skill is not a required skill of the tournament.", notification.Errors.Single().Message);
+    }
 }
