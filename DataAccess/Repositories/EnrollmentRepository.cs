@@ -11,7 +11,9 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
     {
         return await context.Enrollments
             .Where(enrollment => enrollment.Tournament.Id == tournamentId
-                && enrollment.Status == EnrollmentStatus.Accepted)
+                && enrollment.Status == EnrollmentStatus.Accepted
+                && !context.PlayerSkills.Any(declaration => declaration.PlayerId == enrollment.Player.Id
+                    && declaration.SkillId == skillId))
             .Select(enrollment => enrollment.Player)
             .ToListAsync();
     }
