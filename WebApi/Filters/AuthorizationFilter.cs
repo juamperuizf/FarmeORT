@@ -33,6 +33,7 @@ public class AuthorizationFilter(params Role[] allowedRoles) : Attribute, IAutho
 
         if(user is null)
         {
+            context.HttpContext.Response.Headers.WWWAuthenticate = "Bearer";
             context.Result = new UnauthorizedResult();
             return;
         }
