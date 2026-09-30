@@ -26,6 +26,21 @@ public class RequiredSkillsController(IRequiredSkillService requiredSkillService
         return Ok(skills!.Select(ToResponse));
     }
 
+    [HttpDelete("{skillId:guid}")]
+    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.OrganizerOnly })]
+    public async Task<IActionResult> Remove(Guid tournamentId, Guid skillId)
+    {
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var notification = await requiredSkillService.RemoveRequiredSkill(actorId, tournamentId, skillId);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return NoContent();
+    }
+
     private static SkillResponse ToResponse(Skill skill)
     {
         return new SkillResponse(skill.Id, skill.Code, skill.Name, skill.Description, skill.Category,

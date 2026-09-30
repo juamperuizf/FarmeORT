@@ -8,4 +8,6 @@ public interface IRequiredSkillService
 {
     Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> AddRequiredSkill(Guid actorId, Guid tournamentId,
         RequiredSkillRequest request);
+
+    Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId);
 }
