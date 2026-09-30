@@ -18,6 +18,11 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return (null, NotFound("Tournament was not found."));
         }
 
+        if(tournament.Organizer.Id != actorId)
+        {
+            return (null, Forbidden());
+        }
+
         var skill = await skillRepository.GetByIdAsync(request.SkillId);
         var playersWithoutSkill = await enrollmentRepository.GetAcceptedPlayersWithoutSkillAsync(tournamentId,
             request.SkillId);
@@ -26,6 +31,14 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
         await tournamentRepository.UpdateAsync(tournament);
 
         return (tournament.RequiredSkills, notification);
+    }
+
+    private static Notification Forbidden()
+    {
+        var notification = new Notification();
+        notification.AddError("Only the tournament organizer can manage its required skills.",
+            NotificationErrorKind.Forbidden);
+        return notification;
     }
 
     private static Notification NotFound(string message)
