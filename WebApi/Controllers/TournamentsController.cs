@@ -53,6 +53,20 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         return Ok(ToDetailResponse(tournament!));
     }
 
+    [HttpPut("{id:guid}")]
+    [TypeFilter(typeof(AuthorizeFilter), Arguments = new object[] { AuthorizationConfiguration.AdministratorOnly })]
+    public async Task<IActionResult> Update(Guid id, UpdateTournamentRequest request)
+    {
+        var (tournament, notification) = await tournamentService.UpdateTournament(id, request);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(ToResponse(tournament!));
+    }
+
     private static TournamentDetailResponse ToDetailResponse(Tournament tournament)
     {
         return new TournamentDetailResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,

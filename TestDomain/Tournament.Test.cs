@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 
 namespace TestDomain;
 
@@ -223,5 +224,137 @@ public class TournamentTest
 
         Assert.AreEqual(Guid.Empty, tournament.Id);
         Assert.AreEqual(string.Empty, tournament.Code);
+    }
+
+    private static Tournament CreateOpenTournament(User organizer)
+    {
+        var (start, end) = ValidDates();
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+        Assert.IsNotNull(tournament);
+        return tournament;
+    }
+
+    [TestMethod]
+    public void Should_UpdateFieldsAndKeepCodeAndStatus_When_TournamentIsOpen()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var newOrganizer = CreateOrganizer();
+        var start = DateTime.Now.AddDays(10);
+        var end = DateTime.Now.AddDays(30);
+
+        var notification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida", start,
+            end, 32, newOrganizer);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual("Copa FarmeORT 2", tournament.Name);
+        Assert.AreEqual("Descripcion actualizada del torneo valida", tournament.Description);
+        Assert.AreEqual(start, tournament.StartDate);
+        Assert.AreEqual(end, tournament.EndDate);
+        Assert.AreEqual(32, tournament.Capacity);
+        Assert.AreEqual(newOrganizer, tournament.Organizer);
+        Assert.AreEqual("TORNEO1", tournament.Code);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndKeepData_When_TournamentIsNotOpen(TournamentStatus status)
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateOpenTournament(organizer);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, CreateOrganizer());
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only an open tournament can be modified.", notification.Errors.Single().Message);
+        Assert.AreEqual("Copa FarmeORT", tournament.Name);
+        Assert.AreEqual(16, tournament.Capacity);
+        Assert.AreEqual(organizer, tournament.Organizer);
+    }
+
+    private static Notification UpdateWith(Tournament tournament, string name = "Copa FarmeORT 2",
+        string description = "Descripcion actualizada del torneo valida", DateTime? startDate = null,
+        DateTime? endDate = null, int capacity = 32, User? organizer = null)
+    {
+        return tournament.Update(name, description, startDate ?? DateTime.Now.AddDays(10),
+            endDate ?? DateTime.Now.AddDays(30), capacity, organizer ?? CreateOrganizer());
+    }
+
+    [TestMethod]
+    public void Should_ReturnErrorAndKeepData_When_UpdatedNameIsTooShort()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+
+        var notification = UpdateWith(tournament, name: "Copa");
+
+        Assert.AreEqual("Name needs to be between 5 and 60 characters.", notification.Errors.Single().Message);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        Assert.AreEqual("Copa FarmeORT", tournament.Name);
+        Assert.AreEqual(16, tournament.Capacity);
+    }
+
+    [TestMethod]
+    public void Should_ReturnError_When_UpdatedDescriptionIsTooShort()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+
+        var notification = UpdateWith(tournament, description: "Corta");
+
+        Assert.AreEqual("Description needs to be between 20 and 500 characters.",
+            notification.Errors.Single().Message);
+    }
+
+    [TestMethod]
+    public void Should_ReturnError_When_UpdatedEndDateIsNotAfterStartDate()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var start = DateTime.Now.AddDays(10);
+
+        var notification = UpdateWith(tournament, startDate: start, endDate: start);
+
+        Assert.AreEqual("End date must be after start date.", notification.Errors.Single().Message);
+    }
+
+    [TestMethod]
+    [DataRow(2)]
+    [DataRow(5)]
+    [DataRow(128)]
+    public void Should_ReturnError_When_UpdatedCapacityIsInvalid(int capacity)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+
+        var notification = UpdateWith(tournament, capacity: capacity);
+
+        Assert.AreEqual("Capacity must be a power of two between 4 and 64.", notification.Errors.Single().Message);
+    }
+
+    [TestMethod]
+    public void Should_ReturnError_When_UpdatedOrganizerIsNotOrganizerRole()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var (player, _) = User.Create("Bruno", "Rosa", "bruno@mail.com", "brunor",
+            "hashedPassword", new DateOnly(2000, 1, 1), Role.Player);
+        Assert.IsNotNull(player);
+
+        var notification = UpdateWith(tournament, organizer: player);
+
+        Assert.AreEqual("Organizer must have the Organizer role.", notification.Errors.Single().Message);
+    }
+
+    [TestMethod]
+    public void Should_UpdateTournament_When_UpdatedStartDateIsInThePast()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var start = DateTime.Now.AddDays(-2);
+
+        var notification = UpdateWith(tournament, startDate: start, endDate: DateTime.Now.AddDays(30));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(start, tournament.StartDate);
     }
 }

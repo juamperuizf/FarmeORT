@@ -74,4 +74,38 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         return (tournament, notification);
     }
+
+    public async Task<(Tournament? Tournament, Notification Notification)> UpdateTournament(Guid id,
+        UpdateTournamentRequest request)
+    {
+        var tournament = await tournamentRepository.GetByIdAsync(id);
+
+        if(tournament is null)
+        {
+            var missingNotification = new Notification();
+            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, missingNotification);
+        }
+
+        var organizer = await userRepository.GetByIdAsync(request.OrganizerId);
+
+        if(organizer is null)
+        {
+            var organizerNotification = new Notification();
+            organizerNotification.AddError("Organizer must reference an existing user.");
+            return (null, organizerNotification);
+        }
+
+        var notification = tournament.Update(request.Name, request.Description, request.StartDate,
+            request.EndDate, request.Capacity, organizer);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        await tournamentRepository.UpdateAsync(tournament);
+
+        return (tournament, notification);
+    }
 }

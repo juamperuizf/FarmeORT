@@ -217,4 +217,89 @@ public class TournamentServiceTests
         _tournamentRepository.Verify(r => r.GetAllAsync(It.Is<TournamentFilter>(f =>
             f.Status == TournamentStatus.Open)), Times.Once);
     }
+
+    private static UpdateTournamentRequest ValidUpdateRequest(Guid organizerId)
+    {
+        return new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizerId);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNotFound_When_TournamentToUpdateDoesNotExist()
+    {
+        _tournamentRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Tournament?)null);
+        var service = CreateService();
+
+        var (tournament, notification) = await service.UpdateTournament(Guid.NewGuid(),
+            ValidUpdateRequest(Guid.NewGuid()));
+
+        Assert.IsNull(tournament);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+    }
+
+    private static Tournament CreateTournament(User organizer)
+    {
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
+            "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16,
+            organizer);
+        Assert.IsNotNull(tournament);
+        return tournament;
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnError_When_OrganizerToAssignDoesNotExist()
+    {
+        var tournament = CreateTournament(CreateOrganizer());
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _userRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((User?)null);
+        var service = CreateService();
+
+        var (updated, notification) = await service.UpdateTournament(tournament.Id,
+            ValidUpdateRequest(Guid.NewGuid()));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual("Organizer must reference an existing user.", notification.Errors.Single().Message);
+        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Should_UpdateAndPersistTournament_When_RequestIsValid()
+    {
+        var tournament = CreateTournament(CreateOrganizer());
+        var newOrganizer = CreateOrganizer();
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _userRepository.Setup(r => r.GetByIdAsync(newOrganizer.Id)).ReturnsAsync(newOrganizer);
+        var service = CreateService();
+
+        var (updated, notification) = await service.UpdateTournament(tournament.Id,
+            ValidUpdateRequest(newOrganizer.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(updated);
+        Assert.AreEqual("TORNEO1", updated.Code);
+        Assert.AreEqual("Copa FarmeORT 2", updated.Name);
+        Assert.AreEqual(32, updated.Capacity);
+        Assert.AreEqual(newOrganizer.Id, updated.Organizer.Id);
+        _tournamentRepository.Verify(r => r.UpdateAsync(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnDomainErrorsAndNotPersist_When_TournamentUpdateIsInvalid()
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateTournament(organizer);
+        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 5, organizer.Id);
+        var service = CreateService();
+
+        var (updated, notification) = await service.UpdateTournament(tournament.Id, request);
+
+        Assert.IsNull(updated);
+        Assert.AreEqual("Capacity must be a power of two between 4 and 64.", notification.Errors.Single().Message);
+        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+    }
 }

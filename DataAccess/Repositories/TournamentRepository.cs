@@ -49,4 +49,10 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
     {
         return await context.Tournaments.SingleOrDefaultAsync(tournament => tournament.Id == id);
     }
+
+    public async Task UpdateAsync(Tournament tournament)
+    {
+        context.Tournaments.Update(tournament);
+        await context.SaveChangesAsync();
+    }
 }

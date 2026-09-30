@@ -65,6 +65,38 @@ public class Tournament
         return (tournament, notification);
     }
 
+    public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
+        int capacity, User organizer)
+    {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.Open)
+        {
+            notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        ValidateName(name, notification);
+        ValidateDescription(description, notification);
+        ValidateEndDate(startDate, endDate, notification);
+        ValidateCapacity(capacity, notification);
+        ValidateOrganizer(organizer, notification);
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
+        Name = name;
+        Description = description;
+        StartDate = startDate;
+        EndDate = endDate;
+        Capacity = capacity;
+        Organizer = organizer;
+
+        return notification;
+    }
+
     private static void ValidateCode(string value, Notification notification)
     {
         if(string.IsNullOrWhiteSpace(value))
@@ -119,6 +151,11 @@ public class Tournament
             notification.AddError("Start date can't be earlier than today.");
         }
 
+        ValidateEndDate(startDate, endDate, notification);
+    }
+
+    private static void ValidateEndDate(DateTime startDate, DateTime endDate, Notification notification)
+    {
         if(endDate <= startDate)
         {
             notification.AddError("End date must be after start date.");
