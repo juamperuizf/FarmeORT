@@ -46,6 +46,10 @@ internal sealed class CoordinatedEnrollmentRepository(IEnrollmentRepository repo
         return count;
     }
 
-    public Task<IReadOnlyList<User>> GetAcceptedPlayersWithoutSkillAsync(Guid tournamentId, Guid skillId)
-        => repository.GetAcceptedPlayersWithoutSkillAsync(tournamentId, skillId);
+    public async Task<IReadOnlyList<User>> GetAcceptedPlayersWithoutSkillAsync(Guid tournamentId, Guid skillId)
+    {
+        var players = await repository.GetAcceptedPlayersWithoutSkillAsync(tournamentId, skillId);
+        await barrier.WaitAfterReadingAsync();
+        return players;
+    }
 }
