@@ -37,7 +37,7 @@ public class EnrollmentsControllerTests
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
             DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
         Assert.IsNotNull(tournament);
-        return new Enrollment(player, tournament, DateTime.UtcNow);
+        return Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
     }
 
     private WebApplication CreateApplication()

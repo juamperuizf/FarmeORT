@@ -82,7 +82,7 @@ public class EnrollmentRepositoryTests
         var player = AddUser("bruno@mail.com", "brunop", Role.Player);
         var tournament = AddTournament(organizer);
         var skill = AddSkill();
-        _context.Enrollments.Add(new Enrollment(player, tournament, DateTime.Now));
+        _context.Enrollments.Add(Enrollment.Create(player, tournament, DateTime.Now, false, 0, []).Enrollment!);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
@@ -102,8 +102,8 @@ public class EnrollmentRepositoryTests
         var (declaration, _) = PlayerSkill.Create(withSkill, skill, 3, new DateOnly(2026, 9, 1));
         Assert.IsNotNull(declaration);
         _context.PlayerSkills.Add(declaration);
-        _context.Enrollments.Add(new Enrollment(withSkill, tournament, DateTime.Now));
-        _context.Enrollments.Add(new Enrollment(without, tournament, DateTime.Now));
+        _context.Enrollments.Add(Enrollment.Create(withSkill, tournament, DateTime.Now, false, 0, []).Enrollment!);
+        _context.Enrollments.Add(Enrollment.Create(without, tournament, DateTime.Now, false, 0, []).Enrollment!);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
@@ -121,7 +121,7 @@ public class EnrollmentRepositoryTests
         var player = AddUser("bruno@mail.com", "brunop", Role.Player);
         var tournament = AddTournament(organizer);
         var skill = AddSkill();
-        var enrollment = new Enrollment(player, tournament, DateTime.Now);
+        var enrollment = Enrollment.Create(player, tournament, DateTime.Now, false, 0, []).Enrollment!;
         typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
         _context.Enrollments.Add(enrollment);
         await _context.SaveChangesAsync();
@@ -140,7 +140,7 @@ public class EnrollmentRepositoryTests
         var tournament = AddTournament(organizer, "TORNEO1");
         var other = AddTournament(organizer, "TORNEO2");
         var skill = AddSkill();
-        _context.Enrollments.Add(new Enrollment(player, other, DateTime.Now));
+        _context.Enrollments.Add(Enrollment.Create(player, other, DateTime.Now, false, 0, []).Enrollment!);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 

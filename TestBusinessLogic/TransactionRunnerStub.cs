@@ -2,7 +2,7 @@ using IDataAccess;
 
 namespace TestBusinessLogic;
 
-internal class TransactionRunnerStub : ITransactionRunner
+internal sealed class TransactionRunnerStub : ITransactionRunner
 {
     public int Executions { get; private set; }
 

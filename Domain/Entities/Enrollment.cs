@@ -9,7 +9,7 @@ public class Enrollment
     {
     }
 
-    public Enrollment(User player, Tournament tournament, DateTime registeredAt)
+    private Enrollment(User player, Tournament tournament, DateTime registeredAt)
     {
         Id = Guid.NewGuid();
         Player = player;

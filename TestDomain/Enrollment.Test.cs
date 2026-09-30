@@ -19,8 +19,8 @@ public class EnrollmentTest
             new DateTime(2026, 10, 1), new DateTime(2026, 10, 15), 16, organizer);
         Assert.IsNotNull(tournament);
 
-        var enrollment1 = new Enrollment(player, tournament, new DateTime(2026, 9, 12, 14, 30, 0));
-        var enrollment2 = new Enrollment(player, tournament, new DateTime(2026, 9, 12, 14, 31, 0));
+        var enrollment1 = Enrollment.Create(player, tournament, new DateTime(2026, 9, 12, 14, 30, 0), false, 0, []).Enrollment!;
+        var enrollment2 = Enrollment.Create(player, tournament, new DateTime(2026, 9, 12, 14, 31, 0), false, 0, []).Enrollment!;
 
         Assert.AreNotEqual(enrollment1.Id, enrollment2.Id);
     }
@@ -39,7 +39,7 @@ public class EnrollmentTest
         Assert.IsNotNull(tournament);
         var registeredAt = new DateTime(2026, 9, 12, 14, 30, 0);
 
-        var enrollment = new Enrollment(player, tournament, registeredAt);
+        var enrollment = Enrollment.Create(player, tournament, registeredAt, false, 0, []).Enrollment!;
 
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
     }
