@@ -413,4 +413,21 @@ public class TournamentsControllerTests
         _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
             Times.Never);
     }
+
+    [TestMethod]
+    public async Task Should_PassRequiredSkillIdToService_When_GettingTournamentsWithRequiredSkillId()
+    {
+        var skillId = Guid.NewGuid();
+        _tournamentService.Setup(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), It.IsAny<bool>()))
+            .ReturnsAsync([]);
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.GetAsync($"/api/tournaments?requiredSkillId={skillId}");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _tournamentService.Verify(s => s.GetTournaments(It.Is<GetTournamentsQuery>(q =>
+            q.RequiredSkillId == skillId), false), Times.Once);
+    }
 }
