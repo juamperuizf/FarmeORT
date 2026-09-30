@@ -48,7 +48,8 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         TournamentStatus? status = Enum.TryParse<TournamentStatus>(query.Status, out var parsedStatus)
             ? parsedStatus
             : null;
-        var filter = new TournamentFilter(visibleStatuses, status, query.DateFrom, query.DateTo, query.Name);
+        var filter = new TournamentFilter(visibleStatuses, status, query.DateFrom, query.DateTo, query.Name,
+            query.RequiredSkillId);
 
         return await tournamentRepository.GetAllAsync(filter);
     }
