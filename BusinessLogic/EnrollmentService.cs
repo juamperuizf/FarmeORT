@@ -42,7 +42,31 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
 
     public Task<(Enrollment? Enrollment, Notification Notification)> Cancel(Guid playerId, Guid enrollmentId)
     {
-        throw new NotImplementedException();
+        return transactionRunner.ExecuteAsync<(Enrollment?, Notification)>(async () =>
+        {
+            var enrollment = await enrollmentRepository.GetByIdAsync(enrollmentId);
+            if(enrollment is null)
+            {
+                return (null, NotFound("Enrollment was not found."));
+            }
+
+            if(enrollment.Player.Id != playerId)
+            {
+                var forbidden = new Notification();
+                forbidden.AddError("Only the player who owns the enrollment can cancel it.",
+                    NotificationErrorKind.Forbidden);
+                return (null, forbidden);
+            }
+
+            var notification = enrollment.Cancel();
+            if(notification.HasErrors)
+            {
+                return (null, notification);
+            }
+
+            await enrollmentRepository.UpdateAsync(enrollment);
+            return (enrollment, notification);
+        });
     }
 
     private static Notification NotFound(string message)
