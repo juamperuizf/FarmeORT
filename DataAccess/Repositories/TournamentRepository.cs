@@ -49,6 +49,7 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
     public async Task<Tournament?> GetByIdAsync(Guid id)
     {
         return await context.Tournaments.Include(tournament => tournament.Organizer)
+            .Include(tournament => tournament.RequiredSkills)
             .SingleOrDefaultAsync(tournament => tournament.Id == id);
     }
 
