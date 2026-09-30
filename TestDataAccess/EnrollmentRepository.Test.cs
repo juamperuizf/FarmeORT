@@ -58,6 +58,24 @@ public class EnrollmentRepositoryTests
     }
 
     [TestMethod]
+    public async Task Should_SaveEnrollmentAndCountAccepted_When_EnrollmentIsAdded()
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var player = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var tournament = AddTournament(organizer);
+        await _context.SaveChangesAsync();
+        var (enrollment, _) = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []);
+        Assert.IsNotNull(enrollment);
+
+        await _repository.AddAsync(enrollment);
+        _context.ChangeTracker.Clear();
+
+        Assert.AreEqual(1, await _repository.CountAcceptedAsync(tournament.Id));
+        Assert.IsTrue(await _repository.ExistsAcceptedAsync(player.Id, tournament.Id));
+        Assert.AreEqual(enrollment.Id, (await _context.Enrollments.SingleAsync()).Id);
+    }
+
+    [TestMethod]
     public async Task Should_ReturnAcceptedPlayer_When_PlayerLacksTheSkill()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
