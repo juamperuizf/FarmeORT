@@ -7,9 +7,15 @@ using Models;
 namespace BusinessLogic;
 
 public class RequiredSkillService(ITournamentRepository tournamentRepository, ISkillRepository skillRepository,
-    IEnrollmentRepository enrollmentRepository) : IRequiredSkillService
+    IEnrollmentRepository enrollmentRepository, ITransactionRunner transactionRunner) : IRequiredSkillService
 {
-    public async Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> AddRequiredSkill(Guid actorId,
+    public Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> AddRequiredSkill(Guid actorId,
+        Guid tournamentId, RequiredSkillRequest request)
+    {
+        return transactionRunner.ExecuteAsync(() => AddRequiredSkillCore(actorId, tournamentId, request));
+    }
+
+    private async Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> AddRequiredSkillCore(Guid actorId,
         Guid tournamentId, RequiredSkillRequest request)
     {
         var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
@@ -65,7 +71,12 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
         return notification;
     }
 
-    public async Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId)
+    public Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId)
+    {
+        return transactionRunner.ExecuteAsync(() => RemoveRequiredSkillCore(actorId, tournamentId, skillId));
+    }
+
+    private async Task<Notification> RemoveRequiredSkillCore(Guid actorId, Guid tournamentId, Guid skillId)
     {
         var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
         if(tournament is null)

@@ -41,7 +41,7 @@ public class RequiredSkillServiceTests
     private RequiredSkillService CreateService()
     {
         return new RequiredSkillService(_tournamentRepository.Object, _skillRepository.Object,
-            _enrollmentRepository.Object);
+            _enrollmentRepository.Object, _transactions);
     }
 
     private void GivenTournamentAndSkill(Tournament tournament, Skill skill, IReadOnlyList<User>? playersWithoutSkill = null)
