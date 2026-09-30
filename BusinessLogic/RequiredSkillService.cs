@@ -13,14 +13,26 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
         Guid tournamentId, RequiredSkillRequest request)
     {
         var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
+        if(tournament is null)
+        {
+            return (null, NotFound("Tournament was not found."));
+        }
+
         var skill = await skillRepository.GetByIdAsync(request.SkillId);
         var playersWithoutSkill = await enrollmentRepository.GetAcceptedPlayersWithoutSkillAsync(tournamentId,
             request.SkillId);
 
-        var notification = tournament!.AddRequiredSkill(skill!, playersWithoutSkill);
+        var notification = tournament.AddRequiredSkill(skill!, playersWithoutSkill);
         await tournamentRepository.UpdateAsync(tournament);
 
         return (tournament.RequiredSkills, notification);
+    }
+
+    private static Notification NotFound(string message)
+    {
+        var notification = new Notification();
+        notification.AddError(message, NotificationErrorKind.NotFound);
+        return notification;
     }
 
     public Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId)
