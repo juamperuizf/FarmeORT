@@ -23,6 +23,13 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return (null, Forbidden());
         }
 
+        if(request.SkillId == Guid.Empty)
+        {
+            var invalid = new Notification();
+            invalid.AddError("Skill id can't be empty.");
+            return (null, invalid);
+        }
+
         var skill = await skillRepository.GetByIdAsync(request.SkillId);
         var playersWithoutSkill = await enrollmentRepository.GetAcceptedPlayersWithoutSkillAsync(tournamentId,
             request.SkillId);
