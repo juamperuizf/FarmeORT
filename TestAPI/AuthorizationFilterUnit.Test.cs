@@ -1,0 +1,35 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Routing;
+using WebApi.Filters;
+
+namespace TestAPI;
+
+[TestClass]
+public class AuthorizationFilterUnitTests
+{
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_AuthorizationHeaderIsMissing()
+    {
+        var filter = new AuthorizationFilter(TestJwt.ValidationParameters, []);
+        var context = CreateContext();
+
+        filter.OnAuthorization(context);
+
+        Assert.IsInstanceOfType<UnauthorizedResult>(context.Result);
+    }
+
+    private static AuthorizationFilterContext CreateContext(string? authorizationHeader = null)
+    {
+        var httpContext = new DefaultHttpContext();
+        if(authorizationHeader is not null)
+        {
+            httpContext.Request.Headers.Authorization = authorizationHeader;
+        }
+
+        var actionContext = new ActionContext(httpContext, new RouteData(), new ActionDescriptor());
+        return new AuthorizationFilterContext(actionContext, []);
+    }
+}
