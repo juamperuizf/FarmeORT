@@ -193,7 +193,8 @@ public class TournamentRepositoryTests
         Assert.IsNotNull(tournament);
         var start = DateTime.Now.AddDays(10);
         var end = DateTime.Now.AddDays(30);
-        tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida", start, end, 32, organizer);
+        tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida", start, end, 32,
+            tournament.Organizer);
 
         await _repository.UpdateAsync(tournament);
 
@@ -207,5 +208,33 @@ public class TournamentRepositoryTests
         Assert.AreEqual(32, stored.Capacity);
         Assert.AreEqual(organizer.Id, stored.Organizer.Id);
         Assert.AreEqual(TournamentStatus.Open, stored.Status);
+    }
+
+    [TestMethod]
+    public async Task Should_LoadOrganizer_When_TournamentIsReadById()
+    {
+        var organizer = await AddOrganizerAsync();
+        var tournament = CreateTournament(organizer, "TORNEO1");
+        await _repository.AddAsync(tournament);
+        _context.ChangeTracker.Clear();
+
+        var found = await _repository.GetByIdAsync(tournament.Id);
+
+        Assert.IsNotNull(found);
+        Assert.IsNotNull(found.Organizer);
+        Assert.AreEqual(organizer.Id, found.Organizer.Id);
+    }
+
+    [TestMethod]
+    public async Task Should_LoadOrganizer_When_TournamentsAreListed()
+    {
+        var organizer = await AddOrganizerAsync();
+        await _repository.AddAsync(CreateTournament(organizer, "TORNEO1"));
+        _context.ChangeTracker.Clear();
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses));
+
+        Assert.AreEqual(organizer.Id, tournaments.Single().Organizer.Id);
     }
 }

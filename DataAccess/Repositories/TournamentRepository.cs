@@ -19,7 +19,8 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
 
     public async Task<IReadOnlyList<Tournament>> GetAllAsync(TournamentFilter filter)
     {
-        var tournaments = context.Tournaments.Where(tournament => filter.VisibleStatuses.Contains(tournament.Status));
+        var tournaments = context.Tournaments.Include(tournament => tournament.Organizer)
+            .Where(tournament => filter.VisibleStatuses.Contains(tournament.Status));
 
         if(filter.Status is not null)
         {
@@ -47,7 +48,8 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
 
     public async Task<Tournament?> GetByIdAsync(Guid id)
     {
-        return await context.Tournaments.SingleOrDefaultAsync(tournament => tournament.Id == id);
+        return await context.Tournaments.Include(tournament => tournament.Organizer)
+            .SingleOrDefaultAsync(tournament => tournament.Id == id);
     }
 
     public async Task UpdateAsync(Tournament tournament)
