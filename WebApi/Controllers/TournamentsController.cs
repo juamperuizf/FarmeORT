@@ -1,5 +1,7 @@
 using Domain.Entities;
+using Domain.Enums;
 using IBusinessLogic;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Models;
@@ -22,6 +24,40 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         }
 
         return StatusCode(StatusCodes.Status201Created, ToResponse(tournament!));
+    }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetAll(TournamentStatus? status, DateTime? dateFrom, DateTime? dateTo,
+        string? name)
+    {
+        var query = new GetTournamentsQuery(status?.ToString(), dateFrom, dateTo, name);
+        var isAuthenticated = User.Identity!.IsAuthenticated;
+        var tournaments = await tournamentService.GetTournaments(query, isAuthenticated);
+
+        return Ok(tournaments.Select(ToResponse));
+    }
+
+    [HttpGet("{id:guid}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var isAuthenticated = User.Identity!.IsAuthenticated;
+        var (tournament, notification) = await tournamentService.GetTournament(id, isAuthenticated);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(ToDetailResponse(tournament!));
+    }
+
+    private static TournamentDetailResponse ToDetailResponse(Tournament tournament)
+    {
+        return new TournamentDetailResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,
+            tournament.StartDate, tournament.EndDate, tournament.Capacity, tournament.Organizer.Id,
+            tournament.Status.ToString());
     }
 
     private static TournamentResponse ToResponse(Tournament tournament)

@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -37,6 +38,39 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         }
 
         await tournamentRepository.AddAsync(tournament!);
+
+        return (tournament, notification);
+    }
+
+    private static readonly IReadOnlyList<TournamentStatus> PublicStatuses =
+        [TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished];
+
+    private static readonly IReadOnlyList<TournamentStatus> AllStatuses =
+        [TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled];
+
+    public async Task<IReadOnlyList<Tournament>> GetTournaments(GetTournamentsQuery query, bool isAuthenticated)
+    {
+        var visibleStatuses = isAuthenticated ? AllStatuses : PublicStatuses;
+        TournamentStatus? status = Enum.TryParse<TournamentStatus>(query.Status, out var parsedStatus)
+            ? parsedStatus
+            : null;
+        var filter = new TournamentFilter(visibleStatuses, status, query.DateFrom, query.DateTo, query.Name);
+
+        return await tournamentRepository.GetAllAsync(filter);
+    }
+
+    public async Task<(Tournament? Tournament, Notification Notification)> GetTournament(Guid id,
+        bool isAuthenticated)
+    {
+        var visibleStatuses = isAuthenticated ? AllStatuses : PublicStatuses;
+        var tournament = await tournamentRepository.GetByIdAsync(id);
+        var notification = new Notification();
+
+        if(tournament is null || !visibleStatuses.Contains(tournament.Status))
+        {
+            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
 
         return (tournament, notification);
     }

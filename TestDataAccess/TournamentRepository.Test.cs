@@ -2,6 +2,7 @@ using DataAccess;
 using DataAccess.Repositories;
 using Domain.Entities;
 using Domain.Enums;
+using IDataAccess;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -42,13 +43,22 @@ public class TournamentRepositoryTests
         return organizer;
     }
 
-    private static Tournament CreateTournament(User organizer, string code = "TORNEO1")
+    private static Tournament CreateTournament(User organizer, string code = "TORNEO1", string name = "Copa FarmeORT",
+        DateTime? startDate = null)
     {
-        var (tournament, _) = Tournament.Create(code, "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16,
+        var effectiveStartDate = startDate ?? DateTime.Now.AddDays(7);
+        var (tournament, _) = Tournament.Create(code, name,
+            "Torneo de prueba con descripcion valida", effectiveStartDate, effectiveStartDate.AddDays(14), 16,
             organizer);
         Assert.IsNotNull(tournament);
         return tournament;
+    }
+
+    private static void SetStatus(Tournament tournament, TournamentStatus status)
+    {
+        // Las transiciones de estado (Cancel/Finish/generar ronda) llegan en PRs futuros (#13/#16/#20);
+        // se fuerza el estado por reflection solo para poder testear la visibilidad de la consulta.
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
     }
 
     [TestMethod]
@@ -83,5 +93,93 @@ public class TournamentRepositoryTests
         var exists = await _repository.ExistsByCodeAsync("TORNEO1");
 
         Assert.IsFalse(exists);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnOnlyTournamentsInVisibleStatuses_When_NoOtherFiltersAreGiven()
+    {
+        var organizer = await AddOrganizerAsync();
+        var open = CreateTournament(organizer, "TORNEO1");
+        var cancelled = CreateTournament(organizer, "TORNEO2");
+        SetStatus(cancelled, TournamentStatus.Cancelled);
+        await _repository.AddAsync(open);
+        await _repository.AddAsync(cancelled);
+
+        var visibleOnly = new TournamentFilter([TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished]);
+        var tournaments = await _repository.GetAllAsync(visibleOnly);
+
+        CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnOnlyTournamentsOfStatus_When_StatusFilterIsGiven()
+    {
+        var organizer = await AddOrganizerAsync();
+        var open = CreateTournament(organizer, "TORNEO1");
+        var inProgress = CreateTournament(organizer, "TORNEO2");
+        SetStatus(inProgress, TournamentStatus.InProgress);
+        await _repository.AddAsync(open);
+        await _repository.AddAsync(inProgress);
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses, TournamentStatus.InProgress));
+
+        CollectionAssert.AreEqual(new[] { "TORNEO2" }, tournaments.Select(t => t.Code).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnOnlyTournamentsStartingWithinRange_When_DateFiltersAreGiven()
+    {
+        var organizer = await AddOrganizerAsync();
+        var inRange = CreateTournament(organizer, "TORNEO1", startDate: new DateTime(2026, 10, 10));
+        var outOfRange = CreateTournament(organizer, "TORNEO2", startDate: new DateTime(2026, 11, 10));
+        await _repository.AddAsync(inRange);
+        await _repository.AddAsync(outOfRange);
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses,
+            dateFrom: new DateTime(2026, 10, 1), dateTo: new DateTime(2026, 10, 31)));
+
+        CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnTournamentsWhoseNameContainsText_When_NameFilterIsGiven()
+    {
+        var organizer = await AddOrganizerAsync();
+        var matching = CreateTournament(organizer, "TORNEO1", "Copa FarmeORT");
+        var other = CreateTournament(organizer, "TORNEO2", "Liga de Verano");
+        await _repository.AddAsync(matching);
+        await _repository.AddAsync(other);
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses, name: "farme"));
+
+        CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnTournament_When_IdExists()
+    {
+        var organizer = await AddOrganizerAsync();
+        var tournament = CreateTournament(organizer, "TORNEO1");
+        await _repository.AddAsync(tournament);
+        _context.ChangeTracker.Clear();
+
+        var found = await _repository.GetByIdAsync(tournament.Id);
+
+        Assert.IsNotNull(found);
+        Assert.AreEqual("TORNEO1", found.Code);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnNull_When_IdDoesNotExist()
+    {
+        var organizer = await AddOrganizerAsync();
+        await _repository.AddAsync(CreateTournament(organizer, "TORNEO1"));
+
+        var found = await _repository.GetByIdAsync(Guid.NewGuid());
+
+        Assert.IsNull(found);
     }
 }
