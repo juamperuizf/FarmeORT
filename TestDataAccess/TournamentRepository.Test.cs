@@ -194,7 +194,7 @@ public class TournamentRepositoryTests
         var start = DateTime.Now.AddDays(10);
         var end = DateTime.Now.AddDays(30);
         tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida", start, end, 32,
-            tournament.Organizer);
+            tournament.Organizer, acceptedCount: 0);
 
         await _repository.UpdateAsync(tournament);
 
