@@ -58,6 +58,37 @@ public class EnrollmentRepositoryTests
     }
 
     [TestMethod]
+    public async Task Should_KeepCancelledHistory_When_PlayerEnrollsAgain()
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var player = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var tournament = AddTournament(organizer);
+        var enrollment = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
+        await _repository.AddAsync(enrollment);
+        _context.ChangeTracker.Clear();
+        var loaded = await _repository.GetByIdAsync(enrollment.Id);
+        Assert.IsNotNull(loaded);
+        Assert.IsFalse(loaded.Cancel().HasErrors);
+        await _repository.UpdateAsync(loaded);
+        _context.ChangeTracker.Clear();
+        var history = await _repository.GetByIdAsync(enrollment.Id);
+        Assert.IsNotNull(history);
+        Assert.AreEqual(EnrollmentStatus.Cancelled, history.Status);
+        Assert.AreEqual(enrollment.RegisteredAt, history.RegisteredAt);
+        Assert.AreEqual(0, await _repository.CountAcceptedAsync(tournament.Id));
+        Assert.IsFalse(await _repository.ExistsAcceptedAsync(player.Id, tournament.Id));
+
+        var next = Enrollment.Create(history.Player, history.Tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
+        await _repository.AddAsync(next);
+        _context.ChangeTracker.Clear();
+
+        Assert.AreNotEqual(enrollment.Id, next.Id);
+        Assert.AreEqual(2, await _context.Enrollments.CountAsync());
+        Assert.AreEqual(1, await _repository.CountAcceptedAsync(tournament.Id));
+        Assert.AreEqual(EnrollmentStatus.Cancelled, (await _repository.GetByIdAsync(enrollment.Id))!.Status);
+    }
+
+    [TestMethod]
     public async Task Should_SaveEnrollmentAndCountAccepted_When_EnrollmentIsAdded()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
