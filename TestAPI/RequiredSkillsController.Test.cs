@@ -68,6 +68,20 @@ public class RequiredSkillsControllerTests
     }
 
     [TestMethod]
+    public async Task Should_IncludeBearerChallenge_When_RequiredSkillTokenIsMissing()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}/required-skills",
+            new RequiredSkillRequest(Guid.NewGuid()));
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        Assert.AreEqual("Bearer", result.Headers.WwwAuthenticate.SingleOrDefault()?.Scheme);
+    }
+
+    [TestMethod]
     [DataRow(null)]
     [DataRow("not-a-guid")]
     [DataRow("00000000-0000-0000-0000-000000000000")]
