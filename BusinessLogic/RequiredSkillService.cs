@@ -40,6 +40,11 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             request.SkillId);
 
         var notification = tournament.AddRequiredSkill(skill, playersWithoutSkill);
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
         await tournamentRepository.UpdateAsync(tournament);
 
         return (tournament.RequiredSkills, notification);
