@@ -407,4 +407,18 @@ public class TournamentTest
             notification.Errors.Single().Message);
         Assert.IsEmpty(tournament.RequiredSkills);
     }
+
+    [TestMethod]
+    public void Should_ReturnConflictAndNotAdd_When_SkillIsAlreadyRequired()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+        tournament.AddRequiredSkill(skill, []);
+
+        var notification = tournament.AddRequiredSkill(skill, []);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Skill is already required by the tournament.", notification.Errors.Single().Message);
+        Assert.HasCount(1, tournament.RequiredSkills);
+    }
 }
