@@ -376,4 +376,18 @@ public class TournamentTest
         Assert.IsFalse(notification.HasErrors);
         CollectionAssert.AreEqual(new[] { skill }, tournament.RequiredSkills.ToArray());
     }
+
+    [TestMethod]
+    public void Should_ReturnConflictAndNotAdd_When_SkillIsInactive()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var skill = CreateRequiredCandidate();
+        skill.Deactivate();
+
+        var notification = tournament.AddRequiredSkill(skill, []);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Skill is inactive and cannot be required.", notification.Errors.Single().Message);
+        Assert.IsEmpty(tournament.RequiredSkills);
+    }
 }
