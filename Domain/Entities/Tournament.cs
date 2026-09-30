@@ -8,6 +8,8 @@ public class Tournament
     private const int MinimumCapacity = 4;
     private const int MaximumCapacity = 64;
 
+    private readonly List<Skill> _requiredSkills = [];
+
     private Tournament()
     {
     }
@@ -44,6 +46,8 @@ public class Tournament
 
     public TournamentStatus Status { get; private set; }
 
+    public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
+
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
         string description, DateTime startDate, DateTime endDate, int capacity, User organizer)
     {
@@ -63,6 +67,13 @@ public class Tournament
 
         var tournament = new Tournament(code, name, description, startDate, endDate, capacity, organizer);
         return (tournament, notification);
+    }
+
+    public Notification AddRequiredSkill(Skill skill, IReadOnlyList<User> playersWithoutSkill)
+    {
+        _requiredSkills.Add(skill);
+
+        return new Notification();
     }
 
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
