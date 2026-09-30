@@ -6,9 +6,19 @@ internal sealed class TransactionRunnerStub : ITransactionRunner
 {
     public int Executions { get; private set; }
 
-    public Task<T> ExecuteAsync<T>(Func<Task<T>> operation)
+    public bool IsExecuting { get; private set; }
+
+    public async Task<T> ExecuteAsync<T>(Func<Task<T>> operation)
     {
         Executions++;
-        return operation();
+        IsExecuting = true;
+        try
+        {
+            return await operation();
+        }
+        finally
+        {
+            IsExecuting = false;
+        }
     }
 }
