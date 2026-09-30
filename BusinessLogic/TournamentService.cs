@@ -74,4 +74,10 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         return (tournament, notification);
     }
+
+    public Task<(Tournament? Tournament, Notification Notification)> UpdateTournament(Guid id,
+        UpdateTournamentRequest request)
+    {
+        throw new NotImplementedException();
+    }
 }

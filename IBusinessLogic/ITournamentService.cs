@@ -11,4 +11,7 @@ public interface ITournamentService
     Task<IReadOnlyList<Tournament>> GetTournaments(GetTournamentsQuery query, bool isAuthenticated);
 
     Task<(Tournament? Tournament, Notification Notification)> GetTournament(Guid id, bool isAuthenticated);
+
+    Task<(Tournament? Tournament, Notification Notification)> UpdateTournament(Guid id,
+        UpdateTournamentRequest request);
 }
