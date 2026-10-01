@@ -29,11 +29,13 @@ public class PlayerSkillRepository(FarmeOrtDbContext context) : IPlayerSkillRepo
 
     public PlayerSkill? GetByPlayerAndSkill(Guid playerId, Guid skillId)
     {
-        throw new NotImplementedException();
+        return context.PlayerSkills.SingleOrDefault(declaration =>
+            declaration.PlayerId == playerId && declaration.SkillId == skillId);
     }
 
     public void Remove(PlayerSkill playerSkill)
     {
-        throw new NotImplementedException();
+        context.PlayerSkills.Remove(playerSkill);
+        context.SaveChanges();
     }
 }
