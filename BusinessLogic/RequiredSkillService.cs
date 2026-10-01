@@ -30,7 +30,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return (null, invalid);
         }
 
-        var skill = await skillRepository.GetByIdAsync(request.SkillId);
+        var skill = skillRepository.GetById(request.SkillId);
         if(skill is null)
         {
             return (null, NotFound("Skill was not found."));

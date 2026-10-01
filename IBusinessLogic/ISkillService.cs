@@ -6,11 +6,11 @@ namespace IBusinessLogic;
 
 public interface ISkillService
 {
-    Task<(Skill? Skill, Notification Notification)> CreateSkill(CreateSkillRequest request);
+    (Skill? Skill, Notification Notification) CreateSkill(CreateSkillRequest request);
 
-    Task<IReadOnlyList<Skill>> GetSkills(GetSkillsQuery query);
+    IReadOnlyList<Skill> GetSkills(GetSkillsQuery query);
 
-    Task<(Skill? Skill, Notification Notification)> GetSkill(Guid id);
+    (Skill? Skill, Notification Notification) GetSkill(Guid id);
 
-    Task<(Skill? Skill, Notification Notification)> UpdateSkill(Guid id, UpdateSkillRequest request);
+    (Skill? Skill, Notification Notification) UpdateSkill(Guid id, UpdateSkillRequest request);
 }

@@ -20,7 +20,7 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
             return (null, notification);
         }
 
-        var skill = await skillRepository.GetByIdAsync(request.SkillId);
+        var skill = skillRepository.GetById(request.SkillId);
         if(skill is null)
         {
             notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);

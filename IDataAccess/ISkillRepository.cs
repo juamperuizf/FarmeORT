@@ -4,13 +4,13 @@ namespace IDataAccess;
 
 public interface ISkillRepository
 {
-    Task<bool> ExistsByCodeAsync(string code);
+    bool ExistsByCode(string code);
 
-    Task AddAsync(Skill skill);
+    void Add(Skill skill);
 
-    Task<IReadOnlyList<Skill>> GetAllAsync(SkillFilter filter);
+    IReadOnlyList<Skill> GetAll(SkillFilter filter);
 
-    Task<Skill?> GetByIdAsync(Guid id);
+    Skill? GetById(Guid id);
 
-    Task UpdateAsync(Skill skill);
+    void Update(Skill skill);
 }

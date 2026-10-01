@@ -1,24 +1,23 @@
 using Domain.Entities;
 using IDataAccess;
-using Microsoft.EntityFrameworkCore;
 
 namespace DataAccess.Repositories;
 
 public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
 {
-    public async Task<bool> ExistsByCodeAsync(string code)
+    public bool ExistsByCode(string code)
     {
         var normalizedCode = code.ToUpperInvariant();
-        return await context.Skills.AnyAsync(skill => skill.Code.ToUpper() == normalizedCode);
+        return context.Skills.Any(skill => skill.Code.ToUpper() == normalizedCode);
     }
 
-    public async Task AddAsync(Skill skill)
+    public void Add(Skill skill)
     {
         context.Skills.Add(skill);
-        await context.SaveChangesAsync();
+        context.SaveChanges();
     }
 
-    public async Task<IReadOnlyList<Skill>> GetAllAsync(SkillFilter filter)
+    public IReadOnlyList<Skill> GetAll(SkillFilter filter)
     {
         var skills = context.Skills.AsQueryable();
 
@@ -44,17 +43,17 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
             skills = skills.Where(skill => skill.IsActive == filter.IsActive);
         }
 
-        return await skills.OrderBy(skill => skill.Code).ToListAsync();
+        return skills.OrderBy(skill => skill.Code).ToList();
     }
 
-    public async Task<Skill?> GetByIdAsync(Guid id)
+    public Skill? GetById(Guid id)
     {
-        return await context.Skills.SingleOrDefaultAsync(skill => skill.Id == id);
+        return context.Skills.SingleOrDefault(skill => skill.Id == id);
     }
 
-    public async Task UpdateAsync(Skill skill)
+    public void Update(Skill skill)
     {
         context.Skills.Update(skill);
-        await context.SaveChangesAsync();
+        context.SaveChanges();
     }
 }

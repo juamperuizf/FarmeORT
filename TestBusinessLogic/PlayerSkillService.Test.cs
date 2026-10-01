@@ -41,7 +41,7 @@ public class PlayerSkillServiceTests
         var player = CreatePlayer();
         var skill = CreateSkill();
         _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
-        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        _skillRepository.Setup(r => r.GetById(skill.Id)).Returns(skill);
         var service = CreateService();
 
         var (declaration, notification) = await service.DeclareSkill(player.Id, new PlayerSkillRequest(skill.Id, 4));
@@ -61,7 +61,7 @@ public class PlayerSkillServiceTests
         var player = CreatePlayer();
         var skill = CreateSkill();
         _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
-        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        _skillRepository.Setup(r => r.GetById(skill.Id)).Returns(skill);
         var service = CreateService();
 
         var (declaration, notification) = await service.DeclareSkill(player.Id, new PlayerSkillRequest(skill.Id, 0));
@@ -78,7 +78,7 @@ public class PlayerSkillServiceTests
         var player = CreatePlayer();
         var skill = CreateSkill();
         _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
-        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        _skillRepository.Setup(r => r.GetById(skill.Id)).Returns(skill);
         _playerSkillRepository.Setup(r => r.ExistsAsync(player.Id, skill.Id)).ReturnsAsync(true);
         var service = CreateService();
 
@@ -111,7 +111,7 @@ public class PlayerSkillServiceTests
         var skill = CreateSkill();
         skill.Deactivate();
         _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
-        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        _skillRepository.Setup(r => r.GetById(skill.Id)).Returns(skill);
         var service = CreateService();
 
         var (declaration, notification) = await service.DeclareSkill(player.Id,
@@ -132,7 +132,7 @@ public class PlayerSkillServiceTests
 
         Assert.IsNull(declaration);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
-        _skillRepository.Verify(r => r.GetByIdAsync(It.IsAny<Guid>()), Times.Never);
+        _skillRepository.Verify(r => r.GetById(It.IsAny<Guid>()), Times.Never);
         _playerSkillRepository.Verify(r => r.AddAsync(It.IsAny<PlayerSkill>()), Times.Never);
     }
 }

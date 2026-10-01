@@ -46,7 +46,7 @@ public class RequiredSkillServiceTests
     private void GivenTournamentAndSkill(Tournament tournament, Skill skill, IReadOnlyList<User>? playersWithoutSkill = null)
     {
         _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
-        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
+        _skillRepository.Setup(r => r.GetById(skill.Id)).Returns(skill);
         _enrollmentRepository.Setup(r => r.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id))
             .ReturnsAsync(playersWithoutSkill ?? []);
     }
