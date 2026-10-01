@@ -15,7 +15,7 @@ public class Battle
         Round = round;
         PlayerA = playerA;
         PlayerB = playerB;
-        StartingPlayer = playerA.Elo == playerB.Elo ? randomPlayerSelector.Select(playerA, playerB) : playerA;
+        StartingPlayer = SelectStartingPlayer(playerA, playerB, randomPlayerSelector);
         CurrentPlayer = StartingPlayer;
         Status = BattleStatus.Pending;
     }
@@ -35,4 +35,14 @@ public class Battle
     public BattleStatus Status { get; private set; }
 
     public User? Winner { get; private set; }
+
+    private static User SelectStartingPlayer(User playerA, User playerB, IRandomPlayerSelector randomPlayerSelector)
+    {
+        if(playerA.Elo == playerB.Elo)
+        {
+            return randomPlayerSelector.Select(playerA, playerB);
+        }
+
+        return playerA.Elo > playerB.Elo ? playerA : playerB;
+    }
 }
