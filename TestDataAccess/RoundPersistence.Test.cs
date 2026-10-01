@@ -101,6 +101,36 @@ public class RoundPersistenceTests
         Assert.IsTrue(accepted.All(enrollment => _context.Entry(enrollment).State == EntityState.Unchanged));
     }
 
+    [TestMethod]
+    public void Should_LoadTournamentBracket_When_TournamentIsReadAgain()
+    {
+        var tournament = _tournamentRepository.GetById(_tournament.Id)!;
+        var players = _enrollmentRepository.GetAcceptedByTournamentId(tournament.Id).Select(enrollment => enrollment.Player).ToList();
+        var round = tournament.GenerateRound(players, new EloDescendingPairing(), new RandomPlayerSelector(Random.Shared)).Round!;
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(round.Battles[0], BattleStatus.Finished);
+        typeof(Battle).GetProperty(nameof(Battle.Winner))!.SetValue(round.Battles[0], round.Battles[0].PlayerA);
+        _tournamentRepository.AddRound(round);
+        _context.ChangeTracker.Clear();
+
+        var stored = _tournamentRepository.GetById(tournament.Id);
+
+        Assert.IsNotNull(stored);
+        Assert.HasCount(4, stored.Enrollments);
+        Assert.IsTrue(stored.Enrollments.All(enrollment => enrollment.Player is not null));
+        Assert.HasCount(1, stored.Rounds);
+        Assert.AreEqual(round.Id, stored.Rounds[0].Id);
+        Assert.HasCount(2, stored.Rounds[0].Battles);
+        foreach(var battle in round.Battles)
+        {
+            var loaded = stored.Rounds[0].Battles.Single(item => item.Id == battle.Id);
+            Assert.AreEqual(battle.PlayerA.Id, loaded.PlayerA.Id);
+            Assert.AreEqual(battle.PlayerB.Id, loaded.PlayerB.Id);
+            Assert.AreEqual(battle.StartingPlayer.Id, loaded.StartingPlayer.Id);
+            Assert.AreEqual(battle.CurrentPlayer.Id, loaded.CurrentPlayer.Id);
+            Assert.AreEqual(battle.Winner?.Id, loaded.Winner?.Id);
+        }
+    }
+
     private static User CreateUser(string nickname, Role role)
     {
         var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
