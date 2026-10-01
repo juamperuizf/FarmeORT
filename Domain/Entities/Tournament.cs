@@ -80,6 +80,13 @@ public class Tournament
             return (null, notification);
         }
 
+        if(acceptedPlayers.Count < 2 || acceptedPlayers.Count % 2 != 0)
+        {
+            notification.AddError("A round requires an even number of at least two accepted players.",
+                NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
         var round = new Round(this, _rounds.Count + 1, matchmakingStrategy.Pair(acceptedPlayers));
         _rounds.Add(round);
         Status = TournamentStatus.InProgress;
