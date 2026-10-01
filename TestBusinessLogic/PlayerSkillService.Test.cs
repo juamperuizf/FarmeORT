@@ -135,4 +135,20 @@ public class PlayerSkillServiceTests
         _skillRepository.Verify(r => r.GetById(It.IsAny<Guid>()), Times.Never);
         _playerSkillRepository.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_RemoveDeclaration_When_PlayerHasDeclaredTheSkill()
+    {
+        var player = CreatePlayer();
+        var skill = CreateSkill();
+        var (declaration, _) = PlayerSkill.Create(player, skill, 4, new DateOnly(2026, 9, 29));
+        Assert.IsNotNull(declaration);
+        _playerSkillRepository.Setup(r => r.GetByPlayerAndSkill(player.Id, skill.Id)).Returns(declaration);
+        var service = CreateService();
+
+        var notification = service.RemoveSkill(player.Id, skill.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        _playerSkillRepository.Verify(r => r.Remove(declaration), Times.Once);
+    }
 }

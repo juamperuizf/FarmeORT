@@ -9,4 +9,8 @@ public interface IPlayerSkillRepository
     void Add(PlayerSkill playerSkill);
 
     IReadOnlyList<PlayerSkill> GetByPlayerId(Guid playerId);
+
+    PlayerSkill? GetByPlayerAndSkill(Guid playerId, Guid skillId);
+
+    void Remove(PlayerSkill playerSkill);
 }

@@ -26,4 +26,14 @@ public class PlayerSkillRepository(FarmeOrtDbContext context) : IPlayerSkillRepo
             .OrderBy(declaration => declaration.Skill.Code)
             .ToList();
     }
+
+    public PlayerSkill? GetByPlayerAndSkill(Guid playerId, Guid skillId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public void Remove(PlayerSkill playerSkill)
+    {
+        throw new NotImplementedException();
+    }
 }
