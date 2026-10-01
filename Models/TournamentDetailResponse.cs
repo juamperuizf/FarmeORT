@@ -10,7 +10,9 @@ public class TournamentDetailResponse(
     int capacity,
     Guid organizerId,
     string status,
-    IReadOnlyList<SkillResponse> requiredSkills)
+    IReadOnlyList<SkillResponse> requiredSkills,
+    IReadOnlyList<PlayerSummaryResponse> acceptedPlayers,
+    IReadOnlyList<RoundResponse> rounds)
 {
     public Guid Id { get; } = id;
 
@@ -32,7 +34,7 @@ public class TournamentDetailResponse(
 
     public IReadOnlyList<SkillResponse> RequiredSkills { get; } = requiredSkills;
 
-    public IReadOnlyList<PlayerSummaryResponse> AcceptedPlayers { get; } = [];
+    public IReadOnlyList<PlayerSummaryResponse> AcceptedPlayers { get; } = acceptedPlayers;
 
-    public IReadOnlyList<RoundResponse> Rounds { get; } = [];
+    public IReadOnlyList<RoundResponse> Rounds { get; } = rounds;
 }
