@@ -87,6 +87,14 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
             && enrollment.Status == EnrollmentStatus.Accepted);
     }
 
+    public IReadOnlyList<Enrollment> GetAcceptedByTournamentId(Guid tournamentId)
+    {
+        return context.Enrollments
+            .Where(enrollment => enrollment.Tournament.Id == tournamentId
+                && enrollment.Status == EnrollmentStatus.Accepted)
+            .ToList();
+    }
+
     public IReadOnlyList<User> GetAcceptedPlayersWithoutSkill(Guid tournamentId, Guid skillId)
     {
         return context.Enrollments

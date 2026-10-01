@@ -105,4 +105,28 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         return (tournament, notification);
     }
+
+    public (Tournament? Tournament, Notification Notification) CancelTournament(Guid id)
+    {
+        var tournament = tournamentRepository.GetById(id);
+
+        if(tournament is null)
+        {
+            var missingNotification = new Notification();
+            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, missingNotification);
+        }
+
+        var acceptedEnrollments = enrollmentRepository.GetAcceptedByTournamentId(id);
+        var notification = tournament.Cancel(acceptedEnrollments);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        tournamentRepository.Update(tournament);
+
+        return (tournament, notification);
+    }
 }

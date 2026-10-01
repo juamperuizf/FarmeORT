@@ -51,6 +51,14 @@ public class Enrollment
         return notification;
     }
 
+    internal void CancelByTournament()
+    {
+        if(Status == EnrollmentStatus.Accepted)
+        {
+            Status = EnrollmentStatus.Cancelled;
+        }
+    }
+
     public Notification ValidateSkillRemoval(Guid skillId)
     {
         var notification = new Notification();

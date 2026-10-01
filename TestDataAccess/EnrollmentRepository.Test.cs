@@ -277,4 +277,32 @@ public class EnrollmentRepositoryTests
 
         Assert.IsEmpty(players);
     }
+
+    [TestMethod]
+    public void Should_ReturnOnlyTrackedAcceptedEnrollmentsOfTournament_When_QueryingForCancellation()
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var accepted = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var cancelled = AddUser("cancelled@mail.com", "cancelledp", Role.Player);
+        var eliminated = AddUser("eliminated@mail.com", "eliminatedp", Role.Player);
+        var other = AddUser("other@mail.com", "otherp", Role.Player);
+        var tournament = AddTournament(organizer, "TORNEO1");
+        var otherTournament = AddTournament(organizer, "TORNEO2");
+        var acceptedEnrollment = Enrollment.Create(accepted, tournament, DateTime.Now, false, 0, []).Enrollment!;
+        var cancelledEnrollment = Enrollment.Create(cancelled, tournament, DateTime.Now, false, 1, []).Enrollment!;
+        var eliminatedEnrollment = Enrollment.Create(eliminated, tournament, DateTime.Now, false, 2, []).Enrollment!;
+        var otherEnrollment = Enrollment.Create(other, otherTournament, DateTime.Now, false, 0, []).Enrollment!;
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(cancelledEnrollment,
+            EnrollmentStatus.Cancelled);
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(eliminatedEnrollment,
+            EnrollmentStatus.Eliminated);
+        _context.Enrollments.AddRange(acceptedEnrollment, cancelledEnrollment, eliminatedEnrollment, otherEnrollment);
+        _context.SaveChanges();
+        _context.ChangeTracker.Clear();
+
+        var enrollments = _repository.GetAcceptedByTournamentId(tournament.Id);
+
+        Assert.AreEqual(acceptedEnrollment.Id, enrollments.Single().Id);
+        Assert.AreEqual(EntityState.Unchanged, _context.Entry(enrollments.Single()).State);
+    }
 }

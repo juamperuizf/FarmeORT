@@ -67,6 +67,20 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         return Ok(ToResponse(tournament!));
     }
 
+    [HttpPost("{id:guid}/cancel")]
+    [AuthorizationFilter(Role.Administrator)]
+    public IActionResult Cancel(Guid id)
+    {
+        var (tournament, notification) = tournamentService.CancelTournament(id);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(ToResponse(tournament!));
+    }
+
     private static TournamentDetailResponse ToDetailResponse(Tournament tournament)
     {
         return new TournamentDetailResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,
