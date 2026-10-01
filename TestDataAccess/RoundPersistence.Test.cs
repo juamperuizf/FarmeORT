@@ -1,0 +1,98 @@
+using DataAccess;
+using DataAccess.Randomization;
+using DataAccess.Repositories;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Matchmaking;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace TestDataAccess;
+
+[TestClass]
+public class RoundPersistenceTests
+{
+    private SqliteConnection _connection = null!;
+    private FarmeOrtDbContext _context = null!;
+    private TournamentRepository _tournamentRepository = null!;
+    private EnrollmentRepository _enrollmentRepository = null!;
+    private Tournament _tournament = null!;
+
+    [TestInitialize]
+    public void SetUp()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        _connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(_connection).Options;
+        _context = new FarmeOrtDbContext(options);
+        _context.Database.EnsureCreated();
+        _tournamentRepository = new TournamentRepository(_context);
+        _enrollmentRepository = new EnrollmentRepository(_context);
+        _tournament = SeedTournament();
+    }
+
+    [TestCleanup]
+    public void TearDown()
+    {
+        _context.Dispose();
+        _connection.Dispose();
+    }
+
+    [TestMethod]
+    public void Should_PersistRoundAndBattlesTogether_When_FirstRoundIsSaved()
+    {
+        var tournament = _tournamentRepository.GetById(_tournament.Id)!;
+        var players = _context.Users.Where(user => user.Role == Role.Player).ToList();
+        var (round, notification) = tournament.GenerateRound(players, new EloDescendingPairing(),
+            new RandomPlayerSelector(Random.Shared));
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(round);
+        var startingPlayers = round.Battles.ToDictionary(battle => battle.Id, battle => battle.StartingPlayer.Id);
+
+        _tournamentRepository.AddRound(round);
+        _context.ChangeTracker.Clear();
+
+        Assert.AreEqual(TournamentStatus.InProgress, _context.Tournaments.Single().Status);
+        var stored = _context.Rounds.Include(saved => saved.Battles).ThenInclude(battle => battle.StartingPlayer)
+            .Include(saved => saved.Battles).ThenInclude(battle => battle.CurrentPlayer).Single();
+        Assert.AreEqual(round.Id, stored.Id);
+        Assert.AreEqual(1, stored.Number);
+        Assert.AreEqual(2, stored.Battles.Count);
+        Assert.IsTrue(stored.Battles.All(battle => battle.Status == BattleStatus.Pending));
+        foreach(var battle in stored.Battles)
+        {
+            Assert.AreEqual(startingPlayers[battle.Id], battle.StartingPlayer.Id);
+            Assert.AreEqual(battle.StartingPlayer.Id, battle.CurrentPlayer.Id);
+        }
+
+        Assert.AreEqual(5, _context.Users.Count());
+        Assert.AreEqual(1, _context.Tournaments.Count());
+    }
+
+    private Tournament SeedTournament()
+    {
+        var organizer = CreateUser("organizer", Role.Organizer);
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+        Assert.IsNotNull(tournament);
+        _context.Tournaments.Add(tournament);
+        for(var index = 0; index < 4; index++)
+        {
+            var player = CreateUser($"player{index}", Role.Player);
+            var enrollment = Enrollment.Create(player, tournament, DateTime.UtcNow, false, index, []).Enrollment!;
+            _context.Enrollments.Add(enrollment);
+        }
+
+        _context.SaveChanges();
+        _context.ChangeTracker.Clear();
+        return tournament;
+    }
+
+    private static User CreateUser(string nickname, Role role)
+    {
+        var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
+            "hashed-value", new DateOnly(1990, 1, 1), role);
+        Assert.IsNotNull(user);
+        return user;
+    }
+}

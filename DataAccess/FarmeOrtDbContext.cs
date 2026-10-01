@@ -10,6 +10,8 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<PlayerSkill> PlayerSkills => Set<PlayerSkill>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+    public DbSet<Round> Rounds => Set<Round>();
+    public DbSet<Battle> Battles => Set<Battle>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
