@@ -65,40 +65,9 @@ public class Tournament
     public (Round? Round, Notification Notification) GenerateRound(IReadOnlyList<User> acceptedPlayers,
         IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector)
     {
-        var notification = new Notification();
-        if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress)
+        var notification = ValidateRoundGeneration(acceptedPlayers);
+        if(notification.HasErrors)
         {
-            notification.AddError("Rounds can only be generated for an open or in progress tournament.",
-                NotificationErrorKind.Conflict);
-            return (null, notification);
-        }
-
-        if(_rounds.Count == 0 && acceptedPlayers.Count != Capacity)
-        {
-            notification.AddError("The first round requires exactly the tournament capacity of accepted players.",
-                NotificationErrorKind.Conflict);
-            return (null, notification);
-        }
-
-        if(_rounds.SelectMany(previous => previous.Battles).Any(battle =>
-                battle.Status != BattleStatus.Finished && battle.Status != BattleStatus.Cancelled))
-        {
-            notification.AddError("All battles from previous rounds must be resolved before generating another round.",
-                NotificationErrorKind.Conflict);
-            return (null, notification);
-        }
-
-        if(acceptedPlayers.Count < 2 || acceptedPlayers.Count % 2 != 0)
-        {
-            notification.AddError("A round requires an even number of at least two accepted players.",
-                NotificationErrorKind.Conflict);
-            return (null, notification);
-        }
-
-        if(acceptedPlayers.Any(player => player.Role != Role.Player)
-            || acceptedPlayers.Select(player => player.Id).Distinct().Count() != acceptedPlayers.Count)
-        {
-            notification.AddError("Round participants must be distinct players.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
@@ -243,6 +212,48 @@ public class Tournament
         foreach(var round in _rounds)
         {
             round.CancelUnresolvedBattles();
+        }
+
+        return notification;
+    }
+
+    private Notification ValidateRoundGeneration(IReadOnlyList<User> acceptedPlayers)
+    {
+        var notification = new Notification();
+        if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress)
+        {
+            notification.AddError("Rounds can only be generated for an open or in progress tournament.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        if(_rounds.Count == 0 && acceptedPlayers.Count != Capacity)
+        {
+            notification.AddError("The first round requires exactly the tournament capacity of accepted players.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        if(_rounds.SelectMany(previous => previous.Battles).Any(battle =>
+                battle.Status != BattleStatus.Finished && battle.Status != BattleStatus.Cancelled))
+        {
+            notification.AddError("All battles from previous rounds must be resolved before generating another round.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        if(acceptedPlayers.Count < 2 || acceptedPlayers.Count % 2 != 0)
+        {
+            notification.AddError("A round requires an even number of at least two accepted players.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        if(acceptedPlayers.Any(player => player.Role != Role.Player)
+            || acceptedPlayers.Select(player => player.Id).Distinct().Count() != acceptedPlayers.Count)
+        {
+            notification.AddError("Round participants must be distinct players.", NotificationErrorKind.Conflict);
+            return notification;
         }
 
         return notification;
