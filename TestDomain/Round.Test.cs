@@ -83,6 +83,23 @@ public class RoundTests
         return Enumerable.Range(1, count).Select(number => CreatePlayer($"player{number}", 2000 - (number * 10))).ToList();
     }
 
+    [TestMethod]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_RejectRound_When_TournamentIsClosed(TournamentStatus status)
+    {
+        var tournament = CreateTournament();
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var (round, notification) = tournament.GenerateRound(CreatePlayers(), new EloDescendingPairing(),
+            _randomPlayerSelector.Object);
+
+        Assert.IsNull(round);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(status, tournament.Status);
+        Assert.AreEqual(0, tournament.Rounds.Count);
+    }
+
     private static User CreatePlayer(string nickname, int elo)
     {
         var (player, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
