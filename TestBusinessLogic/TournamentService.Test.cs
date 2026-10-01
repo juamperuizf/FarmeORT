@@ -14,7 +14,6 @@ public class TournamentServiceTests
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
-    private readonly TransactionRunnerStub _transactions = new();
 
     private static CreateTournamentRequest ValidRequest(Guid organizerId)
     {
@@ -32,8 +31,7 @@ public class TournamentServiceTests
 
     private TournamentService CreateService()
     {
-        return new TournamentService(_tournamentRepository.Object, _userRepository.Object, _enrollmentRepository.Object,
-            _transactions);
+        return new TournamentService(_tournamentRepository.Object, _userRepository.Object, _enrollmentRepository.Object);
     }
 
     [TestMethod]
@@ -244,7 +242,6 @@ public class TournamentServiceTests
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
         Assert.AreEqual(16, tournament.Capacity);
         _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
-        Assert.AreEqual(1, _transactions.Executions);
     }
 
     [TestMethod]

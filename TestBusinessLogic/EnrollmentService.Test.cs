@@ -15,7 +15,6 @@ public class EnrollmentServiceTests
     private readonly Mock<ITournamentRepository> _tournaments = new();
     private readonly Mock<IPlayerSkillRepository> _playerSkills = new();
     private readonly Mock<IEnrollmentRepository> _enrollments = new();
-    private readonly TransactionRunnerStub _transactions = new();
 
     private static User CreateUser(Role role, string nickname)
     {
@@ -36,8 +35,7 @@ public class EnrollmentServiceTests
 
     private EnrollmentService CreateService()
     {
-        return new EnrollmentService(_users.Object, _tournaments.Object, _playerSkills.Object, _enrollments.Object,
-            _transactions);
+        return new EnrollmentService(_users.Object, _tournaments.Object, _playerSkills.Object, _enrollments.Object);
     }
 
     private void GivenPlayerAndTournament(User player, Tournament tournament)
@@ -197,7 +195,6 @@ public class EnrollmentServiceTests
         Assert.AreSame(enrollment, cancelled);
         Assert.AreEqual(EnrollmentStatus.Cancelled, enrollment.Status);
         _enrollments.Verify(r => r.UpdateAsync(enrollment), Times.Once);
-        Assert.AreEqual(1, _transactions.Executions);
     }
 
     [TestMethod]
@@ -243,6 +240,5 @@ public class EnrollmentServiceTests
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
         Assert.IsTrue(enrollment.RegisteredAt >= before && enrollment.RegisteredAt <= DateTime.UtcNow);
         _enrollments.Verify(r => r.AddAsync(enrollment), Times.Once);
-        Assert.AreEqual(1, _transactions.Executions);
     }
 }

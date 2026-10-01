@@ -14,7 +14,6 @@ public class RequiredSkillServiceTests
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<ISkillRepository> _skillRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
-    private readonly TransactionRunnerStub _transactions = new();
 
     private static User CreateUser(string email, string nickname, Role role)
     {
@@ -41,7 +40,7 @@ public class RequiredSkillServiceTests
     private RequiredSkillService CreateService()
     {
         return new RequiredSkillService(_tournamentRepository.Object, _skillRepository.Object,
-            _enrollmentRepository.Object, _transactions);
+            _enrollmentRepository.Object);
     }
 
     private void GivenTournamentAndSkill(Tournament tournament, Skill skill, IReadOnlyList<User>? playersWithoutSkill = null)
@@ -50,35 +49,6 @@ public class RequiredSkillServiceTests
         _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
         _enrollmentRepository.Setup(r => r.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id))
             .ReturnsAsync(playersWithoutSkill ?? []);
-    }
-
-    [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task Should_ReadAndWriteRequiredSkillsInTransaction_When_OrganizerModifiesRequirements(bool remove)
-    {
-        var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
-        var tournament = CreateTournament(organizer);
-        var skill = CreateSkill();
-        GivenTournamentAndSkill(tournament, skill);
-        if(remove)
-        {
-            tournament.AddRequiredSkill(skill, []);
-        }
-
-        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id))
-            .Callback(() => Assert.IsTrue(_transactions.IsExecuting)).ReturnsAsync(tournament);
-        _tournamentRepository.Setup(r => r.UpdateAsync(tournament))
-            .Callback(() => Assert.IsTrue(_transactions.IsExecuting)).Returns(Task.CompletedTask);
-        var service = CreateService();
-
-        var notification = remove
-            ? await service.RemoveRequiredSkill(organizer.Id, tournament.Id, skill.Id)
-            : (await service.AddRequiredSkill(organizer.Id, tournament.Id, new RequiredSkillRequest(skill.Id))).Notification;
-
-        Assert.IsFalse(notification.HasErrors);
-        Assert.AreEqual(1, _transactions.Executions);
-        _tournamentRepository.Verify(r => r.UpdateAsync(tournament), Times.Once);
     }
 
     [TestMethod]

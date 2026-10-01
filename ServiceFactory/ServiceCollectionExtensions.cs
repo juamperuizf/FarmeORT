@@ -20,7 +20,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISkillRepository, SkillRepository>();
         services.AddScoped<IPlayerSkillRepository, PlayerSkillRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
-        services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenGenerator>(new JwtTokenGenerator(jwtSigningKey));
         services.AddScoped<IUserService, UserService>();
