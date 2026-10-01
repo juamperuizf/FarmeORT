@@ -177,4 +177,27 @@ public class RoundTests
         Assert.AreSame(players[0], round.Battles[0].PlayerA);
         Assert.AreSame(players[1], round.Battles[0].PlayerB);
     }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Should_UseRandomSelection_When_BattlePlayersHaveEqualElo(bool choosePlayerA)
+    {
+        var tournament = CreateTournament();
+        var players = CreatePlayers();
+        typeof(User).GetProperty(nameof(User.Elo))!.SetValue(players[3], players[0].Elo);
+        var chosen = choosePlayerA ? players[0] : players[3];
+        _randomPlayerSelector.Setup(selector => selector.Select(players[0], players[3])).Returns(chosen);
+        var strategy = new Mock<IMatchmakingStrategy>();
+        strategy.Setup(matchmaking => matchmaking.Pair(It.IsAny<IReadOnlyList<User>>()))
+            .Returns([new PlayerPair(players[0], players[3]), new PlayerPair(players[1], players[2])]);
+
+        var (round, notification) = tournament.GenerateRound(players, strategy.Object, _randomPlayerSelector.Object);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(round);
+        Assert.AreSame(chosen, round.Battles[0].StartingPlayer);
+        Assert.AreSame(chosen, round.Battles[0].CurrentPlayer);
+        _randomPlayerSelector.Verify(selector => selector.Select(players[0], players[3]), Times.Once);
+    }
 }
