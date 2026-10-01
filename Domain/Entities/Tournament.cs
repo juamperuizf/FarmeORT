@@ -57,10 +57,18 @@ public class Tournament
     public (Round? Round, Notification Notification) GenerateRound(IReadOnlyList<User> acceptedPlayers,
         IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector)
     {
+        var notification = new Notification();
+        if(_rounds.Count == 0 && acceptedPlayers.Count != Capacity)
+        {
+            notification.AddError("The first round requires exactly the tournament capacity of accepted players.",
+                NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
         var round = new Round(this, _rounds.Count + 1, matchmakingStrategy.Pair(acceptedPlayers));
         _rounds.Add(round);
         Status = TournamentStatus.InProgress;
-        return (round, new Notification());
+        return (round, notification);
     }
 
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
