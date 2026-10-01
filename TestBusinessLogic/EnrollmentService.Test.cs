@@ -42,7 +42,7 @@ public class EnrollmentServiceTests
     {
         _users.Setup(r => r.GetById(player.Id)).Returns(player);
         _tournaments.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
-        _playerSkills.Setup(r => r.GetByPlayerIdAsync(player.Id)).ReturnsAsync([]);
+        _playerSkills.Setup(r => r.GetByPlayerId(player.Id)).Returns([]);
     }
 
     private static Skill CreateSkill()
@@ -116,7 +116,7 @@ public class EnrollmentServiceTests
         GivenPlayerAndTournament(player, tournament);
         var (declaration, _) = PlayerSkill.Create(player, skill, 1, DateOnly.FromDateTime(DateTime.Today));
         Assert.IsNotNull(declaration);
-        _playerSkills.Setup(r => r.GetByPlayerIdAsync(player.Id)).ReturnsAsync([declaration]);
+        _playerSkills.Setup(r => r.GetByPlayerId(player.Id)).Returns([declaration]);
 
         var (enrollment, notification) = await CreateService().Enroll(player.Id, tournament.Id);
 

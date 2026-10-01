@@ -6,7 +6,7 @@ namespace IBusinessLogic;
 
 public interface IPlayerSkillService
 {
-    Task<(PlayerSkill? PlayerSkill, Notification Notification)> DeclareSkill(Guid playerId, PlayerSkillRequest request);
+    (PlayerSkill? PlayerSkill, Notification Notification) DeclareSkill(Guid playerId, PlayerSkillRequest request);
 
-    Task<IReadOnlyList<PlayerSkill>> GetSkills(Guid playerId);
+    IReadOnlyList<PlayerSkill> GetSkills(Guid playerId);
 }

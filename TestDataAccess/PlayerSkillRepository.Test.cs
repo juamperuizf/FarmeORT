@@ -48,20 +48,20 @@ public class PlayerSkillRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_PersistDeclarationWithCompositeKey_When_Added()
+    public void Should_PersistDeclarationWithCompositeKey_When_Added()
     {
         var player = CreatePlayer();
         var skill = CreateSkill();
         _context.Users.Add(player);
         _context.Skills.Add(skill);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         var (declaration, _) = PlayerSkill.Create(player, skill, 4, new DateOnly(2026, 9, 29));
         Assert.IsNotNull(declaration);
 
-        await _repository.AddAsync(declaration);
+        _repository.Add(declaration);
 
         _context.ChangeTracker.Clear();
-        var stored = await _context.PlayerSkills.FindAsync(player.Id, skill.Id);
+        var stored = _context.PlayerSkills.Find(player.Id, skill.Id);
         Assert.IsNotNull(stored);
         Assert.AreEqual(player.Id, stored.PlayerId);
         Assert.AreEqual(skill.Id, stored.SkillId);
@@ -70,25 +70,25 @@ public class PlayerSkillRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnOnlyPlayersDeclarationsIncludingInactiveSkills_When_QueryingRepertoire()
+    public void Should_ReturnOnlyPlayersDeclarationsIncludingInactiveSkills_When_QueryingRepertoire()
     {
         var player = CreatePlayer();
         var otherPlayer = CreatePlayer("other@mail.com", "otherp");
         var skill = CreateSkill();
         _context.Users.AddRange(player, otherPlayer);
         _context.Skills.Add(skill);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         var (declaration, _) = PlayerSkill.Create(player, skill, 4, new DateOnly(2026, 9, 29));
         var (otherDeclaration, _) = PlayerSkill.Create(otherPlayer, skill, 2, new DateOnly(2026, 9, 28));
         Assert.IsNotNull(declaration);
         Assert.IsNotNull(otherDeclaration);
-        await _repository.AddAsync(declaration);
-        await _repository.AddAsync(otherDeclaration);
+        _repository.Add(declaration);
+        _repository.Add(otherDeclaration);
         skill.Deactivate();
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         _context.ChangeTracker.Clear();
 
-        var repertoire = await _repository.GetByPlayerIdAsync(player.Id);
+        var repertoire = _repository.GetByPlayerId(player.Id);
 
         Assert.HasCount(1, repertoire);
         Assert.AreEqual(skill.Id, repertoire[0].Skill.Id);
@@ -98,41 +98,41 @@ public class PlayerSkillRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnTrueOnlyForExistingPlayerSkillPair_When_CheckingExistence()
+    public void Should_ReturnTrueOnlyForExistingPlayerSkillPair_When_CheckingExistence()
     {
         var player = CreatePlayer();
         var otherPlayer = CreatePlayer("other@mail.com", "otherp");
         var skill = CreateSkill();
         _context.Users.AddRange(player, otherPlayer);
         _context.Skills.Add(skill);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         var (declaration, _) = PlayerSkill.Create(player, skill, 4, new DateOnly(2026, 9, 29));
         Assert.IsNotNull(declaration);
-        await _repository.AddAsync(declaration);
+        _repository.Add(declaration);
         _context.ChangeTracker.Clear();
 
-        Assert.IsTrue(await _repository.ExistsAsync(player.Id, skill.Id));
-        Assert.IsFalse(await _repository.ExistsAsync(otherPlayer.Id, skill.Id));
-        Assert.IsFalse(await _repository.ExistsAsync(player.Id, Guid.NewGuid()));
+        Assert.IsTrue(_repository.Exists(player.Id, skill.Id));
+        Assert.IsFalse(_repository.Exists(otherPlayer.Id, skill.Id));
+        Assert.IsFalse(_repository.Exists(player.Id, Guid.NewGuid()));
     }
 
     [TestMethod]
-    public async Task Should_RejectDuplicateDeclaration_When_CompositeKeyAlreadyExists()
+    public void Should_RejectDuplicateDeclaration_When_CompositeKeyAlreadyExists()
     {
         var player = CreatePlayer();
         var skill = CreateSkill();
         _context.Users.Add(player);
         _context.Skills.Add(skill);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         var (first, _) = PlayerSkill.Create(player, skill, 4, new DateOnly(2026, 9, 29));
         Assert.IsNotNull(first);
-        await _repository.AddAsync(first);
+        _repository.Add(first);
         _context.ChangeTracker.Clear();
-        var storedPlayer = await _context.Users.SingleAsync(user => user.Id == player.Id);
-        var storedSkill = await _context.Skills.SingleAsync(value => value.Id == skill.Id);
+        var storedPlayer = _context.Users.Single(user => user.Id == player.Id);
+        var storedSkill = _context.Skills.Single(value => value.Id == skill.Id);
         var (duplicate, _) = PlayerSkill.Create(storedPlayer, storedSkill, 5, new DateOnly(2026, 9, 30));
         Assert.IsNotNull(duplicate);
 
-        await Assert.ThrowsExactlyAsync<DbUpdateException>(() => _repository.AddAsync(duplicate));
+        Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(duplicate));
     }
 }

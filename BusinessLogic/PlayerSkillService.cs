@@ -9,7 +9,7 @@ namespace BusinessLogic;
 public class PlayerSkillService(IUserRepository userRepository, ISkillRepository skillRepository,
     IPlayerSkillRepository playerSkillRepository) : IPlayerSkillService
 {
-    public async Task<(PlayerSkill? PlayerSkill, Notification Notification)> DeclareSkill(Guid playerId,
+    public (PlayerSkill? PlayerSkill, Notification Notification) DeclareSkill(Guid playerId,
         PlayerSkillRequest request)
     {
         var notification = new Notification();
@@ -34,18 +34,18 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
             return (null, domainNotification);
         }
 
-        if(await playerSkillRepository.ExistsAsync(playerId, request.SkillId))
+        if(playerSkillRepository.Exists(playerId, request.SkillId))
         {
             notification.AddError("Skill is already declared.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
-        await playerSkillRepository.AddAsync(playerSkill!);
+        playerSkillRepository.Add(playerSkill!);
         return (playerSkill, domainNotification);
     }
 
-    public async Task<IReadOnlyList<PlayerSkill>> GetSkills(Guid playerId)
+    public IReadOnlyList<PlayerSkill> GetSkills(Guid playerId)
     {
-        return await playerSkillRepository.GetByPlayerIdAsync(playerId);
+        return playerSkillRepository.GetByPlayerId(playerId);
     }
 }

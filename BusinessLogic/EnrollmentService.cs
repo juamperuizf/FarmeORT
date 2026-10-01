@@ -26,7 +26,7 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
 
         var hasAcceptedEnrollment = await enrollmentRepository.ExistsAcceptedAsync(playerId, tournamentId);
         var acceptedCount = await enrollmentRepository.CountAcceptedAsync(tournamentId);
-        var declarations = await playerSkillRepository.GetByPlayerIdAsync(playerId);
+        var declarations = playerSkillRepository.GetByPlayerId(playerId);
         var (enrollment, notification) = Enrollment.Create(player, tournament, DateTime.UtcNow,
             hasAcceptedEnrollment, acceptedCount, declarations.Select(declaration => declaration.Skill).ToList());
         if(notification.HasErrors)

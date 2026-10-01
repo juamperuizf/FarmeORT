@@ -14,19 +14,19 @@ public class PlayerSkillsController(IPlayerSkillService playerSkillService) : Co
 {
     [HttpGet]
     [AuthorizationFilter(Role.Player)]
-    public async Task<IActionResult> GetAll()
+    public IActionResult GetAll()
     {
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var declarations = await playerSkillService.GetSkills(playerId);
+        var declarations = playerSkillService.GetSkills(playerId);
         return Ok(declarations.Select(ToResponse));
     }
 
     [HttpPost]
     [AuthorizationFilter(Role.Player)]
-    public async Task<IActionResult> Declare(PlayerSkillRequest request)
+    public IActionResult Declare(PlayerSkillRequest request)
     {
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var (playerSkill, notification) = await playerSkillService.DeclareSkill(playerId, request);
+        var (playerSkill, notification) = playerSkillService.DeclareSkill(playerId, request);
 
         if(notification.HasErrors)
         {
