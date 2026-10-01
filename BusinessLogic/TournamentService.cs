@@ -108,6 +108,12 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
     public (Tournament? Tournament, Notification Notification) CancelTournament(Guid id)
     {
-        throw new NotImplementedException();
+        var tournament = tournamentRepository.GetById(id);
+        var acceptedEnrollments = enrollmentRepository.GetAcceptedByTournamentId(id);
+        var notification = tournament!.Cancel(acceptedEnrollments);
+
+        tournamentRepository.Update(tournament);
+
+        return (tournament, notification);
     }
 }

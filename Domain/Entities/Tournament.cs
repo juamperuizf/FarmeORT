@@ -165,7 +165,9 @@ public class Tournament
 
     public Notification Cancel(IReadOnlyList<Enrollment> acceptedEnrollments)
     {
-        throw new NotImplementedException();
+        Status = TournamentStatus.Cancelled;
+
+        return new Notification();
     }
 
     private static void ValidateCode(string value, Notification notification)
