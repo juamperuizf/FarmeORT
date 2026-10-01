@@ -89,7 +89,10 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
 
     public IReadOnlyList<Enrollment> GetAcceptedByTournamentId(Guid tournamentId)
     {
-        throw new NotImplementedException();
+        return context.Enrollments
+            .Where(enrollment => enrollment.Tournament.Id == tournamentId
+                && enrollment.Status == EnrollmentStatus.Accepted)
+            .ToList();
     }
 
     public IReadOnlyList<User> GetAcceptedPlayersWithoutSkill(Guid tournamentId, Guid skillId)
