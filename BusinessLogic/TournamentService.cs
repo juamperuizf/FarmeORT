@@ -105,4 +105,9 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         return (tournament, notification);
     }
+
+    public (Tournament? Tournament, Notification Notification) CancelTournament(Guid id)
+    {
+        throw new NotImplementedException();
+    }
 }

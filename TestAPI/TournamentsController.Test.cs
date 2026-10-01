@@ -44,6 +44,13 @@ public class TournamentsControllerTests
         return tournament;
     }
 
+    private static Tournament CreateCancelledTournament()
+    {
+        var tournament = CreateTournament();
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.Cancelled);
+        return tournament;
+    }
+
     private static string TokenFor(Role role)
     {
         return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role);
@@ -499,5 +506,26 @@ public class TournamentsControllerTests
         var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual("SIXSEVEN", response.RequiredSkills.Single().Code);
+    }
+
+    [TestMethod]
+    public void Should_ReturnOkWithCancelledTournament_When_AdministratorCancelsTournament()
+    {
+        var tournament = CreateCancelledTournament();
+        _tournamentService.Setup(s => s.CancelTournament(tournament.Id)).Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournament.Id}/cancel");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<TournamentResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(tournament.Id, response.Id);
+        Assert.AreEqual("Cancelled", response.Status);
+        _tournamentService.Verify(s => s.CancelTournament(tournament.Id), Times.Once);
     }
 }
