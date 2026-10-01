@@ -56,6 +56,12 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
     {
         return context.Tournaments.Include(tournament => tournament.Organizer)
             .Include(tournament => tournament.RequiredSkills)
+            .Include(tournament => tournament.Enrollments).ThenInclude(enrollment => enrollment.Player)
+            .Include(tournament => tournament.Rounds).ThenInclude(round => round.Battles).ThenInclude(battle => battle.PlayerA)
+            .Include(tournament => tournament.Rounds).ThenInclude(round => round.Battles).ThenInclude(battle => battle.PlayerB)
+            .Include(tournament => tournament.Rounds).ThenInclude(round => round.Battles).ThenInclude(battle => battle.StartingPlayer)
+            .Include(tournament => tournament.Rounds).ThenInclude(round => round.Battles).ThenInclude(battle => battle.CurrentPlayer)
+            .Include(tournament => tournament.Rounds).ThenInclude(round => round.Battles).ThenInclude(battle => battle.Winner)
             .SingleOrDefault(tournament => tournament.Id == id);
     }
 

@@ -77,7 +77,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
             enrollment.HasOne(e => e.Tournament)
-                .WithMany()
+                .WithMany(t => t.Enrollments)
                 .OnDelete(DeleteBehavior.Restrict);
 
             enrollment.HasIndex("TournamentId", "PlayerId")
