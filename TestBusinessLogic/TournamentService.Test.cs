@@ -367,4 +367,17 @@ public class TournamentServiceTests
         _tournamentRepository.Verify(r => r.Update(tournament), Times.Once);
         _enrollmentRepository.Verify(r => r.Update(It.IsAny<Enrollment>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_TournamentToCancelDoesNotExist()
+    {
+        _tournamentRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((Tournament?)null);
+
+        var (tournament, notification) = CreateService().CancelTournament(Guid.NewGuid());
+
+        Assert.IsNull(tournament);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
 }
