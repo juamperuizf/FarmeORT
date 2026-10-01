@@ -51,6 +51,8 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
 
     public Notification RemoveSkill(Guid playerId, Guid skillId)
     {
-        throw new NotImplementedException();
+        var declaration = playerSkillRepository.GetByPlayerAndSkill(playerId, skillId);
+        playerSkillRepository.Remove(declaration!);
+        return new Notification();
     }
 }
