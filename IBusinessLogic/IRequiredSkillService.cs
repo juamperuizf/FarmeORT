@@ -6,11 +6,11 @@ namespace IBusinessLogic;
 
 public interface IRequiredSkillService
 {
-    Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> AddRequiredSkill(Guid actorId, Guid tournamentId,
+    (IReadOnlyList<Skill>? Skills, Notification Notification) AddRequiredSkill(Guid actorId, Guid tournamentId,
         RequiredSkillRequest request);
 
-    Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId);
+    Notification RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId);
 
-    Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> GetRequiredSkills(Guid tournamentId,
+    (IReadOnlyList<Skill>? Skills, Notification Notification) GetRequiredSkills(Guid tournamentId,
         bool isAuthenticated);
 }

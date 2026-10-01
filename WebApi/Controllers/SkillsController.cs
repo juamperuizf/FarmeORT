@@ -13,9 +13,9 @@ public class SkillsController(ISkillService skillService) : ControllerBase
 {
     [HttpPost]
     [AuthorizationFilter(Role.Administrator)]
-    public async Task<IActionResult> Create(CreateSkillRequest request)
+    public IActionResult Create(CreateSkillRequest request)
     {
-        var (skill, notification) = await skillService.CreateSkill(request);
+        var (skill, notification) = skillService.CreateSkill(request);
 
         if(notification.HasErrors)
         {
@@ -26,17 +26,17 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(string? name, string? category, int? difficulty, bool? isActive)
+    public IActionResult GetAll(string? name, string? category, int? difficulty, bool? isActive)
     {
-        var skills = await skillService.GetSkills(new GetSkillsQuery(name, category, difficulty, isActive));
+        var skills = skillService.GetSkills(new GetSkillsQuery(name, category, difficulty, isActive));
 
         return Ok(skills.Select(ToResponse));
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetById(Guid id)
+    public IActionResult GetById(Guid id)
     {
-        var (skill, notification) = await skillService.GetSkill(id);
+        var (skill, notification) = skillService.GetSkill(id);
 
         if(notification.HasErrors)
         {
@@ -48,9 +48,9 @@ public class SkillsController(ISkillService skillService) : ControllerBase
 
     [HttpPut("{id:guid}")]
     [AuthorizationFilter(Role.Administrator)]
-    public async Task<IActionResult> Update(Guid id, UpdateSkillRequest request)
+    public IActionResult Update(Guid id, UpdateSkillRequest request)
     {
-        var (skill, notification) = await skillService.UpdateSkill(id, request);
+        var (skill, notification) = skillService.UpdateSkill(id, request);
 
         if(notification.HasErrors)
         {

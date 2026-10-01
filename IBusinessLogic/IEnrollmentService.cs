@@ -7,10 +7,10 @@ namespace IBusinessLogic;
 
 public interface IEnrollmentService
 {
-    Task<(Enrollment? Enrollment, Notification Notification)> Enroll(Guid playerId, Guid tournamentId);
+    (Enrollment? Enrollment, Notification Notification) Enroll(Guid playerId, Guid tournamentId);
 
-    Task<(Enrollment? Enrollment, Notification Notification)> Cancel(Guid playerId, Guid enrollmentId);
+    (Enrollment? Enrollment, Notification Notification) Cancel(Guid playerId, Guid enrollmentId);
 
-    Task<(IReadOnlyList<Enrollment>? Enrollments, Notification Notification)> GetEnrollments(Guid actorId,
+    (IReadOnlyList<Enrollment>? Enrollments, Notification Notification) GetEnrollments(Guid actorId,
         Role actorRole, GetEnrollmentsQuery query);
 }

@@ -8,7 +8,7 @@ namespace BusinessLogic;
 
 public class SkillService(ISkillRepository skillRepository) : ISkillService
 {
-    public async Task<(Skill? Skill, Notification Notification)> CreateSkill(CreateSkillRequest request)
+    public (Skill? Skill, Notification Notification) CreateSkill(CreateSkillRequest request)
     {
         var (skill, notification) = Skill.Create(request.Code, request.Name, request.Description,
             request.Category, request.Difficulty);
@@ -18,27 +18,27 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
             return (null, notification);
         }
 
-        if(await skillRepository.ExistsByCodeAsync(skill!.Code))
+        if(skillRepository.ExistsByCode(skill!.Code))
         {
             notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
-        await skillRepository.AddAsync(skill);
+        skillRepository.Add(skill);
 
         return (skill, notification);
     }
 
-    public async Task<IReadOnlyList<Skill>> GetSkills(GetSkillsQuery query)
+    public IReadOnlyList<Skill> GetSkills(GetSkillsQuery query)
     {
         var filter = new SkillFilter(query.Name, query.Category, query.Difficulty, query.IsActive);
 
-        return await skillRepository.GetAllAsync(filter);
+        return skillRepository.GetAll(filter);
     }
 
-    public async Task<(Skill? Skill, Notification Notification)> GetSkill(Guid id)
+    public (Skill? Skill, Notification Notification) GetSkill(Guid id)
     {
-        var skill = await skillRepository.GetByIdAsync(id);
+        var skill = skillRepository.GetById(id);
         var notification = new Notification();
         if(skill is null)
         {
@@ -48,9 +48,9 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
         return (skill, notification);
     }
 
-    public async Task<(Skill? Skill, Notification Notification)> UpdateSkill(Guid id, UpdateSkillRequest request)
+    public (Skill? Skill, Notification Notification) UpdateSkill(Guid id, UpdateSkillRequest request)
     {
-        var skill = await skillRepository.GetByIdAsync(id);
+        var skill = skillRepository.GetById(id);
 
         if(skill is null)
         {
@@ -67,7 +67,7 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
             return (null, notification);
         }
 
-        await skillRepository.UpdateAsync(skill);
+        skillRepository.Update(skill);
 
         return (skill, notification);
     }

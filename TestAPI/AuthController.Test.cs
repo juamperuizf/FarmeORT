@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using DataAccess.Security;
 using Domain.Entities;
 using Domain.Enums;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Models;
 using Moq;
@@ -65,52 +67,64 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnCreated_When_PostingToAuthRegister()
+    public void Should_ReturnCreated_When_PostingToAuthRegister()
     {
         var player = CreatePlayer();
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
-            .ReturnsAsync((player, new Notification()));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns((player, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+        {
+            Content = JsonContent.Create(ValidRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<PlayerResponse>();
+        var response = JsonSerializer.Deserialize<PlayerResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual(player.Id, response.Id);
     }
 
     [TestMethod]
-    public async Task Should_ReturnGenericInternalServerError_When_RegisterServiceThrows()
+    public void Should_ReturnGenericInternalServerError_When_RegisterServiceThrows()
     {
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
-            .ThrowsAsync(new InvalidOperationException("Password=internal-secret"));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Throws(new InvalidOperationException("Password=internal-secret"));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+        {
+            Content = JsonContent.Create(ValidRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, result.StatusCode);
         Assert.AreEqual("application/json", result.Content.Headers.ContentType?.MediaType);
-        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "An unexpected error occurred." }, response.Errors.ToArray());
     }
 
     [TestMethod]
-    public async Task Should_LogUnexpectedFailureWithoutSensitiveDetails_When_RegisterServiceThrows()
+    public void Should_LogUnexpectedFailureWithoutSensitiveDetails_When_RegisterServiceThrows()
     {
         var exceptionLogger = new Mock<ILogger<ExceptionFilter>>();
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
-            .ThrowsAsync(new InvalidOperationException("Password=internal-secret"));
-        await using var app = CreateApplication(exceptionLogger.Object);
-        await app.StartAsync();
+            .Throws(new InvalidOperationException("Password=internal-secret"));
+        using var app = CreateApplication(exceptionLogger.Object);
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+        {
+            Content = JsonContent.Create(ValidRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, result.StatusCode);
         var log = exceptionLogger.Invocations.Single(invocation => invocation.Method.Name == nameof(ILogger.Log));
@@ -123,54 +137,62 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnConflict_When_RegisterEmailAlreadyExists()
+    public void Should_ReturnConflict_When_RegisterEmailAlreadyExists()
     {
         var notification = new Notification();
         notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
-            .ReturnsAsync(((User?)null, notification));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns(((User?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+        {
+            Content = JsonContent.Create(ValidRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequest_When_RegistrationHasValidationAndConflictErrors()
+    public void Should_ReturnBadRequest_When_RegistrationHasValidationAndConflictErrors()
     {
         var notification = new Notification();
         notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
         notification.AddError("Password is too short.");
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
-            .ReturnsAsync(((User?)null, notification));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns(((User?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.PostAsJsonAsync("/api/auth/register", ValidRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+        {
+            Content = JsonContent.Create(ValidRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Email is already registered.", "Password is too short." },
             response.Errors.ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnCreatedWithPlayerData_When_RegistrationSucceeds()
+    public void Should_ReturnCreatedWithPlayerData_When_RegistrationSucceeds()
     {
         var request = ValidRequest();
         var player = CreatePlayer();
-        _userService.Setup(s => s.RegisterUser(request)).ReturnsAsync((player, new Notification()));
+        _userService.Setup(s => s.RegisterUser(request)).Returns((player, new Notification()));
         var controller = CreateController();
 
-        var result = await controller.Register(request) as ObjectResult;
+        var result = controller.Register(request) as ObjectResult;
 
         Assert.IsNotNull(result);
         Assert.AreEqual(StatusCodes.Status201Created, result.StatusCode);
@@ -182,15 +204,15 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequestWithErrors_When_RegistrationHasValidationErrors()
+    public void Should_ReturnBadRequestWithErrors_When_RegistrationHasValidationErrors()
     {
         var request = ValidRequest();
         var notification = new Notification();
         notification.AddError("Password can't be null or empty.");
-        _userService.Setup(s => s.RegisterUser(request)).ReturnsAsync(((User?)null, notification));
+        _userService.Setup(s => s.RegisterUser(request)).Returns(((User?)null, notification));
         var controller = CreateController();
 
-        var result = await controller.Register(request) as BadRequestObjectResult;
+        var result = controller.Register(request) as BadRequestObjectResult;
 
         Assert.IsNotNull(result);
         var response = result.Value as ErrorResponse;
@@ -199,33 +221,36 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnOkWithToken_When_PostingToAuthLoginWithValidCredentials()
+    public void Should_ReturnOkWithToken_When_PostingToAuthLoginWithValidCredentials()
     {
         var loginResponse = new LoginResponse("token-value", Guid.NewGuid(), "Player");
         _authService.Setup(s => s.Login(It.IsAny<LoginRequest>()))
-            .ReturnsAsync((loginResponse, new Notification()));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns((loginResponse, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.PostAsJsonAsync("/api/auth/login",
-            new LoginRequest("bruno@mail.com", "StrongPassword#123"));
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest("bruno@mail.com", "StrongPassword#123"))
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<LoginResponse>();
+        var response = JsonSerializer.Deserialize<LoginResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual("token-value", response.Token);
     }
 
     [TestMethod]
-    public async Task Should_ReturnOkWithToken_When_CredentialsAreValid()
+    public void Should_ReturnOkWithToken_When_CredentialsAreValid()
     {
         var request = new LoginRequest("bruno@mail.com", "StrongPassword#123");
         var loginResponse = new LoginResponse("token-value", Guid.NewGuid(), "Player");
-        _authService.Setup(s => s.Login(request)).ReturnsAsync((loginResponse, new Notification()));
+        _authService.Setup(s => s.Login(request)).Returns((loginResponse, new Notification()));
         var controller = CreateController();
 
-        var result = await controller.Login(request) as OkObjectResult;
+        var result = controller.Login(request) as OkObjectResult;
 
         Assert.IsNotNull(result);
         var response = result.Value as LoginResponse;
@@ -234,15 +259,15 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequestWithErrors_When_LoginRequestIsInvalid()
+    public void Should_ReturnBadRequestWithErrors_When_LoginRequestIsInvalid()
     {
         var request = new LoginRequest(string.Empty, string.Empty);
         var notification = new Notification();
         notification.AddError("Email can't be null or empty.");
-        _authService.Setup(s => s.Login(request)).ReturnsAsync(((LoginResponse?)null, notification));
+        _authService.Setup(s => s.Login(request)).Returns(((LoginResponse?)null, notification));
         var controller = CreateController();
 
-        var result = await controller.Login(request) as BadRequestObjectResult;
+        var result = controller.Login(request) as BadRequestObjectResult;
 
         Assert.IsNotNull(result);
         var response = result.Value as ErrorResponse;
@@ -251,15 +276,15 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnUnauthorized_When_CredentialsAreInvalid()
+    public void Should_ReturnUnauthorized_When_CredentialsAreInvalid()
     {
         var request = new LoginRequest("bruno@mail.com", "WrongPassword#123");
         var notification = new Notification();
         notification.AddError("Invalid credentials.", NotificationErrorKind.AuthenticationFailed);
-        _authService.Setup(s => s.Login(request)).ReturnsAsync(((LoginResponse?)null, notification));
+        _authService.Setup(s => s.Login(request)).Returns(((LoginResponse?)null, notification));
         var controller = CreateController();
 
-        var result = await controller.Login(request);
+        var result = controller.Login(request);
 
         Assert.IsInstanceOfType<UnauthorizedResult>(result);
     }
@@ -268,27 +293,29 @@ public class AuthControllerTests
     [DataRow(Role.Player)]
     [DataRow(Role.Organizer)]
     [DataRow(Role.Administrator)]
-    public async Task Should_ReturnNoContent_When_PostingToAuthLogoutWithValidToken(Role role)
+    public void Should_ReturnNoContent_When_PostingToAuthLogoutWithValidToken(Role role)
     {
-        await using var app = CreateApplication();
-        await app.StartAsync();
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role));
 
-        using var result = await client.PostAsync("/api/auth/logout", null);
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.NoContent, result.StatusCode);
     }
 
     [TestMethod]
-    public async Task Should_ReturnUnauthorized_When_PostingToAuthLogoutWithoutToken()
+    public void Should_ReturnUnauthorized_When_PostingToAuthLogoutWithoutToken()
     {
-        await using var app = CreateApplication();
-        await app.StartAsync();
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.PostAsync("/api/auth/logout", null);
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
     }

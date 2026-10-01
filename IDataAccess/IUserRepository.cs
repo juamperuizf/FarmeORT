@@ -4,13 +4,13 @@ namespace IDataAccess;
 
 public interface IUserRepository
 {
-    Task<bool> ExistsByEmailAsync(string email);
+    bool ExistsByEmail(string email);
 
-    Task<bool> ExistsByNicknameAsync(string nickname);
+    bool ExistsByNickname(string nickname);
 
-    Task<User?> GetByEmailAsync(string email);
+    User? GetByEmail(string email);
 
-    Task<User?> GetByIdAsync(Guid id);
+    User? GetById(Guid id);
 
-    Task AddAsync(User user);
+    void Add(User user);
 }

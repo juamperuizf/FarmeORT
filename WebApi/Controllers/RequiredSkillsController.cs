@@ -15,9 +15,9 @@ public class RequiredSkillsController(IRequiredSkillService requiredSkillService
 {
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> GetAll(Guid tournamentId)
+    public IActionResult GetAll(Guid tournamentId)
     {
-        var (skills, notification) = await requiredSkillService.GetRequiredSkills(tournamentId,
+        var (skills, notification) = requiredSkillService.GetRequiredSkills(tournamentId,
             User.Identity!.IsAuthenticated);
 
         if(notification.HasErrors)
@@ -30,10 +30,10 @@ public class RequiredSkillsController(IRequiredSkillService requiredSkillService
 
     [HttpPost]
     [AuthorizationFilter(Role.Organizer)]
-    public async Task<IActionResult> Add(Guid tournamentId, RequiredSkillRequest request)
+    public IActionResult Add(Guid tournamentId, RequiredSkillRequest request)
     {
         var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var (skills, notification) = await requiredSkillService.AddRequiredSkill(actorId, tournamentId, request);
+        var (skills, notification) = requiredSkillService.AddRequiredSkill(actorId, tournamentId, request);
 
         if(notification.HasErrors)
         {
@@ -45,10 +45,10 @@ public class RequiredSkillsController(IRequiredSkillService requiredSkillService
 
     [HttpDelete("{skillId:guid}")]
     [AuthorizationFilter(Role.Organizer)]
-    public async Task<IActionResult> Remove(Guid tournamentId, Guid skillId)
+    public IActionResult Remove(Guid tournamentId, Guid skillId)
     {
         var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var notification = await requiredSkillService.RemoveRequiredSkill(actorId, tournamentId, skillId);
+        var notification = requiredSkillService.RemoveRequiredSkill(actorId, tournamentId, skillId);
 
         if(notification.HasErrors)
         {

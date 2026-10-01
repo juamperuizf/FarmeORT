@@ -7,26 +7,26 @@ namespace DataAccess.Repositories;
 
 public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentRepository
 {
-    public async Task AddAsync(Enrollment enrollment)
+    public void Add(Enrollment enrollment)
     {
         context.Enrollments.Add(enrollment);
-        await context.SaveChangesAsync();
+        context.SaveChanges();
     }
 
-    public async Task<Enrollment?> GetByIdAsync(Guid id)
+    public Enrollment? GetById(Guid id)
     {
-        return await context.Enrollments.Include(enrollment => enrollment.Player)
+        return context.Enrollments.Include(enrollment => enrollment.Player)
             .Include(enrollment => enrollment.Tournament)
-            .SingleOrDefaultAsync(enrollment => enrollment.Id == id);
+            .SingleOrDefault(enrollment => enrollment.Id == id);
     }
 
-    public async Task UpdateAsync(Enrollment enrollment)
+    public void Update(Enrollment enrollment)
     {
         context.Entry(enrollment).Property(entry => entry.Status).IsModified = true;
-        await context.SaveChangesAsync();
+        context.SaveChanges();
     }
 
-    public async Task<IReadOnlyList<Enrollment>> GetAllAsync(EnrollmentFilter filter)
+    public IReadOnlyList<Enrollment> GetAll(EnrollmentFilter filter)
     {
         var enrollments = context.Enrollments.AsNoTracking().Include(enrollment => enrollment.Player)
             .Include(enrollment => enrollment.Tournament).AsQueryable();
@@ -61,30 +61,30 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
             enrollments = enrollments.Where(enrollment => enrollment.RegisteredAt <= filter.DateTo);
         }
 
-        return await enrollments.OrderByDescending(enrollment => enrollment.RegisteredAt)
-            .ThenBy(enrollment => enrollment.Id).ToListAsync();
+        return enrollments.OrderByDescending(enrollment => enrollment.RegisteredAt)
+            .ThenBy(enrollment => enrollment.Id).ToList();
     }
 
-    public async Task<bool> ExistsAcceptedAsync(Guid playerId, Guid tournamentId)
+    public bool ExistsAccepted(Guid playerId, Guid tournamentId)
     {
-        return await context.Enrollments.AnyAsync(enrollment => enrollment.Player.Id == playerId
+        return context.Enrollments.Any(enrollment => enrollment.Player.Id == playerId
             && enrollment.Tournament.Id == tournamentId && enrollment.Status == EnrollmentStatus.Accepted);
     }
 
-    public async Task<int> CountAcceptedAsync(Guid tournamentId)
+    public int CountAccepted(Guid tournamentId)
     {
-        return await context.Enrollments.CountAsync(enrollment => enrollment.Tournament.Id == tournamentId
+        return context.Enrollments.Count(enrollment => enrollment.Tournament.Id == tournamentId
             && enrollment.Status == EnrollmentStatus.Accepted);
     }
 
-    public async Task<IReadOnlyList<User>> GetAcceptedPlayersWithoutSkillAsync(Guid tournamentId, Guid skillId)
+    public IReadOnlyList<User> GetAcceptedPlayersWithoutSkill(Guid tournamentId, Guid skillId)
     {
-        return await context.Enrollments
+        return context.Enrollments
             .Where(enrollment => enrollment.Tournament.Id == tournamentId
                 && enrollment.Status == EnrollmentStatus.Accepted
                 && !context.PlayerSkills.Any(declaration => declaration.PlayerId == enrollment.Player.Id
                     && declaration.SkillId == skillId))
             .Select(enrollment => enrollment.Player)
-            .ToListAsync();
+            .ToList();
     }
 }

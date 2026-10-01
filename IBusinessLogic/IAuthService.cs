@@ -5,5 +5,5 @@ namespace IBusinessLogic;
 
 public interface IAuthService
 {
-    Task<(LoginResponse? Response, Notification Notification)> Login(LoginRequest request);
+    (LoginResponse? Response, Notification Notification) Login(LoginRequest request);
 }

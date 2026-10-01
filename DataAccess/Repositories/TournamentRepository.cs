@@ -6,18 +6,18 @@ namespace DataAccess.Repositories;
 
 public class TournamentRepository(FarmeOrtDbContext context) : ITournamentRepository
 {
-    public async Task<bool> ExistsByCodeAsync(string code)
+    public bool ExistsByCode(string code)
     {
-        return await context.Tournaments.AnyAsync(tournament => tournament.Code == code);
+        return context.Tournaments.Any(tournament => tournament.Code == code);
     }
 
-    public async Task AddAsync(Tournament tournament)
+    public void Add(Tournament tournament)
     {
         context.Tournaments.Add(tournament);
-        await context.SaveChangesAsync();
+        context.SaveChanges();
     }
 
-    public async Task<IReadOnlyList<Tournament>> GetAllAsync(TournamentFilter filter)
+    public IReadOnlyList<Tournament> GetAll(TournamentFilter filter)
     {
         var tournaments = context.Tournaments.Include(tournament => tournament.Organizer)
             .Where(tournament => filter.VisibleStatuses.Contains(tournament.Status));
@@ -49,19 +49,19 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
                 tournament.RequiredSkills.Any(skill => skill.Id == filter.RequiredSkillId));
         }
 
-        return await tournaments.ToListAsync();
+        return tournaments.ToList();
     }
 
-    public async Task<Tournament?> GetByIdAsync(Guid id)
+    public Tournament? GetById(Guid id)
     {
-        return await context.Tournaments.Include(tournament => tournament.Organizer)
+        return context.Tournaments.Include(tournament => tournament.Organizer)
             .Include(tournament => tournament.RequiredSkills)
-            .SingleOrDefaultAsync(tournament => tournament.Id == id);
+            .SingleOrDefault(tournament => tournament.Id == id);
     }
 
-    public async Task UpdateAsync(Tournament tournament)
+    public void Update(Tournament tournament)
     {
         context.Tournaments.Update(tournament);
-        await context.SaveChangesAsync();
+        context.SaveChanges();
     }
 }

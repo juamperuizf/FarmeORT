@@ -4,9 +4,9 @@ namespace IDataAccess;
 
 public interface IPlayerSkillRepository
 {
-    Task<bool> ExistsAsync(Guid playerId, Guid skillId);
+    bool Exists(Guid playerId, Guid skillId);
 
-    Task AddAsync(PlayerSkill playerSkill);
+    void Add(PlayerSkill playerSkill);
 
-    Task<IReadOnlyList<PlayerSkill>> GetByPlayerIdAsync(Guid playerId);
+    IReadOnlyList<PlayerSkill> GetByPlayerId(Guid playerId);
 }

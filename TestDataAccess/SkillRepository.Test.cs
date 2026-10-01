@@ -41,14 +41,14 @@ public class SkillRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_PersistSkill_When_SkillIsAdded()
+    public void Should_PersistSkill_When_SkillIsAdded()
     {
         var skill = CreateSkill();
 
-        await _repository.AddAsync(skill);
+        _repository.Add(skill);
 
         _context.ChangeTracker.Clear();
-        var stored = await _context.Skills.SingleAsync();
+        var stored = _context.Skills.Single();
         Assert.AreEqual(skill.Id, stored.Id);
         Assert.AreEqual("SIXSEVEN", stored.Code);
         Assert.AreEqual("Six-Seven", stored.Name);
@@ -59,164 +59,164 @@ public class SkillRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnTrue_When_CodeIsAlreadyRegistered()
+    public void Should_ReturnTrue_When_CodeIsAlreadyRegistered()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+        _repository.Add(CreateSkill("SIXSEVEN"));
 
-        var exists = await _repository.ExistsByCodeAsync("SIXSEVEN");
+        var exists = _repository.ExistsByCode("SIXSEVEN");
 
         Assert.IsTrue(exists);
     }
 
     [TestMethod]
-    public async Task Should_ReturnFalse_When_CodeIsNotRegistered()
+    public void Should_ReturnFalse_When_CodeIsNotRegistered()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+        _repository.Add(CreateSkill("SIXSEVEN"));
 
-        var exists = await _repository.ExistsByCodeAsync("OTHERCODE");
+        var exists = _repository.ExistsByCode("OTHERCODE");
 
         Assert.IsFalse(exists);
     }
 
     [TestMethod]
-    public async Task Should_ReturnTrue_When_CodeExistsWithDifferentCase()
+    public void Should_ReturnTrue_When_CodeExistsWithDifferentCase()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+        _repository.Add(CreateSkill("SIXSEVEN"));
 
-        var exists = await _repository.ExistsByCodeAsync("sixseven");
+        var exists = _repository.ExistsByCode("sixseven");
 
         Assert.IsTrue(exists);
     }
 
     [TestMethod]
-    public async Task Should_ThrowDbUpdateException_When_CodeIsDuplicated()
+    public void Should_ThrowDbUpdateException_When_CodeIsDuplicated()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+        _repository.Add(CreateSkill("SIXSEVEN"));
         var duplicated = CreateSkill("SIXSEVEN");
 
-        await Assert.ThrowsExactlyAsync<DbUpdateException>(() => _repository.AddAsync(duplicated));
+        Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(duplicated));
     }
 
     [TestMethod]
-    public async Task Should_ReturnAllSkillsOrderedByCode_When_NoFiltersAreGiven()
+    public void Should_ReturnAllSkillsOrderedByCode_When_NoFiltersAreGiven()
     {
-        await _repository.AddAsync(CreateSkill("ZULU1"));
-        await _repository.AddAsync(CreateSkill("ALPHA"));
-        await _repository.AddAsync(CreateSkill("MIKE1"));
+        _repository.Add(CreateSkill("ZULU1"));
+        _repository.Add(CreateSkill("ALPHA"));
+        _repository.Add(CreateSkill("MIKE1"));
 
-        var skills = await _repository.GetAllAsync(new SkillFilter(null, null, null, null));
+        var skills = _repository.GetAll(new SkillFilter(null, null, null, null));
 
         CollectionAssert.AreEqual(new[] { "ALPHA", "MIKE1", "ZULU1" }, skills.Select(s => s.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnSkillsWhoseNameContainsText_When_NameFilterIsGiven()
+    public void Should_ReturnSkillsWhoseNameContainsText_When_NameFilterIsGiven()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN", name: "Six-Seven"));
-        await _repository.AddAsync(CreateSkill("DANCE", name: "Dance"));
+        _repository.Add(CreateSkill("SIXSEVEN", name: "Six-Seven"));
+        _repository.Add(CreateSkill("DANCE", name: "Dance"));
 
-        var skills = await _repository.GetAllAsync(new SkillFilter("X-SEV", null, null, null));
+        var skills = _repository.GetAll(new SkillFilter("X-SEV", null, null, null));
 
         CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnSkillsOfCategory_When_CategoryFilterIsGiven()
+    public void Should_ReturnSkillsOfCategory_When_CategoryFilterIsGiven()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN", category: "Meme"));
-        await _repository.AddAsync(CreateSkill("DANCE", category: "Movement"));
+        _repository.Add(CreateSkill("SIXSEVEN", category: "Meme"));
+        _repository.Add(CreateSkill("DANCE", category: "Movement"));
 
-        var skills = await _repository.GetAllAsync(new SkillFilter(null, "meme", null, null));
+        var skills = _repository.GetAll(new SkillFilter(null, "meme", null, null));
 
         CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnSkillsOfDifficulty_When_DifficultyFilterIsGiven()
+    public void Should_ReturnSkillsOfDifficulty_When_DifficultyFilterIsGiven()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN", difficulty: 3));
-        await _repository.AddAsync(CreateSkill("DANCE", difficulty: 5));
+        _repository.Add(CreateSkill("SIXSEVEN", difficulty: 3));
+        _repository.Add(CreateSkill("DANCE", difficulty: 5));
 
-        var skills = await _repository.GetAllAsync(new SkillFilter(null, null, 5, null));
+        var skills = _repository.GetAll(new SkillFilter(null, null, 5, null));
 
         CollectionAssert.AreEqual(new[] { "DANCE" }, skills.Select(s => s.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnSkillsByActiveState_When_IsActiveFilterIsGiven()
+    public void Should_ReturnSkillsByActiveState_When_IsActiveFilterIsGiven()
     {
         var inactive = CreateSkill("DANCE");
-        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
-        await _repository.AddAsync(inactive);
+        _repository.Add(CreateSkill("SIXSEVEN"));
+        _repository.Add(inactive);
         _context.Entry(inactive).Property(skill => skill.IsActive).CurrentValue = false;
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
 
-        var active = await _repository.GetAllAsync(new SkillFilter(null, null, null, true));
-        var inactives = await _repository.GetAllAsync(new SkillFilter(null, null, null, false));
+        var active = _repository.GetAll(new SkillFilter(null, null, null, true));
+        var inactives = _repository.GetAll(new SkillFilter(null, null, null, false));
 
         CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, active.Select(s => s.Code).ToArray());
         CollectionAssert.AreEqual(new[] { "DANCE" }, inactives.Select(s => s.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_IgnoreTextFilters_When_NameAndCategoryAreBlank()
+    public void Should_IgnoreTextFilters_When_NameAndCategoryAreBlank()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
-        await _repository.AddAsync(CreateSkill("DANCE"));
+        _repository.Add(CreateSkill("SIXSEVEN"));
+        _repository.Add(CreateSkill("DANCE"));
 
-        var skills = await _repository.GetAllAsync(new SkillFilter("   ", string.Empty, null, null));
+        var skills = _repository.GetAll(new SkillFilter("   ", string.Empty, null, null));
 
         CollectionAssert.AreEqual(new[] { "DANCE", "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnOnlySkillsMatchingEveryFilter_When_SeveralFiltersAreGiven()
+    public void Should_ReturnOnlySkillsMatchingEveryFilter_When_SeveralFiltersAreGiven()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN", "Six-Seven", "Meme", 3));
-        await _repository.AddAsync(CreateSkill("SIXTWO", "Six-Two", "Meme", 5));
-        await _repository.AddAsync(CreateSkill("SIXDANCE", "Six-Dance", "Movement", 3));
+        _repository.Add(CreateSkill("SIXSEVEN", "Six-Seven", "Meme", 3));
+        _repository.Add(CreateSkill("SIXTWO", "Six-Two", "Meme", 5));
+        _repository.Add(CreateSkill("SIXDANCE", "Six-Dance", "Movement", 3));
 
-        var skills = await _repository.GetAllAsync(new SkillFilter("six", "Meme", 3, true));
+        var skills = _repository.GetAll(new SkillFilter("six", "Meme", 3, true));
 
         CollectionAssert.AreEqual(new[] { "SIXSEVEN" }, skills.Select(s => s.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnSkill_When_IdExists()
+    public void Should_ReturnSkill_When_IdExists()
     {
         var skill = CreateSkill("SIXSEVEN");
-        await _repository.AddAsync(skill);
+        _repository.Add(skill);
         _context.ChangeTracker.Clear();
 
-        var found = await _repository.GetByIdAsync(skill.Id);
+        var found = _repository.GetById(skill.Id);
 
         Assert.IsNotNull(found);
         Assert.AreEqual("SIXSEVEN", found.Code);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNull_When_IdDoesNotExist()
+    public void Should_ReturnNull_When_IdDoesNotExist()
     {
-        await _repository.AddAsync(CreateSkill("SIXSEVEN"));
+        _repository.Add(CreateSkill("SIXSEVEN"));
 
-        var found = await _repository.GetByIdAsync(Guid.NewGuid());
+        var found = _repository.GetById(Guid.NewGuid());
 
         Assert.IsNull(found);
     }
 
     [TestMethod]
-    public async Task Should_PersistChanges_When_SkillIsUpdated()
+    public void Should_PersistChanges_When_SkillIsUpdated()
     {
-        await _repository.AddAsync(CreateSkill());
+        _repository.Add(CreateSkill());
         _context.ChangeTracker.Clear();
-        var skill = await _repository.GetByIdAsync(_context.Skills.Single().Id);
+        var skill = _repository.GetById(_context.Skills.Single().Id);
         Assert.IsNotNull(skill);
         skill.Update("Six-Seven 2", "Descripcion actualizada de la skill", "Dance", 4, false);
 
-        await _repository.UpdateAsync(skill);
+        _repository.Update(skill);
 
         _context.ChangeTracker.Clear();
-        var stored = await _context.Skills.SingleAsync();
+        var stored = _context.Skills.Single();
         Assert.AreEqual("SIXSEVEN", stored.Code);
         Assert.AreEqual("Six-Seven 2", stored.Name);
         Assert.AreEqual("Descripcion actualizada de la skill", stored.Description);

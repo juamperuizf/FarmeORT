@@ -45,14 +45,14 @@ public class RequiredSkillServiceTests
 
     private void GivenTournamentAndSkill(Tournament tournament, Skill skill, IReadOnlyList<User>? playersWithoutSkill = null)
     {
-        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
-        _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
-        _enrollmentRepository.Setup(r => r.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id))
-            .ReturnsAsync(playersWithoutSkill ?? []);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _skillRepository.Setup(r => r.GetById(skill.Id)).Returns(skill);
+        _enrollmentRepository.Setup(r => r.GetAcceptedPlayersWithoutSkill(tournament.Id, skill.Id))
+            .Returns(playersWithoutSkill ?? []);
     }
 
     [TestMethod]
-    public async Task Should_AddRequiredSkillAndPersist_When_OrganizerOwnsOpenTournament()
+    public void Should_AddRequiredSkillAndPersist_When_OrganizerOwnsOpenTournament()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
@@ -60,31 +60,31 @@ public class RequiredSkillServiceTests
         GivenTournamentAndSkill(tournament, skill);
         var service = CreateService();
 
-        var (skills, notification) = await service.AddRequiredSkill(organizer.Id, tournament.Id,
+        var (skills, notification) = service.AddRequiredSkill(organizer.Id, tournament.Id,
             new RequiredSkillRequest(skill.Id));
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(skills);
         CollectionAssert.AreEqual(new[] { skill }, skills.ToArray());
         CollectionAssert.AreEqual(new[] { skill }, tournament.RequiredSkills.ToArray());
-        _tournamentRepository.Verify(r => r.UpdateAsync(tournament), Times.Once);
+        _tournamentRepository.Verify(r => r.Update(tournament), Times.Once);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFoundAndNotPersist_When_TournamentDoesNotExistOnAdd()
+    public void Should_ReturnNotFoundAndNotPersist_When_TournamentDoesNotExistOnAdd()
     {
         var service = CreateService();
 
-        var (skills, notification) = await service.AddRequiredSkill(Guid.NewGuid(), Guid.NewGuid(),
+        var (skills, notification) = service.AddRequiredSkill(Guid.NewGuid(), Guid.NewGuid(),
             new RequiredSkillRequest(Guid.NewGuid()));
 
         Assert.IsNull(skills);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
-        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnForbiddenAndNotPersist_When_ActorIsNotTheTournamentOrganizer()
+    public void Should_ReturnForbiddenAndNotPersist_When_ActorIsNotTheTournamentOrganizer()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var otherOrganizer = CreateUser("otro@mail.com", "otrog", Role.Organizer);
@@ -93,49 +93,49 @@ public class RequiredSkillServiceTests
         GivenTournamentAndSkill(tournament, skill);
         var service = CreateService();
 
-        var (skills, notification) = await service.AddRequiredSkill(otherOrganizer.Id, tournament.Id,
+        var (skills, notification) = service.AddRequiredSkill(otherOrganizer.Id, tournament.Id,
             new RequiredSkillRequest(skill.Id));
 
         Assert.IsNull(skills);
         Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors[0].Kind);
         Assert.IsEmpty(tournament.RequiredSkills);
-        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnValidationError_When_SkillIdIsEmpty()
+    public void Should_ReturnValidationError_When_SkillIdIsEmpty()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
-        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         var service = CreateService();
 
-        var (skills, notification) = await service.AddRequiredSkill(organizer.Id, tournament.Id,
+        var (skills, notification) = service.AddRequiredSkill(organizer.Id, tournament.Id,
             new RequiredSkillRequest(Guid.Empty));
 
         Assert.IsNull(skills);
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
-        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFoundAndNotPersist_When_SkillDoesNotExist()
+    public void Should_ReturnNotFoundAndNotPersist_When_SkillDoesNotExist()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
-        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         var service = CreateService();
 
-        var (skills, notification) = await service.AddRequiredSkill(organizer.Id, tournament.Id,
+        var (skills, notification) = service.AddRequiredSkill(organizer.Id, tournament.Id,
             new RequiredSkillRequest(Guid.NewGuid()));
 
         Assert.IsNull(skills);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
-        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnDomainErrorsAndNotPersist_When_SkillIsInactive()
+    public void Should_ReturnDomainErrorsAndNotPersist_When_SkillIsInactive()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
@@ -144,16 +144,16 @@ public class RequiredSkillServiceTests
         GivenTournamentAndSkill(tournament, skill);
         var service = CreateService();
 
-        var (skills, notification) = await service.AddRequiredSkill(organizer.Id, tournament.Id,
+        var (skills, notification) = service.AddRequiredSkill(organizer.Id, tournament.Id,
             new RequiredSkillRequest(skill.Id));
 
         Assert.IsNull(skills);
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
-        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnOneConflictPerPlayerAndNotPersist_When_AcceptedPlayersLackTheSkill()
+    public void Should_ReturnOneConflictPerPlayerAndNotPersist_When_AcceptedPlayersLackTheSkill()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var player = CreateUser("bruno@mail.com", "brunop", Role.Player);
@@ -162,85 +162,85 @@ public class RequiredSkillServiceTests
         GivenTournamentAndSkill(tournament, skill, [player]);
         var service = CreateService();
 
-        var (skills, notification) = await service.AddRequiredSkill(organizer.Id, tournament.Id,
+        var (skills, notification) = service.AddRequiredSkill(organizer.Id, tournament.Id,
             new RequiredSkillRequest(skill.Id));
 
         Assert.IsNull(skills);
         CollectionAssert.AreEqual(new[] { "Player 'brunop' does not have the skill declared." },
             notification.Errors.Select(error => error.Message).ToArray());
-        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_RemoveRequiredSkillAndPersist_When_OrganizerOwnsOpenTournament()
+    public void Should_RemoveRequiredSkillAndPersist_When_OrganizerOwnsOpenTournament()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
         var skill = CreateSkill();
         tournament.AddRequiredSkill(skill, []);
-        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         var service = CreateService();
 
-        var notification = await service.RemoveRequiredSkill(organizer.Id, tournament.Id, skill.Id);
+        var notification = service.RemoveRequiredSkill(organizer.Id, tournament.Id, skill.Id);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsEmpty(tournament.RequiredSkills);
-        _tournamentRepository.Verify(r => r.UpdateAsync(tournament), Times.Once);
+        _tournamentRepository.Verify(r => r.Update(tournament), Times.Once);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFoundAndNotPersist_When_TournamentDoesNotExistOnRemove()
+    public void Should_ReturnNotFoundAndNotPersist_When_TournamentDoesNotExistOnRemove()
     {
         var service = CreateService();
 
-        var notification = await service.RemoveRequiredSkill(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var notification = service.RemoveRequiredSkill(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
 
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
-        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnForbiddenAndNotPersist_When_ActorIsNotTheOrganizerOnRemove()
+    public void Should_ReturnForbiddenAndNotPersist_When_ActorIsNotTheOrganizerOnRemove()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
         var skill = CreateSkill();
         tournament.AddRequiredSkill(skill, []);
-        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         var service = CreateService();
 
-        var notification = await service.RemoveRequiredSkill(Guid.NewGuid(), tournament.Id, skill.Id);
+        var notification = service.RemoveRequiredSkill(Guid.NewGuid(), tournament.Id, skill.Id);
 
         Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors[0].Kind);
         Assert.HasCount(1, tournament.RequiredSkills);
-        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnDomainErrorAndNotPersist_When_SkillIsNotRequiredOnRemove()
+    public void Should_ReturnDomainErrorAndNotPersist_When_SkillIsNotRequiredOnRemove()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
-        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         var service = CreateService();
 
-        var notification = await service.RemoveRequiredSkill(organizer.Id, tournament.Id, Guid.NewGuid());
+        var notification = service.RemoveRequiredSkill(organizer.Id, tournament.Id, Guid.NewGuid());
 
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
-        _tournamentRepository.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnRequiredSkills_When_TournamentIsVisible()
+    public void Should_ReturnRequiredSkills_When_TournamentIsVisible()
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
         var skill = CreateSkill();
         tournament.AddRequiredSkill(skill, []);
-        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         var service = CreateService();
 
-        var (skills, notification) = await service.GetRequiredSkills(tournament.Id, isAuthenticated: false);
+        var (skills, notification) = service.GetRequiredSkills(tournament.Id, isAuthenticated: false);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(skills);
@@ -248,11 +248,11 @@ public class RequiredSkillServiceTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFound_When_TournamentDoesNotExistOnGetRequiredSkills()
+    public void Should_ReturnNotFound_When_TournamentDoesNotExistOnGetRequiredSkills()
     {
         var service = CreateService();
 
-        var (skills, notification) = await service.GetRequiredSkills(Guid.NewGuid(), isAuthenticated: false);
+        var (skills, notification) = service.GetRequiredSkills(Guid.NewGuid(), isAuthenticated: false);
 
         Assert.IsNull(skills);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
@@ -261,16 +261,16 @@ public class RequiredSkillServiceTests
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, true)]
-    public async Task Should_HideCancelledTournamentRequiredSkills_Only_When_CallerIsAnonymous(bool isAuthenticated,
+    public void Should_HideCancelledTournamentRequiredSkills_Only_When_CallerIsAnonymous(bool isAuthenticated,
         bool expectedVisible)
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
         typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.Cancelled);
-        _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         var service = CreateService();
 
-        var (skills, notification) = await service.GetRequiredSkills(tournament.Id, isAuthenticated);
+        var (skills, notification) = service.GetRequiredSkills(tournament.Id, isAuthenticated);
 
         Assert.AreEqual(expectedVisible, skills is not null);
         Assert.AreEqual(!expectedVisible, notification.HasErrors);

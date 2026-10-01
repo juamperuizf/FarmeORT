@@ -4,17 +4,17 @@ namespace IDataAccess;
 
 public interface IEnrollmentRepository
 {
-    Task AddAsync(Enrollment enrollment);
+    void Add(Enrollment enrollment);
 
-    Task<Enrollment?> GetByIdAsync(Guid id);
+    Enrollment? GetById(Guid id);
 
-    Task UpdateAsync(Enrollment enrollment);
+    void Update(Enrollment enrollment);
 
-    Task<IReadOnlyList<Enrollment>> GetAllAsync(EnrollmentFilter filter);
+    IReadOnlyList<Enrollment> GetAll(EnrollmentFilter filter);
 
-    Task<bool> ExistsAcceptedAsync(Guid playerId, Guid tournamentId);
+    bool ExistsAccepted(Guid playerId, Guid tournamentId);
 
-    Task<int> CountAcceptedAsync(Guid tournamentId);
+    int CountAccepted(Guid tournamentId);
 
-    Task<IReadOnlyList<User>> GetAcceptedPlayersWithoutSkillAsync(Guid tournamentId, Guid skillId);
+    IReadOnlyList<User> GetAcceptedPlayersWithoutSkill(Guid tournamentId, Guid skillId);
 }

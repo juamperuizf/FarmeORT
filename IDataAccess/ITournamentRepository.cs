@@ -4,13 +4,13 @@ namespace IDataAccess;
 
 public interface ITournamentRepository
 {
-    Task<bool> ExistsByCodeAsync(string code);
+    bool ExistsByCode(string code);
 
-    Task AddAsync(Tournament tournament);
+    void Add(Tournament tournament);
 
-    Task<IReadOnlyList<Tournament>> GetAllAsync(TournamentFilter filter);
+    IReadOnlyList<Tournament> GetAll(TournamentFilter filter);
 
-    Task<Tournament?> GetByIdAsync(Guid id);
+    Tournament? GetById(Guid id);
 
-    Task UpdateAsync(Tournament tournament);
+    void Update(Tournament tournament);
 }

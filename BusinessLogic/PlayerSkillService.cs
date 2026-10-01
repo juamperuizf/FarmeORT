@@ -9,18 +9,18 @@ namespace BusinessLogic;
 public class PlayerSkillService(IUserRepository userRepository, ISkillRepository skillRepository,
     IPlayerSkillRepository playerSkillRepository) : IPlayerSkillService
 {
-    public async Task<(PlayerSkill? PlayerSkill, Notification Notification)> DeclareSkill(Guid playerId,
+    public (PlayerSkill? PlayerSkill, Notification Notification) DeclareSkill(Guid playerId,
         PlayerSkillRequest request)
     {
         var notification = new Notification();
-        var player = await userRepository.GetByIdAsync(playerId);
+        var player = userRepository.GetById(playerId);
         if(player is null)
         {
             notification.AddError("Player was not found.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
-        var skill = await skillRepository.GetByIdAsync(request.SkillId);
+        var skill = skillRepository.GetById(request.SkillId);
         if(skill is null)
         {
             notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
@@ -34,18 +34,18 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
             return (null, domainNotification);
         }
 
-        if(await playerSkillRepository.ExistsAsync(playerId, request.SkillId))
+        if(playerSkillRepository.Exists(playerId, request.SkillId))
         {
             notification.AddError("Skill is already declared.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
-        await playerSkillRepository.AddAsync(playerSkill!);
+        playerSkillRepository.Add(playerSkill!);
         return (playerSkill, domainNotification);
     }
 
-    public async Task<IReadOnlyList<PlayerSkill>> GetSkills(Guid playerId)
+    public IReadOnlyList<PlayerSkill> GetSkills(Guid playerId)
     {
-        return await playerSkillRepository.GetByPlayerIdAsync(playerId);
+        return playerSkillRepository.GetByPlayerId(playerId);
     }
 }

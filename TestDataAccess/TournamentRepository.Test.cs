@@ -33,13 +33,13 @@ public class TournamentRepositoryTests
         _connection.Dispose();
     }
 
-    private async Task<User> AddOrganizerAsync()
+    private User AddOrganizer()
     {
         var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "anag", "hashed-value",
             new DateOnly(1990, 1, 1), Role.Organizer);
         Assert.IsNotNull(organizer);
         _context.Users.Add(organizer);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         return organizer;
     }
 
@@ -62,144 +62,144 @@ public class TournamentRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_PersistTournament_When_TournamentIsAdded()
+    public void Should_PersistTournament_When_TournamentIsAdded()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var tournament = CreateTournament(organizer);
 
-        await _repository.AddAsync(tournament);
+        _repository.Add(tournament);
 
         _context.ChangeTracker.Clear();
-        var stored = await _context.Tournaments.SingleAsync();
+        var stored = _context.Tournaments.Single();
         Assert.AreEqual(tournament.Id, stored.Id);
         Assert.AreEqual("TORNEO1", stored.Code);
         Assert.AreEqual(TournamentStatus.Open, stored.Status);
     }
 
     [TestMethod]
-    public async Task Should_ReturnTrue_When_CodeIsAlreadyRegistered()
+    public void Should_ReturnTrue_When_CodeIsAlreadyRegistered()
     {
-        var organizer = await AddOrganizerAsync();
-        await _repository.AddAsync(CreateTournament(organizer));
+        var organizer = AddOrganizer();
+        _repository.Add(CreateTournament(organizer));
 
-        var exists = await _repository.ExistsByCodeAsync("TORNEO1");
+        var exists = _repository.ExistsByCode("TORNEO1");
 
         Assert.IsTrue(exists);
     }
 
     [TestMethod]
-    public async Task Should_ReturnFalse_When_CodeIsNotRegistered()
+    public void Should_ReturnFalse_When_CodeIsNotRegistered()
     {
-        var exists = await _repository.ExistsByCodeAsync("TORNEO1");
+        var exists = _repository.ExistsByCode("TORNEO1");
 
         Assert.IsFalse(exists);
     }
 
     [TestMethod]
-    public async Task Should_ReturnOnlyTournamentsInVisibleStatuses_When_NoOtherFiltersAreGiven()
+    public void Should_ReturnOnlyTournamentsInVisibleStatuses_When_NoOtherFiltersAreGiven()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var open = CreateTournament(organizer, "TORNEO1");
         var cancelled = CreateTournament(organizer, "TORNEO2");
         SetStatus(cancelled, TournamentStatus.Cancelled);
-        await _repository.AddAsync(open);
-        await _repository.AddAsync(cancelled);
+        _repository.Add(open);
+        _repository.Add(cancelled);
 
         var visibleOnly = new TournamentFilter([TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished]);
-        var tournaments = await _repository.GetAllAsync(visibleOnly);
+        var tournaments = _repository.GetAll(visibleOnly);
 
         CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnOnlyTournamentsOfStatus_When_StatusFilterIsGiven()
+    public void Should_ReturnOnlyTournamentsOfStatus_When_StatusFilterIsGiven()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var open = CreateTournament(organizer, "TORNEO1");
         var inProgress = CreateTournament(organizer, "TORNEO2");
         SetStatus(inProgress, TournamentStatus.InProgress);
-        await _repository.AddAsync(open);
-        await _repository.AddAsync(inProgress);
+        _repository.Add(open);
+        _repository.Add(inProgress);
         var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
 
-        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses, TournamentStatus.InProgress));
+        var tournaments = _repository.GetAll(new TournamentFilter(allStatuses, TournamentStatus.InProgress));
 
         CollectionAssert.AreEqual(new[] { "TORNEO2" }, tournaments.Select(t => t.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnOnlyTournamentsStartingWithinRange_When_DateFiltersAreGiven()
+    public void Should_ReturnOnlyTournamentsStartingWithinRange_When_DateFiltersAreGiven()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var inRange = CreateTournament(organizer, "TORNEO1", startDate: new DateTime(2026, 10, 10));
         var outOfRange = CreateTournament(organizer, "TORNEO2", startDate: new DateTime(2026, 11, 10));
-        await _repository.AddAsync(inRange);
-        await _repository.AddAsync(outOfRange);
+        _repository.Add(inRange);
+        _repository.Add(outOfRange);
         var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
 
-        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses,
+        var tournaments = _repository.GetAll(new TournamentFilter(allStatuses,
             dateFrom: new DateTime(2026, 10, 1), dateTo: new DateTime(2026, 10, 31)));
 
         CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnTournamentsWhoseNameContainsText_When_NameFilterIsGiven()
+    public void Should_ReturnTournamentsWhoseNameContainsText_When_NameFilterIsGiven()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var matching = CreateTournament(organizer, "TORNEO1", "Copa FarmeORT");
         var other = CreateTournament(organizer, "TORNEO2", "Liga de Verano");
-        await _repository.AddAsync(matching);
-        await _repository.AddAsync(other);
+        _repository.Add(matching);
+        _repository.Add(other);
         var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
 
-        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses, name: "farme"));
+        var tournaments = _repository.GetAll(new TournamentFilter(allStatuses, name: "farme"));
 
         CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnTournament_When_IdExists()
+    public void Should_ReturnTournament_When_IdExists()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var tournament = CreateTournament(organizer, "TORNEO1");
-        await _repository.AddAsync(tournament);
+        _repository.Add(tournament);
         _context.ChangeTracker.Clear();
 
-        var found = await _repository.GetByIdAsync(tournament.Id);
+        var found = _repository.GetById(tournament.Id);
 
         Assert.IsNotNull(found);
         Assert.AreEqual("TORNEO1", found.Code);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNull_When_IdDoesNotExist()
+    public void Should_ReturnNull_When_IdDoesNotExist()
     {
-        var organizer = await AddOrganizerAsync();
-        await _repository.AddAsync(CreateTournament(organizer, "TORNEO1"));
+        var organizer = AddOrganizer();
+        _repository.Add(CreateTournament(organizer, "TORNEO1"));
 
-        var found = await _repository.GetByIdAsync(Guid.NewGuid());
+        var found = _repository.GetById(Guid.NewGuid());
 
         Assert.IsNull(found);
     }
 
     [TestMethod]
-    public async Task Should_PersistChanges_When_TournamentIsUpdated()
+    public void Should_PersistChanges_When_TournamentIsUpdated()
     {
-        var organizer = await AddOrganizerAsync();
-        await _repository.AddAsync(CreateTournament(organizer));
+        var organizer = AddOrganizer();
+        _repository.Add(CreateTournament(organizer));
         _context.ChangeTracker.Clear();
-        var tournament = await _repository.GetByIdAsync(_context.Tournaments.Single().Id);
+        var tournament = _repository.GetById(_context.Tournaments.Single().Id);
         Assert.IsNotNull(tournament);
         var start = DateTime.Now.AddDays(10);
         var end = DateTime.Now.AddDays(30);
         tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida", start, end, 32,
             tournament.Organizer, acceptedCount: 0);
 
-        await _repository.UpdateAsync(tournament);
+        _repository.Update(tournament);
 
         _context.ChangeTracker.Clear();
-        var stored = await _context.Tournaments.Include(t => t.Organizer).SingleAsync();
+        var stored = _context.Tournaments.Include(t => t.Organizer).Single();
         Assert.AreEqual("TORNEO1", stored.Code);
         Assert.AreEqual("Copa FarmeORT 2", stored.Name);
         Assert.AreEqual("Descripcion actualizada del torneo valida", stored.Description);
@@ -211,14 +211,14 @@ public class TournamentRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_LoadOrganizer_When_TournamentIsReadById()
+    public void Should_LoadOrganizer_When_TournamentIsReadById()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var tournament = CreateTournament(organizer, "TORNEO1");
-        await _repository.AddAsync(tournament);
+        _repository.Add(tournament);
         _context.ChangeTracker.Clear();
 
-        var found = await _repository.GetByIdAsync(tournament.Id);
+        var found = _repository.GetById(tournament.Id);
 
         Assert.IsNotNull(found);
         Assert.IsNotNull(found.Organizer);
@@ -226,79 +226,79 @@ public class TournamentRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_LoadOrganizer_When_TournamentsAreListed()
+    public void Should_LoadOrganizer_When_TournamentsAreListed()
     {
-        var organizer = await AddOrganizerAsync();
-        await _repository.AddAsync(CreateTournament(organizer, "TORNEO1"));
+        var organizer = AddOrganizer();
+        _repository.Add(CreateTournament(organizer, "TORNEO1"));
         _context.ChangeTracker.Clear();
         var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
 
-        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses));
+        var tournaments = _repository.GetAll(new TournamentFilter(allStatuses));
 
         Assert.AreEqual(organizer.Id, tournaments.Single().Organizer.Id);
     }
 
     [TestMethod]
-    public async Task Should_PersistRequiredSkills_When_TournamentIsUpdatedWithRequiredSkill()
+    public void Should_PersistRequiredSkills_When_TournamentIsUpdatedWithRequiredSkill()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var tournament = CreateTournament(organizer, "TORNEO1");
-        await _repository.AddAsync(tournament);
+        _repository.Add(tournament);
         var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
         Assert.IsNotNull(skill);
         _context.Skills.Add(skill);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         _context.ChangeTracker.Clear();
-        var loaded = await _repository.GetByIdAsync(tournament.Id);
+        var loaded = _repository.GetById(tournament.Id);
         Assert.IsNotNull(loaded);
-        var loadedSkill = await _context.Skills.SingleAsync();
+        var loadedSkill = _context.Skills.Single();
         loaded.AddRequiredSkill(loadedSkill, []);
 
-        await _repository.UpdateAsync(loaded);
+        _repository.Update(loaded);
 
         _context.ChangeTracker.Clear();
-        var stored = await _repository.GetByIdAsync(tournament.Id);
+        var stored = _repository.GetById(tournament.Id);
         Assert.IsNotNull(stored);
         Assert.AreEqual(skill.Id, stored.RequiredSkills.Single().Id);
     }
 
     [TestMethod]
-    public async Task Should_RemoveRequiredSkillLink_When_TournamentIsUpdatedAfterRemoval()
+    public void Should_RemoveRequiredSkillLink_When_TournamentIsUpdatedAfterRemoval()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var tournament = CreateTournament(organizer, "TORNEO1");
         var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
         Assert.IsNotNull(skill);
         tournament.AddRequiredSkill(skill, []);
-        await _repository.AddAsync(tournament);
+        _repository.Add(tournament);
         _context.ChangeTracker.Clear();
-        var loaded = await _repository.GetByIdAsync(tournament.Id);
+        var loaded = _repository.GetById(tournament.Id);
         Assert.IsNotNull(loaded);
         loaded.RemoveRequiredSkill(skill.Id);
 
-        await _repository.UpdateAsync(loaded);
+        _repository.Update(loaded);
 
         _context.ChangeTracker.Clear();
-        var stored = await _repository.GetByIdAsync(tournament.Id);
+        var stored = _repository.GetById(tournament.Id);
         Assert.IsNotNull(stored);
         Assert.IsEmpty(stored.RequiredSkills);
-        Assert.AreEqual(1, await _context.Skills.CountAsync());
+        Assert.AreEqual(1, _context.Skills.Count());
     }
 
     [TestMethod]
-    public async Task Should_ReturnOnlyTournamentsRequiringSkill_When_RequiredSkillFilterIsGiven()
+    public void Should_ReturnOnlyTournamentsRequiringSkill_When_RequiredSkillFilterIsGiven()
     {
-        var organizer = await AddOrganizerAsync();
+        var organizer = AddOrganizer();
         var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
         Assert.IsNotNull(skill);
         var requiring = CreateTournament(organizer, "TORNEO1");
         requiring.AddRequiredSkill(skill, []);
-        await _repository.AddAsync(requiring);
-        await _repository.AddAsync(CreateTournament(organizer, "TORNEO2"));
+        _repository.Add(requiring);
+        _repository.Add(CreateTournament(organizer, "TORNEO2"));
         _context.ChangeTracker.Clear();
         var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
 
-        var tournaments = await _repository.GetAllAsync(new TournamentFilter(allStatuses, requiredSkillId: skill.Id));
+        var tournaments = _repository.GetAll(new TournamentFilter(allStatuses, requiredSkillId: skill.Id));
 
         CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }

@@ -6,24 +6,24 @@ namespace DataAccess.Repositories;
 
 public class PlayerSkillRepository(FarmeOrtDbContext context) : IPlayerSkillRepository
 {
-    public async Task<bool> ExistsAsync(Guid playerId, Guid skillId)
+    public bool Exists(Guid playerId, Guid skillId)
     {
-        return await context.PlayerSkills.AnyAsync(declaration =>
+        return context.PlayerSkills.Any(declaration =>
             declaration.PlayerId == playerId && declaration.SkillId == skillId);
     }
 
-    public async Task AddAsync(PlayerSkill playerSkill)
+    public void Add(PlayerSkill playerSkill)
     {
         context.PlayerSkills.Add(playerSkill);
-        await context.SaveChangesAsync();
+        context.SaveChanges();
     }
 
-    public async Task<IReadOnlyList<PlayerSkill>> GetByPlayerIdAsync(Guid playerId)
+    public IReadOnlyList<PlayerSkill> GetByPlayerId(Guid playerId)
     {
-        return await context.PlayerSkills
+        return context.PlayerSkills
             .Include(declaration => declaration.Skill)
             .Where(declaration => declaration.PlayerId == playerId)
             .OrderBy(declaration => declaration.Skill.Code)
-            .ToListAsync();
+            .ToList();
     }
 }

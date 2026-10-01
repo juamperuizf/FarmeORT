@@ -12,9 +12,9 @@ public class AuthController(IUserService userService, IAuthService authService) 
 {
     [HttpPost("register")]
     [AllowAnonymous]
-    public async Task<IActionResult> Register(RegisterUserRequest request)
+    public IActionResult Register(RegisterUserRequest request)
     {
-        var (user, notification) = await userService.RegisterUser(request);
+        var (user, notification) = userService.RegisterUser(request);
 
         if(notification.HasErrors)
         {
@@ -26,9 +26,9 @@ public class AuthController(IUserService userService, IAuthService authService) 
 
     [HttpPost("login")]
     [AllowAnonymous]
-    public async Task<IActionResult> Login(LoginRequest request)
+    public IActionResult Login(LoginRequest request)
     {
-        var (response, notification) = await authService.Login(request);
+        var (response, notification) = authService.Login(request);
 
         if(notification.HasErrors)
         {

@@ -32,172 +32,172 @@ public class UserServiceTests
     }
 
     [TestMethod]
-    public async Task Should_RegisterPlayerWithHashedPasswordAndInitialElo_When_DataIsValid()
+    public void Should_RegisterPlayerWithHashedPasswordAndInitialElo_When_DataIsValid()
     {
         _passwordHasher.Setup(h => h.Hash("StrongPassword#123")).Returns("hashed-value");
         var service = CreateService();
 
-        var (user, notification) = await service.RegisterUser(ValidRequest());
+        var (user, notification) = service.RegisterUser(ValidRequest());
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(user);
         Assert.AreEqual(Role.Player, user.Role);
         Assert.AreEqual(1200, user.Elo);
         Assert.AreEqual("hashed-value", user.PasswordHash);
-        _userRepository.Verify(r => r.AddAsync(user), Times.Once);
+        _userRepository.Verify(r => r.Add(user), Times.Once);
     }
 
     [TestMethod]
-    public async Task Should_ReturnErrorsWithoutThrowing_When_EmailFormatIsInvalid()
+    public void Should_ReturnErrorsWithoutThrowing_When_EmailFormatIsInvalid()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
         var service = CreateService();
         var request = new RegisterUserRequest("Bruno", "Perez", "bruno-mail.com", "brunop",
             "StrongPassword#123", new DateOnly(2005, 3, 15));
 
-        var (user, notification) = await service.RegisterUser(request);
+        var (user, notification) = service.RegisterUser(request);
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
-        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnErrorAndNotSave_When_EmailIsAlreadyRegistered()
+    public void Should_ReturnErrorAndNotSave_When_EmailIsAlreadyRegistered()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
-        _userRepository.Setup(r => r.ExistsByEmailAsync("bruno@mail.com")).ReturnsAsync(true);
+        _userRepository.Setup(r => r.ExistsByEmail("bruno@mail.com")).Returns(true);
         var service = CreateService();
 
-        var (user, notification) = await service.RegisterUser(ValidRequest());
-
-        Assert.IsNull(user);
-        Assert.IsTrue(notification.HasErrors);
-        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
-        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
-    }
-
-    [TestMethod]
-    public async Task Should_ReturnErrorAndNotSave_When_NicknameIsAlreadyRegistered()
-    {
-        _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
-        _userRepository.Setup(r => r.ExistsByNicknameAsync("brunop")).ReturnsAsync(true);
-        var service = CreateService();
-
-        var (user, notification) = await service.RegisterUser(ValidRequest());
+        var (user, notification) = service.RegisterUser(ValidRequest());
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
-        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnError_When_PasswordIsShorterThanFifteenCharacters()
+    public void Should_ReturnErrorAndNotSave_When_NicknameIsAlreadyRegistered()
+    {
+        _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
+        _userRepository.Setup(r => r.ExistsByNickname("brunop")).Returns(true);
+        var service = CreateService();
+
+        var (user, notification) = service.RegisterUser(ValidRequest());
+
+        Assert.IsNull(user);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnError_When_PasswordIsShorterThanFifteenCharacters()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
         var service = CreateService();
 
-        var (user, notification) = await service.RegisterUser(RequestWithPassword("Short1#"));
+        var (user, notification) = service.RegisterUser(RequestWithPassword("Short1#"));
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
     }
 
     [TestMethod]
-    public async Task Should_ReturnError_When_PasswordIsLongerThanTwentyFiveCharacters()
+    public void Should_ReturnError_When_PasswordIsLongerThanTwentyFiveCharacters()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
         var service = CreateService();
 
-        var (user, notification) = await service.RegisterUser(RequestWithPassword("StrongPassword#12345678900"));
+        var (user, notification) = service.RegisterUser(RequestWithPassword("StrongPassword#12345678900"));
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
     }
 
     [TestMethod]
-    public async Task Should_ReturnError_When_PasswordHasNoUppercase()
+    public void Should_ReturnError_When_PasswordHasNoUppercase()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
         var service = CreateService();
 
-        var (user, notification) = await service.RegisterUser(RequestWithPassword("weakpassword#123"));
+        var (user, notification) = service.RegisterUser(RequestWithPassword("weakpassword#123"));
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
     }
 
     [TestMethod]
-    public async Task Should_ReturnError_When_PasswordHasNoLowercase()
+    public void Should_ReturnError_When_PasswordHasNoLowercase()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
         var service = CreateService();
 
-        var (user, notification) = await service.RegisterUser(RequestWithPassword("WEAKPASSWORD#123"));
+        var (user, notification) = service.RegisterUser(RequestWithPassword("WEAKPASSWORD#123"));
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
     }
 
     [TestMethod]
-    public async Task Should_ReturnError_When_PasswordHasNoNumber()
+    public void Should_ReturnError_When_PasswordHasNoNumber()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
         var service = CreateService();
 
-        var (user, notification) = await service.RegisterUser(RequestWithPassword("WeakPassword#Only"));
+        var (user, notification) = service.RegisterUser(RequestWithPassword("WeakPassword#Only"));
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
     }
 
     [TestMethod]
-    public async Task Should_ReturnError_When_PasswordHasNoSymbol()
+    public void Should_ReturnError_When_PasswordHasNoSymbol()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
         var service = CreateService();
 
-        var (user, notification) = await service.RegisterUser(RequestWithPassword("WeakPassword1234"));
+        var (user, notification) = service.RegisterUser(RequestWithPassword("WeakPassword1234"));
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
     }
 
     [TestMethod]
-    public async Task Should_ReturnError_When_PasswordIsNull()
+    public void Should_ReturnError_When_PasswordIsNull()
     {
         _passwordHasher.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed-value");
         var service = CreateService();
 
-        var (user, notification) = await service.RegisterUser(RequestWithPassword(null!));
+        var (user, notification) = service.RegisterUser(RequestWithPassword(null!));
 
         Assert.IsNull(user);
         Assert.HasCount(1, notification.Errors);
         Assert.AreEqual("Password can't be null or empty.", notification.Errors[0].Message);
-        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_NotHashPassword_When_PasswordIsMissing()
+    public void Should_NotHashPassword_When_PasswordIsMissing()
     {
         var service = CreateService();
 
-        await service.RegisterUser(RequestWithPassword(null!));
+        service.RegisterUser(RequestWithPassword(null!));
 
         _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnErrorsWithoutThrowing_When_AllFieldsAreMissing()
+    public void Should_ReturnErrorsWithoutThrowing_When_AllFieldsAreMissing()
     {
         var service = CreateService();
         var request = new RegisterUserRequest(null!, null!, null!, null!, null!, default);
 
-        var (user, notification) = await service.RegisterUser(request);
+        var (user, notification) = service.RegisterUser(request);
 
         Assert.IsNull(user);
         Assert.IsTrue(notification.HasErrors);
-        _userRepository.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
     }
 }

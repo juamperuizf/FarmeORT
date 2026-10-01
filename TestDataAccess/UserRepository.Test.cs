@@ -41,14 +41,14 @@ public class UserRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_PersistUser_When_UserIsAdded()
+    public void Should_PersistUser_When_UserIsAdded()
     {
         var user = CreateUser();
 
-        await _repository.AddAsync(user);
+        _repository.Add(user);
 
         _context.ChangeTracker.Clear();
-        var stored = await _context.Users.SingleAsync();
+        var stored = _context.Users.Single();
         Assert.AreEqual(user.Id, stored.Id);
         Assert.AreEqual("bruno@mail.com", stored.Email);
         Assert.AreEqual("hashed-value", stored.PasswordHash);
@@ -58,100 +58,100 @@ public class UserRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnTrue_When_EmailIsAlreadyRegistered()
+    public void Should_ReturnTrue_When_EmailIsAlreadyRegistered()
     {
-        await _repository.AddAsync(CreateUser(email: "bruno@mail.com"));
+        _repository.Add(CreateUser(email: "bruno@mail.com"));
 
-        var exists = await _repository.ExistsByEmailAsync("bruno@mail.com");
+        var exists = _repository.ExistsByEmail("bruno@mail.com");
 
         Assert.IsTrue(exists);
     }
 
     [TestMethod]
-    public async Task Should_ReturnFalse_When_EmailIsNotRegistered()
+    public void Should_ReturnFalse_When_EmailIsNotRegistered()
     {
-        await _repository.AddAsync(CreateUser(email: "bruno@mail.com"));
+        _repository.Add(CreateUser(email: "bruno@mail.com"));
 
-        var exists = await _repository.ExistsByEmailAsync("other@mail.com");
+        var exists = _repository.ExistsByEmail("other@mail.com");
 
         Assert.IsFalse(exists);
     }
 
     [TestMethod]
-    public async Task Should_ReturnTrue_When_NicknameIsAlreadyRegistered()
+    public void Should_ReturnTrue_When_NicknameIsAlreadyRegistered()
     {
-        await _repository.AddAsync(CreateUser(nickname: "brunop"));
+        _repository.Add(CreateUser(nickname: "brunop"));
 
-        var exists = await _repository.ExistsByNicknameAsync("brunop");
+        var exists = _repository.ExistsByNickname("brunop");
 
         Assert.IsTrue(exists);
     }
 
     [TestMethod]
-    public async Task Should_ReturnFalse_When_NicknameIsNotRegistered()
+    public void Should_ReturnFalse_When_NicknameIsNotRegistered()
     {
-        await _repository.AddAsync(CreateUser(nickname: "brunop"));
+        _repository.Add(CreateUser(nickname: "brunop"));
 
-        var exists = await _repository.ExistsByNicknameAsync("otherNick");
+        var exists = _repository.ExistsByNickname("otherNick");
 
         Assert.IsFalse(exists);
     }
 
     [TestMethod]
-    public async Task Should_ThrowDbUpdateException_When_EmailIsDuplicated()
+    public void Should_ThrowDbUpdateException_When_EmailIsDuplicated()
     {
-        await _repository.AddAsync(CreateUser(email: "bruno@mail.com", nickname: "brunop"));
+        _repository.Add(CreateUser(email: "bruno@mail.com", nickname: "brunop"));
         var duplicated = CreateUser(email: "bruno@mail.com", nickname: "otherNick");
 
-        await Assert.ThrowsExactlyAsync<DbUpdateException>(() => _repository.AddAsync(duplicated));
+        Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(duplicated));
     }
 
     [TestMethod]
-    public async Task Should_ThrowDbUpdateException_When_NicknameIsDuplicated()
+    public void Should_ThrowDbUpdateException_When_NicknameIsDuplicated()
     {
-        await _repository.AddAsync(CreateUser(email: "bruno@mail.com", nickname: "brunop"));
+        _repository.Add(CreateUser(email: "bruno@mail.com", nickname: "brunop"));
         var duplicated = CreateUser(email: "other@mail.com", nickname: "brunop");
 
-        await Assert.ThrowsExactlyAsync<DbUpdateException>(() => _repository.AddAsync(duplicated));
+        Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(duplicated));
     }
 
     [TestMethod]
-    public async Task Should_ReturnUser_When_EmailIsRegistered()
+    public void Should_ReturnUser_When_EmailIsRegistered()
     {
-        await _repository.AddAsync(CreateUser(email: "bruno@mail.com"));
+        _repository.Add(CreateUser(email: "bruno@mail.com"));
         _context.ChangeTracker.Clear();
 
-        var found = await _repository.GetByEmailAsync("bruno@mail.com");
+        var found = _repository.GetByEmail("bruno@mail.com");
 
         Assert.IsNotNull(found);
         Assert.AreEqual("bruno@mail.com", found.Email);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNull_When_EmailIsNotRegistered()
+    public void Should_ReturnNull_When_EmailIsNotRegistered()
     {
-        var found = await _repository.GetByEmailAsync("missing@mail.com");
+        var found = _repository.GetByEmail("missing@mail.com");
 
         Assert.IsNull(found);
     }
 
     [TestMethod]
-    public async Task Should_ReturnUser_When_IdIsRegistered()
+    public void Should_ReturnUser_When_IdIsRegistered()
     {
         var user = CreateUser();
-        await _repository.AddAsync(user);
+        _repository.Add(user);
         _context.ChangeTracker.Clear();
 
-        var found = await _repository.GetByIdAsync(user.Id);
+        var found = _repository.GetById(user.Id);
 
         Assert.IsNotNull(found);
         Assert.AreEqual(user.Id, found.Id);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNull_When_IdIsNotRegistered()
+    public void Should_ReturnNull_When_IdIsNotRegistered()
     {
-        var found = await _repository.GetByIdAsync(Guid.NewGuid());
+        var found = _repository.GetById(Guid.NewGuid());
 
         Assert.IsNull(found);
     }

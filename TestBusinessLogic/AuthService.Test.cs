@@ -21,18 +21,18 @@ public class AuthServiceTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnTokenAndUserData_When_CredentialsAreValid()
+    public void Should_ReturnTokenAndUserData_When_CredentialsAreValid()
     {
         var (user, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashed-value", new DateOnly(2005, 3, 15), Role.Player);
         Assert.IsNotNull(user);
-        _userRepository.Setup(r => r.GetByEmailAsync("bruno@mail.com")).ReturnsAsync(user);
+        _userRepository.Setup(r => r.GetByEmail("bruno@mail.com")).Returns(user);
         _passwordHasher.Setup(h => h.Verify("StrongPassword#123", "hashed-value")).Returns(true);
         _tokenGenerator.Setup(t => t.GenerateToken(user.Id, Role.Player)).Returns("token-value");
         var service = CreateService();
         var request = new LoginRequest("bruno@mail.com", "StrongPassword#123");
 
-        var (response, notification) = await service.Login(request);
+        var (response, notification) = service.Login(request);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(response);
@@ -42,13 +42,13 @@ public class AuthServiceTests
     }
 
     [TestMethod]
-    public async Task Should_ReportAuthenticationFailure_When_EmailDoesNotExist()
+    public void Should_ReportAuthenticationFailure_When_EmailDoesNotExist()
     {
-        _userRepository.Setup(r => r.GetByEmailAsync("missing@mail.com")).ReturnsAsync((User?)null);
+        _userRepository.Setup(r => r.GetByEmail("missing@mail.com")).Returns((User?)null);
         var service = CreateService();
         var request = new LoginRequest("missing@mail.com", "StrongPassword#123");
 
-        var (response, notification) = await service.Login(request);
+        var (response, notification) = service.Login(request);
 
         Assert.IsNull(response);
         Assert.HasCount(1, notification.Errors);
@@ -57,17 +57,17 @@ public class AuthServiceTests
     }
 
     [TestMethod]
-    public async Task Should_ReportAuthenticationFailure_When_PasswordIsIncorrect()
+    public void Should_ReportAuthenticationFailure_When_PasswordIsIncorrect()
     {
         var (user, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashed-value", new DateOnly(2005, 3, 15), Role.Player);
         Assert.IsNotNull(user);
-        _userRepository.Setup(r => r.GetByEmailAsync("bruno@mail.com")).ReturnsAsync(user);
+        _userRepository.Setup(r => r.GetByEmail("bruno@mail.com")).Returns(user);
         _passwordHasher.Setup(h => h.Verify("WrongPassword#123", "hashed-value")).Returns(false);
         var service = CreateService();
         var request = new LoginRequest("bruno@mail.com", "WrongPassword#123");
 
-        var (response, notification) = await service.Login(request);
+        var (response, notification) = service.Login(request);
 
         Assert.IsNull(response);
         Assert.HasCount(1, notification.Errors);
@@ -76,28 +76,28 @@ public class AuthServiceTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnError_When_EmailIsEmpty()
+    public void Should_ReturnError_When_EmailIsEmpty()
     {
         var service = CreateService();
         var request = new LoginRequest(string.Empty, "StrongPassword#123");
 
-        var (response, notification) = await service.Login(request);
+        var (response, notification) = service.Login(request);
 
         Assert.IsNull(response);
         Assert.IsTrue(notification.HasErrors);
-        _userRepository.Verify(r => r.GetByEmailAsync(It.IsAny<string>()), Times.Never);
+        _userRepository.Verify(r => r.GetByEmail(It.IsAny<string>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnError_When_PasswordIsEmpty()
+    public void Should_ReturnError_When_PasswordIsEmpty()
     {
         var service = CreateService();
         var request = new LoginRequest("bruno@mail.com", string.Empty);
 
-        var (response, notification) = await service.Login(request);
+        var (response, notification) = service.Login(request);
 
         Assert.IsNull(response);
         Assert.IsTrue(notification.HasErrors);
-        _userRepository.Verify(r => r.GetByEmailAsync(It.IsAny<string>()), Times.Never);
+        _userRepository.Verify(r => r.GetByEmail(It.IsAny<string>()), Times.Never);
     }
 }
