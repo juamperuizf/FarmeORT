@@ -9,7 +9,13 @@ public class RoundService(ITournamentRepository tournamentRepository) : IRoundSe
 {
     public (RoundGenerationResponse? Response, Notification Notification) GenerateRound(Guid actorId, Guid tournamentId)
     {
-        _ = tournamentRepository.GetById(tournamentId);
-        return (null, new Notification());
+        var tournament = tournamentRepository.GetById(tournamentId);
+        var notification = new Notification();
+        if(tournament is null)
+        {
+            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+        }
+
+        return (null, notification);
     }
 }
