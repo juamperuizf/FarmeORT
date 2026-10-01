@@ -151,4 +151,18 @@ public class PlayerSkillServiceTests
         Assert.IsFalse(notification.HasErrors);
         _playerSkillRepository.Verify(r => r.Remove(declaration), Times.Once);
     }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundAndNotRemove_When_PlayerHasNotDeclaredTheSkill()
+    {
+        var playerId = Guid.NewGuid();
+        var skillId = Guid.NewGuid();
+        var service = CreateService();
+
+        var notification = service.RemoveSkill(playerId, skillId);
+
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _playerSkillRepository.Verify(r => r.GetByPlayerAndSkill(playerId, skillId), Times.Once);
+        _playerSkillRepository.Verify(r => r.Remove(It.IsAny<PlayerSkill>()), Times.Never);
+    }
 }
