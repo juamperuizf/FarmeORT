@@ -57,7 +57,10 @@ public class Tournament
     public (Round? Round, Notification Notification) GenerateRound(IReadOnlyList<User> acceptedPlayers,
         IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector)
     {
-        return (null, new Notification());
+        var round = new Round(this, _rounds.Count + 1, matchmakingStrategy.Pair(acceptedPlayers));
+        _rounds.Add(round);
+        Status = TournamentStatus.InProgress;
+        return (round, new Notification());
     }
 
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,

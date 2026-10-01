@@ -4,6 +4,21 @@ namespace Domain.Entities;
 
 public class Battle
 {
+    private Battle()
+    {
+    }
+
+    internal Battle(Round round, User playerA, User playerB)
+    {
+        Id = Guid.NewGuid();
+        Round = round;
+        PlayerA = playerA;
+        PlayerB = playerB;
+        StartingPlayer = playerA;
+        CurrentPlayer = StartingPlayer;
+        Status = BattleStatus.Pending;
+    }
+
     public Guid Id { get; private set; }
 
     public Round Round { get; private set; } = null!;
