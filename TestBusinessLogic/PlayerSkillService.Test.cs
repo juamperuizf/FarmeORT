@@ -146,11 +146,13 @@ public class PlayerSkillServiceTests
         var (declaration, _) = PlayerSkill.Create(player, skill, 4, new DateOnly(2026, 9, 29));
         Assert.IsNotNull(declaration);
         _playerSkillRepository.Setup(r => r.GetByPlayerAndSkill(player.Id, skill.Id)).Returns(declaration);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(player.Id)).Returns([]);
         var service = CreateService();
 
         var notification = service.RemoveSkill(player.Id, skill.Id);
 
         Assert.IsFalse(notification.HasErrors);
+        _enrollmentRepository.Verify(r => r.GetByPlayerId(player.Id), Times.Once);
         _playerSkillRepository.Verify(r => r.Remove(declaration), Times.Once);
     }
 
@@ -165,6 +167,7 @@ public class PlayerSkillServiceTests
 
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
         _playerSkillRepository.Verify(r => r.GetByPlayerAndSkill(playerId, skillId), Times.Once);
+        _enrollmentRepository.Verify(r => r.GetByPlayerId(It.IsAny<Guid>()), Times.Never);
         _playerSkillRepository.Verify(r => r.Remove(It.IsAny<PlayerSkill>()), Times.Never);
     }
 
