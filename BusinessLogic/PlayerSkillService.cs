@@ -51,8 +51,15 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
 
     public Notification RemoveSkill(Guid playerId, Guid skillId)
     {
+        var notification = new Notification();
         var declaration = playerSkillRepository.GetByPlayerAndSkill(playerId, skillId);
-        playerSkillRepository.Remove(declaration!);
-        return new Notification();
+        if(declaration is null)
+        {
+            notification.AddError("Skill is not declared by the player.", NotificationErrorKind.NotFound);
+            return notification;
+        }
+
+        playerSkillRepository.Remove(declaration);
+        return notification;
     }
 }
