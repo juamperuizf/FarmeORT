@@ -44,7 +44,9 @@ namespace DataAccess.Migrations
 
                     b.HasIndex("PlayerId");
 
-                    b.HasIndex("TournamentId");
+                    b.HasIndex("TournamentId", "PlayerId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 0");
 
                     b.ToTable("Enrollments");
                 });

@@ -244,7 +244,7 @@ public class TournamentTest
         var end = DateTime.Now.AddDays(30);
 
         var notification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida", start,
-            end, 32, newOrganizer);
+            end, 32, newOrganizer, 0);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreEqual("Copa FarmeORT 2", tournament.Name);
@@ -268,7 +268,7 @@ public class TournamentTest
         typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
 
         var notification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
-            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, CreateOrganizer());
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, CreateOrganizer(), 0);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
         Assert.AreEqual("Only an open tournament can be modified.", notification.Errors.Single().Message);
@@ -282,7 +282,27 @@ public class TournamentTest
         DateTime? endDate = null, int capacity = 32, User? organizer = null)
     {
         return tournament.Update(name, description, startDate ?? DateTime.Now.AddDays(10),
-            endDate ?? DateTime.Now.AddDays(30), capacity, organizer ?? CreateOrganizer());
+            endDate ?? DateTime.Now.AddDays(30), capacity, organizer ?? CreateOrganizer(), 0);
+    }
+
+    [TestMethod]
+    [DataRow(5, true)]
+    [DataRow(4, false)]
+    public void Should_ValidateCapacityAgainstAcceptedCount_When_TournamentIsUpdated(int acceptedCount, bool fails)
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateOpenTournament(organizer);
+
+        var notification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            tournament.StartDate, tournament.EndDate, 4, organizer, acceptedCount);
+
+        Assert.AreEqual(fails, notification.HasErrors);
+        Assert.AreEqual(fails ? 16 : 4, tournament.Capacity);
+        Assert.AreEqual(fails ? "Copa FarmeORT" : "Copa FarmeORT 2", tournament.Name);
+        if(fails)
+        {
+            Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        }
     }
 
     [TestMethod]

@@ -131,7 +131,7 @@ public class Tournament
     }
 
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
-        int capacity, User organizer)
+        int capacity, User organizer, int acceptedCount)
     {
         var notification = new Notification();
 
@@ -145,6 +145,7 @@ public class Tournament
         ValidateDescription(description, notification);
         ValidateEndDate(startDate, endDate, notification);
         ValidateCapacity(capacity, notification);
+        ValidateAcceptedCount(capacity, acceptedCount, notification);
         ValidateOrganizer(organizer, notification);
 
         if(notification.HasErrors)
@@ -242,6 +243,15 @@ public class Tournament
         if(status != TournamentStatus.Open)
         {
             notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
+        }
+    }
+
+    private static void ValidateAcceptedCount(int capacity, int acceptedCount, Notification notification)
+    {
+        if(capacity < acceptedCount)
+        {
+            notification.AddError("Capacity cannot be smaller than the number of accepted enrollments.",
+                NotificationErrorKind.Conflict);
         }
     }
 

@@ -1,26 +1,42 @@
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 
 namespace TestDomain;
 
 [TestClass]
 public class EnrollmentTest
 {
+    private static User CreateUser(Role role)
+    {
+        var (user, _) = User.Create("Ana", "Gomez", $"{role}@mail.com", $"user{role}", "hashed-value",
+            new DateOnly(1990, 1, 1), role);
+        Assert.IsNotNull(user);
+        return user;
+    }
+
+    private static Tournament CreateTournament(TournamentStatus status = TournamentStatus.Open)
+    {
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateUser(Role.Organizer));
+        Assert.IsNotNull(tournament);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+        return tournament;
+    }
+
+    private static Enrollment CreateEnrollment()
+    {
+        return Enrollment.Create(CreateUser(Role.Player), CreateTournament(), DateTime.UtcNow, false, 0, []).Enrollment!;
+    }
+
     [TestMethod]
     public void Should_GenerateDifferentIds_When_TwoEnrollmentsAreCreated()
     {
-        var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
-            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
-        var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "anag",
-            "hashedPassword", new DateOnly(1990, 1, 1), Role.Organizer);
-        Assert.IsNotNull(player);
-        Assert.IsNotNull(organizer);
-        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
-            new DateTime(2026, 10, 1), new DateTime(2026, 10, 15), 16, organizer);
-        Assert.IsNotNull(tournament);
+        var player = CreateUser(Role.Player);
+        var tournament = CreateTournament();
 
-        var enrollment1 = new Enrollment(player, tournament, new DateTime(2026, 9, 12, 14, 30, 0));
-        var enrollment2 = new Enrollment(player, tournament, new DateTime(2026, 9, 12, 14, 31, 0));
+        var enrollment1 = Enrollment.Create(player, tournament, new DateTime(2026, 9, 12, 14, 30, 0), false, 0, []).Enrollment!;
+        var enrollment2 = Enrollment.Create(player, tournament, new DateTime(2026, 9, 12, 14, 31, 0), false, 0, []).Enrollment!;
 
         Assert.AreNotEqual(enrollment1.Id, enrollment2.Id);
     }
@@ -28,18 +44,11 @@ public class EnrollmentTest
     [TestMethod]
     public void Should_CreateEnrollmentAsAccepted_When_EnrollmentIsCreated()
     {
-        var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
-            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
-        var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "anag",
-            "hashedPassword", new DateOnly(1990, 1, 1), Role.Organizer);
-        Assert.IsNotNull(player);
-        Assert.IsNotNull(organizer);
-        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
-            new DateTime(2026, 10, 1), new DateTime(2026, 10, 15), 16, organizer);
-        Assert.IsNotNull(tournament);
+        var player = CreateUser(Role.Player);
+        var tournament = CreateTournament();
         var registeredAt = new DateTime(2026, 9, 12, 14, 30, 0);
 
-        var enrollment = new Enrollment(player, tournament, registeredAt);
+        var enrollment = Enrollment.Create(player, tournament, registeredAt, false, 0, []).Enrollment!;
 
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
     }
@@ -51,5 +60,86 @@ public class EnrollmentTest
 
         Assert.AreEqual(Guid.Empty, enrollment.Id);
         Assert.IsNull(enrollment.Player);
+    }
+
+    [TestMethod]
+    [DataRow("role", NotificationErrorKind.Forbidden)]
+    [DataRow("InProgress", NotificationErrorKind.Conflict)]
+    [DataRow("Finished", NotificationErrorKind.Conflict)]
+    [DataRow("Cancelled", NotificationErrorKind.Conflict)]
+    [DataRow("duplicate", NotificationErrorKind.Conflict)]
+    [DataRow("full", NotificationErrorKind.Conflict)]
+    [DataRow("missingSkill", NotificationErrorKind.Conflict)]
+    public void Should_RejectEnrollment_When_RegistrationRulesAreNotSatisfied(string scenario,
+        NotificationErrorKind expectedKind)
+    {
+        var player = CreateUser(scenario == "role" ? Role.Organizer : Role.Player);
+        var status = Enum.TryParse<TournamentStatus>(scenario, out var parsed) ? parsed : TournamentStatus.Open;
+        var tournament = CreateTournament(status);
+        if(scenario == "missingSkill")
+        {
+            var (skill, _) = Skill.Create("SKILL1", "Skill Uno", "Sample skill description", "Meme", 3);
+            Assert.IsNotNull(skill);
+            tournament.AddRequiredSkill(skill, []);
+        }
+
+        var (enrollment, notification) = Enrollment.Create(player, tournament, DateTime.UtcNow,
+            scenario == "duplicate", scenario == "full" ? 4 : 0, []);
+
+        Assert.IsNull(enrollment);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == expectedKind));
+    }
+
+    [TestMethod]
+    public void Should_CreateAcceptedEnrollment_When_RegistrationRulesAreSatisfied()
+    {
+        var player = CreateUser(Role.Player);
+        var tournament = CreateTournament();
+        var registeredAt = DateTime.UtcNow;
+
+        var (enrollment, notification) = Enrollment.Create(player, tournament, registeredAt, false, 3, []);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(enrollment);
+        Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
+        Assert.AreEqual(registeredAt, enrollment.RegisteredAt);
+        Assert.AreEqual(player, enrollment.Player);
+        Assert.AreEqual(tournament, enrollment.Tournament);
+    }
+
+    [TestMethod]
+    public void Should_KeepEnrollmentHistory_When_AcceptedEnrollmentIsCancelled()
+    {
+        var enrollment = CreateEnrollment();
+        var id = enrollment.Id;
+        var registeredAt = enrollment.RegisteredAt;
+
+        var notification = enrollment.Cancel();
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(EnrollmentStatus.Cancelled, enrollment.Status);
+        Assert.AreEqual(id, enrollment.Id);
+        Assert.AreEqual(registeredAt, enrollment.RegisteredAt);
+    }
+
+    [TestMethod]
+    [DataRow(EnrollmentStatus.Cancelled, TournamentStatus.Open)]
+    [DataRow(EnrollmentStatus.Eliminated, TournamentStatus.Open)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.InProgress)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Finished)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Cancelled)]
+    public void Should_RejectCancellation_When_EnrollmentOrTournamentStateIsInvalid(EnrollmentStatus status,
+        TournamentStatus tournamentStatus)
+    {
+        var enrollment = CreateEnrollment();
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament, tournamentStatus);
+
+        var notification = enrollment.Cancel();
+
+        Assert.IsTrue(notification.HasErrors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        Assert.AreEqual(status, enrollment.Status);
     }
 }

@@ -1,6 +1,9 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text;
 using DataAccess.Security;
 using Domain.Entities;
 using Domain.Enums;
@@ -10,6 +13,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.Tokens;
 using Models;
 using Moq;
 using WebApi;
@@ -34,6 +38,21 @@ public class RequiredSkillsControllerTests
         return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role);
     }
 
+    private static string TokenWithUserId(string? userId)
+    {
+        var claims = new List<Claim> { new(ClaimTypes.Role, nameof(Role.Organizer)) };
+        if(userId is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.NameIdentifier, userId));
+        }
+
+        var credentials = new SigningCredentials(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwt.SigningKey)), SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(claims: claims, expires: DateTime.UtcNow.AddMinutes(5),
+            signingCredentials: credentials);
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
     private WebApplication CreateApplication()
     {
         var builder = WebApplication.CreateBuilder();
@@ -46,6 +65,63 @@ public class RequiredSkillsControllerTests
         var app = builder.Build();
         app.MapControllers();
         return app;
+    }
+
+    [TestMethod]
+    public async Task Should_IncludeBearerChallenge_When_RequiredSkillTokenIsMissing()
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = await client.PostAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}/required-skills",
+            new RequiredSkillRequest(Guid.NewGuid()));
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        Assert.AreEqual("Bearer", result.Headers.WwwAuthenticate.SingleOrDefault()?.Scheme);
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("not-a-guid")]
+    [DataRow("00000000-0000-0000-0000-000000000000")]
+    public async Task Should_ReturnUnauthorized_When_RequiredSkillTokenHasInvalidUserId(string? userId)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TokenWithUserId(userId));
+
+        using var result = await client.PostAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}/required-skills",
+            new RequiredSkillRequest(Guid.NewGuid()));
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _requiredSkillService.Verify(s => s.AddRequiredSkill(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<RequiredSkillRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow("bearer")]
+    [DataRow("BEARER")]
+    public async Task Should_AcceptBearerSchemeRegardlessOfCase_When_PostingRequiredSkill(string scheme)
+    {
+        var organizerId = Guid.NewGuid();
+        var tournamentId = Guid.NewGuid();
+        _requiredSkillService.Setup(s => s.AddRequiredSkill(organizerId, tournamentId, It.IsAny<RequiredSkillRequest>()))
+            .ReturnsAsync(([], new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(scheme,
+            TokenFor(organizerId, Role.Organizer));
+
+        using var result = await client.PostAsJsonAsync($"/api/tournaments/{tournamentId}/required-skills",
+            new RequiredSkillRequest(Guid.NewGuid()));
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _requiredSkillService.Verify(s => s.AddRequiredSkill(organizerId, tournamentId,
+            It.IsAny<RequiredSkillRequest>()), Times.Once);
     }
 
     [TestMethod]

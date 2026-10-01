@@ -33,6 +33,7 @@ public class AuthorizationFilter(params Role[] allowedRoles) : Attribute, IAutho
 
         if(user is null)
         {
+            context.HttpContext.Response.Headers.WWWAuthenticate = "Bearer";
             context.Result = new UnauthorizedResult();
             return;
         }
@@ -52,15 +53,18 @@ public class AuthorizationFilter(params Role[] allowedRoles) : Attribute, IAutho
     {
         var header = request.Headers.Authorization.ToString();
 
-        if(!header.StartsWith(BearerPrefix, StringComparison.Ordinal))
+        if(!header.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
         try
         {
-            return new JwtSecurityTokenHandler().ValidateToken(header[BearerPrefix.Length..], validationParameters,
+            var user = new JwtSecurityTokenHandler().ValidateToken(header[BearerPrefix.Length..], validationParameters,
                 out _);
+            return Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) && userId != Guid.Empty
+                ? user
+                : null;
         }
         catch(SecurityTokenException)
         {

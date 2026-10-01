@@ -1,0 +1,216 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using DataAccess.Security;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Shared.Validation;
+using IBusinessLogic;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Models;
+using Moq;
+using WebApi;
+using WebApi.Controllers;
+
+namespace TestAPI;
+
+[TestClass]
+public class EnrollmentsControllerTests
+{
+    private readonly Mock<IEnrollmentService> _service = new();
+
+    private static User CreateUser(Role role, string nickname)
+    {
+        var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname, "hashed-value",
+            new DateOnly(1990, 1, 1), role);
+        Assert.IsNotNull(user);
+        return user;
+    }
+
+    private static Enrollment CreateEnrollment()
+    {
+        var player = CreateUser(Role.Player, "player1");
+        var organizer = CreateUser(Role.Organizer, "organizer1");
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+        Assert.IsNotNull(tournament);
+        return Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
+    }
+
+    private WebApplication CreateApplication()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(AuthController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddSingleton(_service.Object);
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+
+    private static void Authenticate(HttpClient client, Guid userId, Role role)
+    {
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role));
+    }
+
+    [TestMethod]
+    [DataRow(false, NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    [DataRow(false, NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(true, NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(true, NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    [DataRow(true, NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    public async Task Should_ReturnExpectedStatus_When_EnrollmentServiceRejectsOperation(bool cancel,
+        NotificationErrorKind kind, HttpStatusCode expected)
+    {
+        var playerId = Guid.NewGuid();
+        var resourceId = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Expected enrollment failure.", kind);
+        if(cancel)
+        {
+            _service.Setup(s => s.Cancel(playerId, resourceId)).ReturnsAsync((null, notification));
+        }
+        else
+        {
+            _service.Setup(s => s.Enroll(playerId, resourceId)).ReturnsAsync((null, notification));
+        }
+
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        Authenticate(client, playerId, Role.Player);
+        var path = cancel ? $"/api/enrollments/{resourceId}/cancel" : $"/api/tournaments/{resourceId}/enrollments";
+
+        using var result = await client.PostAsync(path, null);
+
+        Assert.AreEqual(expected, result.StatusCode);
+        StringAssert.Contains(await result.Content.ReadAsStringAsync(), "Expected enrollment failure.");
+        _service.VerifyAll();
+    }
+
+    [TestMethod]
+    [DataRow("status=unknown")]
+    [DataRow("status=999")]
+    [DataRow("tournamentId=invalid")]
+    [DataRow("dateFrom=invalid")]
+    public async Task Should_ReturnBadRequestWithoutCallingService_When_EnrollmentQueryCannotBeBound(string query)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        Authenticate(client, Guid.NewGuid(), Role.Player);
+
+        using var result = await client.GetAsync($"/api/enrollments?{query}");
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        _service.Verify(s => s.GetEnrollments(It.IsAny<Guid>(), It.IsAny<Role>(), It.IsAny<GetEnrollmentsQuery>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public async Task Should_RejectWriteWithoutCallingService_When_ActorIsNotAuthenticatedPlayer(bool cancel,
+        bool authenticated)
+    {
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        if(authenticated)
+        {
+            Authenticate(client, Guid.NewGuid(), Role.Organizer);
+        }
+
+        var id = Guid.NewGuid();
+        var path = cancel ? $"/api/enrollments/{id}/cancel" : $"/api/tournaments/{id}/enrollments";
+
+        using var result = await client.PostAsync(path, null);
+
+        Assert.AreEqual(authenticated ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, result.StatusCode);
+        _service.Verify(s => s.Enroll(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
+        _service.Verify(s => s.Cancel(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public async Task Should_ReturnEnrollmentsWithFilters_When_AuthenticatedUserQueries(Role role)
+    {
+        var enrollment = CreateEnrollment();
+        var actorId = Guid.NewGuid();
+        var from = new DateTime(2026, 9, 1);
+        var to = new DateTime(2026, 10, 1);
+        _service.Setup(s => s.GetEnrollments(actorId, role, It.Is<GetEnrollmentsQuery>(query =>
+                query.TournamentId == enrollment.Tournament.Id && query.Status == "Accepted"
+                && query.DateFrom == from && query.DateTo == to)))
+            .ReturnsAsync(([enrollment], new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        Authenticate(client, actorId, role);
+
+        using var result = await client.GetAsync($"/api/enrollments?tournamentId={enrollment.Tournament.Id}"
+            + "&status=Accepted&dateFrom=2026-09-01&dateTo=2026-10-01");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<List<EnrollmentResponse>>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(enrollment.Id, response.Single().Id);
+        _service.VerifyAll();
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnCancelledEnrollment_When_PlayerCancelsOwnEnrollment()
+    {
+        var enrollment = CreateEnrollment();
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, EnrollmentStatus.Cancelled);
+        _service.Setup(s => s.Cancel(enrollment.Player.Id, enrollment.Id)).ReturnsAsync((enrollment, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        Authenticate(client, enrollment.Player.Id, Role.Player);
+
+        using var result = await client.PostAsync($"/api/enrollments/{enrollment.Id}/cancel", null);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = await result.Content.ReadFromJsonAsync<EnrollmentResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(enrollment.Id, response.Id);
+        Assert.AreEqual("Cancelled", response.Status);
+        Assert.AreEqual(enrollment.RegisteredAt, response.RegisteredAt);
+        _service.Verify(s => s.Cancel(enrollment.Player.Id, enrollment.Id), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Should_ReturnCreated_When_PlayerEnrollsInTournament()
+    {
+        var enrollment = CreateEnrollment();
+        _service.Setup(s => s.Enroll(enrollment.Player.Id, enrollment.Tournament.Id))
+            .ReturnsAsync((enrollment, new Notification()));
+        await using var app = CreateApplication();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        Authenticate(client, enrollment.Player.Id, Role.Player);
+
+        using var result = await client.PostAsync($"/api/tournaments/{enrollment.Tournament.Id}/enrollments", null);
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        Assert.IsNull(result.Headers.Location);
+        var response = await result.Content.ReadFromJsonAsync<EnrollmentResponse>();
+        Assert.IsNotNull(response);
+        Assert.AreEqual(enrollment.Id, response.Id);
+        Assert.AreEqual("Accepted", response.Status);
+        Assert.AreEqual(enrollment.Player.Nickname, response.PlayerNickname);
+        Assert.AreEqual(enrollment.Player.Elo, response.PlayerElo);
+        _service.Verify(s => s.Enroll(enrollment.Player.Id, enrollment.Tournament.Id), Times.Once);
+    }
+}

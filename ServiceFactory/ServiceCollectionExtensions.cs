@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISkillService, SkillService>();
         services.AddScoped<IPlayerSkillService, PlayerSkillService>();
         services.AddScoped<IRequiredSkillService, RequiredSkillService>();
+        services.AddScoped<IEnrollmentService, EnrollmentService>();
 
         return services;
     }
