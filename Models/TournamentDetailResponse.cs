@@ -31,4 +31,8 @@ public class TournamentDetailResponse(
     public string Status { get; } = status;
 
     public IReadOnlyList<SkillResponse> RequiredSkills { get; } = requiredSkills;
+
+    public IReadOnlyList<PlayerSummaryResponse> AcceptedPlayers { get; } = [];
+
+    public IReadOnlyList<RoundResponse> Rounds { get; } = [];
 }

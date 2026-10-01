@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using DataAccess.Randomization;
 using DataAccess.Security;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Builder;
@@ -32,13 +34,13 @@ public class TournamentsControllerTests
             DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, Guid.NewGuid());
     }
 
-    private static Tournament CreateTournament()
+    private static Tournament CreateTournament(int capacity = 16)
     {
         var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "anag",
             "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
         Assert.IsNotNull(organizer);
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16,
+            "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), capacity,
             organizer);
         Assert.IsNotNull(tournament);
         return tournament;
@@ -506,6 +508,60 @@ public class TournamentsControllerTests
         var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual("SIXSEVEN", response.RequiredSkills.Single().Code);
+    }
+
+    [TestMethod]
+    public void Should_IncludeAcceptedPlayersAndBracket_When_TournamentDetailIsReturned()
+    {
+        var tournament = CreateTournamentWithRound();
+        _tournamentService.Setup(service => service.GetTournament(tournament.Id, false))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/tournaments/{tournament.Id}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.HasCount(4, response.AcceptedPlayers);
+        CollectionAssert.AreEquivalent(new[] { "player0", "player1", "player2", "player3" },
+            response.AcceptedPlayers.Select(player => player.Nickname).ToArray());
+        Assert.IsTrue(response.AcceptedPlayers.All(player => player.Elo == 1200));
+        Assert.HasCount(1, response.Rounds);
+        Assert.AreEqual(1, response.Rounds[0].Number);
+        Assert.HasCount(2, response.Rounds[0].Battles);
+        foreach(var battle in tournament.Rounds[0].Battles)
+        {
+            var summary = response.Rounds[0].Battles.Single(item => item.Id == battle.Id);
+            Assert.AreEqual(battle.PlayerA.Nickname, summary.PlayerANickname);
+            Assert.AreEqual(battle.PlayerB.Nickname, summary.PlayerBNickname);
+            Assert.AreEqual(battle.Winner?.Nickname, summary.WinnerNickname);
+        }
+    }
+
+    private static Tournament CreateTournamentWithRound()
+    {
+        var tournament = CreateTournament(4);
+        var players = Enumerable.Range(0, 5).Select(number =>
+            User.Create("Ana", "Gomez", $"player{number}@mail.com", $"player{number}",
+                "hashed-value", new DateOnly(1990, 1, 1), Role.Player).User!).ToList();
+        var cancelled = Enrollment.Create(players[4], tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
+        cancelled.Cancel();
+        for(var index = 0; index < 4; index++)
+        {
+            Enrollment.Create(players[index], tournament, DateTime.UtcNow, false, index, []);
+        }
+
+        var round = tournament.GenerateRound(players.Take(4).ToList(), new EloDescendingPairing(),
+            new RandomPlayerSelector(Random.Shared)).Round!;
+
+        // El fallo llega en PR #18; este fixture representa una batalla ya resuelta.
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(round.Battles[0], BattleStatus.Finished);
+        typeof(Battle).GetProperty(nameof(Battle.Winner))!.SetValue(round.Battles[0], round.Battles[0].PlayerA);
+        return tournament;
     }
 
     [TestMethod]
