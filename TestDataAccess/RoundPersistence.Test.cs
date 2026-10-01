@@ -194,6 +194,24 @@ public class RoundPersistenceTests
         Assert.AreEqual(2, _context.Battles.Count());
     }
 
+    [TestMethod]
+    public void Should_RejectNextRound_When_PersistedBattlesRemainUnresolved()
+    {
+        var tournament = _tournamentRepository.GetById(_tournament.Id)!;
+        var players = _enrollmentRepository.GetAcceptedByTournamentId(tournament.Id).Select(enrollment => enrollment.Player).ToList();
+        var first = tournament.GenerateRound(players, new EloDescendingPairing(), new RandomPlayerSelector(Random.Shared)).Round!;
+        _tournamentRepository.AddRound(first);
+        _context.ChangeTracker.Clear();
+        var loaded = _tournamentRepository.GetById(tournament.Id)!;
+
+        var (round, notification) = loaded.GenerateRound(players, new EloDescendingPairing(), new RandomPlayerSelector(Random.Shared));
+
+        Assert.IsNull(round);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(1, _context.Rounds.Count());
+        Assert.AreEqual(2, _context.Battles.Count());
+    }
+
     private static User CreateUser(string nickname, Role role)
     {
         var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
