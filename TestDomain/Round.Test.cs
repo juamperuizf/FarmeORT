@@ -59,6 +59,25 @@ public class RoundTests
         return tournament;
     }
 
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(3)]
+    [DataRow(5)]
+    public void Should_RejectFirstRound_When_AcceptedCountDiffersFromCapacity(int acceptedCount)
+    {
+        var tournament = CreateTournament();
+
+        var (round, notification) = tournament.GenerateRound(CreatePlayers(acceptedCount),
+            new EloDescendingPairing(), _randomPlayerSelector.Object);
+
+        Assert.IsNull(round);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == Domain.Shared.Validation.NotificationErrorKind.Conflict));
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        Assert.AreEqual(0, tournament.Rounds.Count);
+        _randomPlayerSelector.Verify(selector => selector.Select(It.IsAny<User>(), It.IsAny<User>()), Times.Never);
+    }
+
     private static IReadOnlyList<User> CreatePlayers(int count = 4)
     {
         return Enumerable.Range(1, count).Select(number => CreatePlayer($"player{number}", 2000 - (number * 10))).ToList();
