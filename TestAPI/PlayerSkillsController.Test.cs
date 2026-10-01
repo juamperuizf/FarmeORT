@@ -121,11 +121,15 @@ public class PlayerSkillsControllerTests
             Content = JsonContent.Create(new PlayerSkillRequest(Guid.NewGuid(), 4))
         };
         using var postResult = client.Send(postRequest);
+        using var deleteRequest = new HttpRequestMessage(HttpMethod.Delete, $"/api/me/skills/{Guid.NewGuid()}");
+        using var deleteResult = client.Send(deleteRequest);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, getResult.StatusCode);
         Assert.AreEqual(HttpStatusCode.Unauthorized, postResult.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, deleteResult.StatusCode);
         _playerSkillService.Verify(s => s.GetSkills(It.IsAny<Guid>()), Times.Never);
         _playerSkillService.Verify(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()), Times.Never);
+        _playerSkillService.Verify(s => s.RemoveSkill(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [TestMethod]
@@ -144,11 +148,15 @@ public class PlayerSkillsControllerTests
             Content = JsonContent.Create(new PlayerSkillRequest(Guid.NewGuid(), 4))
         };
         using var postResult = client.Send(postRequest);
+        using var deleteRequest = new HttpRequestMessage(HttpMethod.Delete, $"/api/me/skills/{Guid.NewGuid()}");
+        using var deleteResult = client.Send(deleteRequest);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, getResult.StatusCode);
         Assert.AreEqual(HttpStatusCode.Forbidden, postResult.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Forbidden, deleteResult.StatusCode);
         _playerSkillService.Verify(s => s.GetSkills(It.IsAny<Guid>()), Times.Never);
         _playerSkillService.Verify(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()), Times.Never);
+        _playerSkillService.Verify(s => s.RemoveSkill(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [TestMethod]

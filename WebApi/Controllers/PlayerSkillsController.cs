@@ -41,7 +41,12 @@ public class PlayerSkillsController(IPlayerSkillService playerSkillService) : Co
     public IActionResult Remove(Guid skillId)
     {
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        playerSkillService.RemoveSkill(playerId, skillId);
+        var notification = playerSkillService.RemoveSkill(playerId, skillId);
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
         return NoContent();
     }
 
