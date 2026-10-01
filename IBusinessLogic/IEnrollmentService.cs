@@ -7,7 +7,7 @@ namespace IBusinessLogic;
 
 public interface IEnrollmentService
 {
-    Task<(Enrollment? Enrollment, Notification Notification)> Enroll(Guid playerId, Guid tournamentId);
+    (Enrollment? Enrollment, Notification Notification) Enroll(Guid playerId, Guid tournamentId);
 
     (Enrollment? Enrollment, Notification Notification) Cancel(Guid playerId, Guid enrollmentId);
 

@@ -11,12 +11,12 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     IEnrollmentRepository enrollmentRepository)
     : ITournamentService
 {
-    public async Task<(Tournament? Tournament, Notification Notification)> CreateTournament(
+    public (Tournament? Tournament, Notification Notification) CreateTournament(
         CreateTournamentRequest request)
     {
         var notification = new Notification();
 
-        if(await tournamentRepository.ExistsByCodeAsync(request.Code))
+        if(tournamentRepository.ExistsByCode(request.Code))
         {
             notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
         }
@@ -38,12 +38,12 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
-        await tournamentRepository.AddAsync(tournament!);
+        tournamentRepository.Add(tournament!);
 
         return (tournament, notification);
     }
 
-    public async Task<IReadOnlyList<Tournament>> GetTournaments(GetTournamentsQuery query, bool isAuthenticated)
+    public IReadOnlyList<Tournament> GetTournaments(GetTournamentsQuery query, bool isAuthenticated)
     {
         var visibleStatuses = TournamentVisibility.For(isAuthenticated);
         TournamentStatus? status = Enum.TryParse<TournamentStatus>(query.Status, out var parsedStatus)
@@ -52,14 +52,14 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         var filter = new TournamentFilter(visibleStatuses, status, query.DateFrom, query.DateTo, query.Name,
             query.RequiredSkillId);
 
-        return await tournamentRepository.GetAllAsync(filter);
+        return tournamentRepository.GetAll(filter);
     }
 
-    public async Task<(Tournament? Tournament, Notification Notification)> GetTournament(Guid id,
+    public (Tournament? Tournament, Notification Notification) GetTournament(Guid id,
         bool isAuthenticated)
     {
         var visibleStatuses = TournamentVisibility.For(isAuthenticated);
-        var tournament = await tournamentRepository.GetByIdAsync(id);
+        var tournament = tournamentRepository.GetById(id);
         var notification = new Notification();
 
         if(tournament is null || !visibleStatuses.Contains(tournament.Status))
@@ -71,10 +71,10 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         return (tournament, notification);
     }
 
-    public async Task<(Tournament? Tournament, Notification Notification)> UpdateTournament(Guid id,
+    public (Tournament? Tournament, Notification Notification) UpdateTournament(Guid id,
         UpdateTournamentRequest request)
     {
-        var tournament = await tournamentRepository.GetByIdAsync(id);
+        var tournament = tournamentRepository.GetById(id);
 
         if(tournament is null)
         {
@@ -101,7 +101,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
-        await tournamentRepository.UpdateAsync(tournament);
+        tournamentRepository.Update(tournament);
 
         return (tournament, notification);
     }

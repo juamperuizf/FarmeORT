@@ -10,9 +10,9 @@ namespace BusinessLogic;
 public class EnrollmentService(IUserRepository userRepository, ITournamentRepository tournamentRepository,
     IPlayerSkillRepository playerSkillRepository, IEnrollmentRepository enrollmentRepository) : IEnrollmentService
 {
-    public async Task<(Enrollment? Enrollment, Notification Notification)> Enroll(Guid playerId, Guid tournamentId)
+    public (Enrollment? Enrollment, Notification Notification) Enroll(Guid playerId, Guid tournamentId)
     {
-        var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
+        var tournament = tournamentRepository.GetById(tournamentId);
         if(tournament is null)
         {
             return (null, NotFound("Tournament was not found."));

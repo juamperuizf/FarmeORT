@@ -41,7 +41,7 @@ public class EnrollmentServiceTests
     private void GivenPlayerAndTournament(User player, Tournament tournament)
     {
         _users.Setup(r => r.GetById(player.Id)).Returns(player);
-        _tournaments.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
+        _tournaments.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         _playerSkills.Setup(r => r.GetByPlayerId(player.Id)).Returns([]);
     }
 
@@ -57,7 +57,7 @@ public class EnrollmentServiceTests
     [DataRow("full")]
     [DataRow("requiredSkill")]
     [DataRow("closed")]
-    public async Task Should_NotPersistEnrollment_When_RegistrationHasConflict(string scenario)
+    public void Should_NotPersistEnrollment_When_RegistrationHasConflict(string scenario)
     {
         var player = CreateUser(Role.Player, "player1");
         var tournament = CreateTournament();
@@ -74,7 +74,7 @@ public class EnrollmentServiceTests
             typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.InProgress);
         }
 
-        var (enrollment, notification) = await CreateService().Enroll(player.Id, tournament.Id);
+        var (enrollment, notification) = CreateService().Enroll(player.Id, tournament.Id);
 
         Assert.IsNull(enrollment);
         Assert.IsTrue(notification.HasErrors);
@@ -85,7 +85,7 @@ public class EnrollmentServiceTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public async Task Should_ReturnNotFoundWithoutPersisting_When_EnrollmentReferenceIsMissing(bool missingPlayer)
+    public void Should_ReturnNotFoundWithoutPersisting_When_EnrollmentReferenceIsMissing(bool missingPlayer)
     {
         var player = CreateUser(Role.Player, "player1");
         var tournament = CreateTournament();
@@ -96,10 +96,10 @@ public class EnrollmentServiceTests
         }
         else
         {
-            _tournaments.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync((Tournament?)null);
+            _tournaments.Setup(r => r.GetById(tournament.Id)).Returns((Tournament?)null);
         }
 
-        var (enrollment, notification) = await CreateService().Enroll(player.Id, tournament.Id);
+        var (enrollment, notification) = CreateService().Enroll(player.Id, tournament.Id);
 
         Assert.IsNull(enrollment);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
@@ -107,7 +107,7 @@ public class EnrollmentServiceTests
     }
 
     [TestMethod]
-    public async Task Should_EnrollWithDeclaredRequiredSkill_When_PlayerHasRequiredDeclaration()
+    public void Should_EnrollWithDeclaredRequiredSkill_When_PlayerHasRequiredDeclaration()
     {
         var player = CreateUser(Role.Player, "player1");
         var tournament = CreateTournament();
@@ -118,7 +118,7 @@ public class EnrollmentServiceTests
         Assert.IsNotNull(declaration);
         _playerSkills.Setup(r => r.GetByPlayerId(player.Id)).Returns([declaration]);
 
-        var (enrollment, notification) = await CreateService().Enroll(player.Id, tournament.Id);
+        var (enrollment, notification) = CreateService().Enroll(player.Id, tournament.Id);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(enrollment);
@@ -223,7 +223,7 @@ public class EnrollmentServiceTests
     }
 
     [TestMethod]
-    public async Task Should_CreateAndPersistEnrollment_When_PlayerEnrollsInOpenTournament()
+    public void Should_CreateAndPersistEnrollment_When_PlayerEnrollsInOpenTournament()
     {
         var player = CreateUser(Role.Player, "player1");
         var tournament = CreateTournament();
@@ -231,7 +231,7 @@ public class EnrollmentServiceTests
         var service = CreateService();
         var before = DateTime.UtcNow;
 
-        var (enrollment, notification) = await service.Enroll(player.Id, tournament.Id);
+        var (enrollment, notification) = service.Enroll(player.Id, tournament.Id);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(enrollment);

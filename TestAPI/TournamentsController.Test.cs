@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using DataAccess.Security;
 using Domain.Entities;
 using Domain.Enums;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Models;
 using Moq;
@@ -67,32 +69,40 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnCreated_When_AdministratorPostsValidTournament()
+    public void Should_ReturnCreated_When_AdministratorPostsValidTournament()
     {
         var tournament = CreateTournament();
         _tournamentService.Setup(s => s.CreateTournament(It.IsAny<CreateTournamentRequest>()))
-            .ReturnsAsync((tournament, new Notification()));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
-        using var result = await client.PostAsJsonAsync("/api/tournaments", ValidRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/tournaments")
+        {
+            Content = JsonContent.Create(ValidRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<TournamentResponse>();
+        var response = JsonSerializer.Deserialize<TournamentResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual(tournament.Id, response.Id);
     }
 
     [TestMethod]
-    public async Task Should_ReturnUnauthorized_When_TokenIsMissing()
+    public void Should_ReturnUnauthorized_When_TokenIsMissing()
     {
-        await using var app = CreateApplication();
-        await app.StartAsync();
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.PostAsJsonAsync("/api/tournaments", ValidRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/tournaments")
+        {
+            Content = JsonContent.Create(ValidRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
         _tournamentService.Verify(s => s.CreateTournament(It.IsAny<CreateTournamentRequest>()), Times.Never);
@@ -101,28 +111,32 @@ public class TournamentsControllerTests
     [TestMethod]
     [DataRow(Role.Player)]
     [DataRow(Role.Organizer)]
-    public async Task Should_ReturnForbidden_When_RoleIsNotAdministrator(Role role)
+    public void Should_ReturnForbidden_When_RoleIsNotAdministrator(Role role)
     {
-        await using var app = CreateApplication();
-        await app.StartAsync();
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
 
-        using var result = await client.PostAsJsonAsync("/api/tournaments", ValidRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/tournaments")
+        {
+            Content = JsonContent.Create(ValidRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
         _tournamentService.Verify(s => s.CreateTournament(It.IsAny<CreateTournamentRequest>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnCreatedWithTournamentData_When_CreationSucceeds()
+    public void Should_ReturnCreatedWithTournamentData_When_CreationSucceeds()
     {
         var request = ValidRequest();
         var tournament = CreateTournament();
-        _tournamentService.Setup(s => s.CreateTournament(request)).ReturnsAsync((tournament, new Notification()));
+        _tournamentService.Setup(s => s.CreateTournament(request)).Returns((tournament, new Notification()));
         var controller = CreateController();
 
-        var result = await controller.Create(request) as ObjectResult;
+        var result = controller.Create(request) as ObjectResult;
 
         Assert.IsNotNull(result);
         Assert.AreEqual(StatusCodes.Status201Created, result.StatusCode);
@@ -133,15 +147,15 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnConflict_When_TournamentCodeAlreadyExists()
+    public void Should_ReturnConflict_When_TournamentCodeAlreadyExists()
     {
         var request = ValidRequest();
         var notification = new Notification();
         notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
-        _tournamentService.Setup(s => s.CreateTournament(request)).ReturnsAsync(((Tournament?)null, notification));
+        _tournamentService.Setup(s => s.CreateTournament(request)).Returns(((Tournament?)null, notification));
         var controller = CreateController();
 
-        var result = await controller.Create(request) as ConflictObjectResult;
+        var result = controller.Create(request) as ConflictObjectResult;
 
         Assert.IsNotNull(result);
         var response = result.Value as ErrorResponse;
@@ -150,19 +164,20 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnOkWithTournaments_When_AnonymousGetsTournaments()
+    public void Should_ReturnOkWithTournaments_When_AnonymousGetsTournaments()
     {
         var tournament = CreateTournament();
         _tournamentService.Setup(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), false))
-            .ReturnsAsync([tournament]);
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns([tournament]);
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.GetAsync("/api/tournaments");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, "/api/tournaments");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<List<TournamentResponse>>();
+        var response = JsonSerializer.Deserialize<List<TournamentResponse>>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.HasCount(1, response);
         Assert.AreEqual(tournament.Id, response[0].Id);
@@ -172,32 +187,33 @@ public class TournamentsControllerTests
     [DataRow(Role.Player)]
     [DataRow(Role.Organizer)]
     [DataRow(Role.Administrator)]
-    public async Task Should_PassIsAuthenticatedTrue_When_TokenIsPresentOnGetTournaments(Role role)
+    public void Should_PassIsAuthenticatedTrue_When_TokenIsPresentOnGetTournaments(Role role)
     {
         _tournamentService.Setup(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), It.IsAny<bool>()))
-            .ReturnsAsync([]);
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns([]);
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
 
-        using var result = await client.GetAsync("/api/tournaments");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, "/api/tournaments");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         _tournamentService.Verify(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), true), Times.Once);
     }
 
     [TestMethod]
-    public async Task Should_PassQueryFiltersToService_When_GettingTournamentsWithQueryString()
+    public void Should_PassQueryFiltersToService_When_GettingTournamentsWithQueryString()
     {
         _tournamentService.Setup(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), It.IsAny<bool>()))
-            .ReturnsAsync([]);
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns([]);
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.GetAsync(
-            "/api/tournaments?status=Open&dateFrom=2026-10-01&dateTo=2026-10-31&name=copa");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, "/api/tournaments?status=Open&dateFrom=2026-10-01&dateTo=2026-10-31&name=copa");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         _tournamentService.Verify(s => s.GetTournaments(It.Is<GetTournamentsQuery>(q =>
@@ -206,13 +222,14 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequest_When_StatusFilterIsInvalid_AndNotCallService()
+    public void Should_ReturnBadRequest_When_StatusFilterIsInvalid_AndNotCallService()
     {
-        await using var app = CreateApplication();
-        await app.StartAsync();
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.GetAsync("/api/tournaments?status=NotAStatus");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, "/api/tournaments?status=NotAStatus");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
         _tournamentService.Verify(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), It.IsAny<bool>()),
@@ -220,51 +237,54 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnOkWithTournament_When_TournamentExists()
+    public void Should_ReturnOkWithTournament_When_TournamentExists()
     {
         var tournament = CreateTournament();
         _tournamentService.Setup(s => s.GetTournament(tournament.Id, false))
-            .ReturnsAsync((tournament, new Notification()));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.GetAsync($"/api/tournaments/{tournament.Id}");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/tournaments/{tournament.Id}");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<TournamentDetailResponse>();
+        var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual(tournament.Id, response.Id);
         Assert.AreEqual("TORNEO1", response.Code);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFoundWithError_When_TournamentDoesNotExist()
+    public void Should_ReturnNotFoundWithError_When_TournamentDoesNotExist()
     {
         var id = Guid.NewGuid();
         var notification = new Notification();
         notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
-        _tournamentService.Setup(s => s.GetTournament(id, false)).ReturnsAsync(((Tournament?)null, notification));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+        _tournamentService.Setup(s => s.GetTournament(id, false)).Returns(((Tournament?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.GetAsync($"/api/tournaments/{id}");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/tournaments/{id}");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFound_When_TournamentIdIsNotAGuid()
+    public void Should_ReturnNotFound_When_TournamentIdIsNotAGuid()
     {
-        await using var app = CreateApplication();
-        await app.StartAsync();
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.GetAsync("/api/tournaments/not-a-guid");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, "/api/tournaments/not-a-guid");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
         _tournamentService.Verify(s => s.GetTournament(It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never);
@@ -277,40 +297,48 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnOkWithUpdatedTournament_When_AdministratorPutsValidTournament()
+    public void Should_ReturnOkWithUpdatedTournament_When_AdministratorPutsValidTournament()
     {
         var tournament = CreateTournament();
         _tournamentService.Setup(s => s.UpdateTournament(tournament.Id, It.IsAny<UpdateTournamentRequest>()))
-            .ReturnsAsync((tournament, new Notification()));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
-        using var result = await client.PutAsJsonAsync($"/api/tournaments/{tournament.Id}", ValidUpdateRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Put, $"/api/tournaments/{tournament.Id}")
+        {
+            Content = JsonContent.Create(ValidUpdateRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<TournamentResponse>();
+        var response = JsonSerializer.Deserialize<TournamentResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual(tournament.Id, response.Id);
         Assert.AreEqual("TORNEO1", response.Code);
     }
 
     [TestMethod]
-    public async Task Should_PassRequestToService_When_AdministratorPutsTournament()
+    public void Should_PassRequestToService_When_AdministratorPutsTournament()
     {
         var tournament = CreateTournament();
         var organizerId = Guid.NewGuid();
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             new DateTime(2030, 5, 1), new DateTime(2030, 6, 1), 32, organizerId);
         _tournamentService.Setup(s => s.UpdateTournament(tournament.Id, It.IsAny<UpdateTournamentRequest>()))
-            .ReturnsAsync((tournament, new Notification()));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
-        using var result = await client.PutAsJsonAsync($"/api/tournaments/{tournament.Id}", request);
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Put, $"/api/tournaments/{tournament.Id}")
+        {
+            Content = JsonContent.Create(request)
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         _tournamentService.Verify(s => s.UpdateTournament(tournament.Id, It.Is<UpdateTournamentRequest>(r =>
@@ -323,74 +351,90 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_ReturnBadRequest_When_TournamentServiceReturnsNotificationOnUpdate()
+    public void Should_ReturnBadRequest_When_TournamentServiceReturnsNotificationOnUpdate()
     {
         var notification = new Notification();
         notification.AddError("Capacity must be a power of two between 4 and 64.");
         _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
-            .ReturnsAsync(((Tournament?)null, notification));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns(((Tournament?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
-        using var result = await client.PutAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}", ValidUpdateRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Put, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(ValidUpdateRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Capacity must be a power of two between 4 and 64." },
             response.Errors.ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFoundWithError_When_TournamentToUpdateDoesNotExist()
+    public void Should_ReturnNotFoundWithError_When_TournamentToUpdateDoesNotExist()
     {
         var notification = new Notification();
         notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
         _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
-            .ReturnsAsync(((Tournament?)null, notification));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns(((Tournament?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
-        using var result = await client.PutAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}", ValidUpdateRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Put, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(ValidUpdateRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnConflictWithError_When_TournamentToUpdateIsNotOpen()
+    public void Should_ReturnConflictWithError_When_TournamentToUpdateIsNotOpen()
     {
         var notification = new Notification();
         notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
         _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
-            .ReturnsAsync(((Tournament?)null, notification));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns(((Tournament?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
-        using var result = await client.PutAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}", ValidUpdateRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Put, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(ValidUpdateRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
-        var response = await result.Content.ReadFromJsonAsync<ErrorResponse>();
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Only an open tournament can be modified." }, response.Errors.ToArray());
     }
 
     [TestMethod]
-    public async Task Should_ReturnUnauthorized_When_TokenIsMissingOnUpdate()
+    public void Should_ReturnUnauthorized_When_TokenIsMissingOnUpdate()
     {
-        await using var app = CreateApplication();
-        await app.StartAsync();
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.PutAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}", ValidUpdateRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Put, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(ValidUpdateRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
         _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
@@ -400,14 +444,18 @@ public class TournamentsControllerTests
     [TestMethod]
     [DataRow(Role.Player)]
     [DataRow(Role.Organizer)]
-    public async Task Should_ReturnForbiddenOnUpdate_When_RoleIsNotAdministrator(Role role)
+    public void Should_ReturnForbiddenOnUpdate_When_RoleIsNotAdministrator(Role role)
     {
-        await using var app = CreateApplication();
-        await app.StartAsync();
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
 
-        using var result = await client.PutAsJsonAsync($"/api/tournaments/{Guid.NewGuid()}", ValidUpdateRequest());
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Put, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(ValidUpdateRequest())
+        };
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
         _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
@@ -415,16 +463,17 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_PassRequiredSkillIdToService_When_GettingTournamentsWithRequiredSkillId()
+    public void Should_PassRequiredSkillIdToService_When_GettingTournamentsWithRequiredSkillId()
     {
         var skillId = Guid.NewGuid();
         _tournamentService.Setup(s => s.GetTournaments(It.IsAny<GetTournamentsQuery>(), It.IsAny<bool>()))
-            .ReturnsAsync([]);
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns([]);
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.GetAsync($"/api/tournaments?requiredSkillId={skillId}");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/tournaments?requiredSkillId={skillId}");
+        using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         _tournamentService.Verify(s => s.GetTournaments(It.Is<GetTournamentsQuery>(q =>
@@ -432,21 +481,22 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
-    public async Task Should_IncludeRequiredSkills_When_TournamentDetailIsReturned()
+    public void Should_IncludeRequiredSkills_When_TournamentDetailIsReturned()
     {
         var tournament = CreateTournament();
         var (skill, _) = Skill.Create("SIXSEVEN", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
         Assert.IsNotNull(skill);
         tournament.AddRequiredSkill(skill, []);
         _tournamentService.Setup(s => s.GetTournament(tournament.Id, false))
-            .ReturnsAsync((tournament, new Notification()));
-        await using var app = CreateApplication();
-        await app.StartAsync();
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var result = await client.GetAsync($"/api/tournaments/{tournament.Id}");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/tournaments/{tournament.Id}");
+        using var result = client.Send(httpMessage);
 
-        var response = await result.Content.ReadFromJsonAsync<TournamentDetailResponse>();
+        var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual("SIXSEVEN", response.RequiredSkills.Single().Code);
     }

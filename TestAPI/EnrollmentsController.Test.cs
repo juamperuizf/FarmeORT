@@ -66,7 +66,7 @@ public class EnrollmentsControllerTests
     [DataRow(true, NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
     [DataRow(true, NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
     [DataRow(true, NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
-    public async Task Should_ReturnExpectedStatus_When_EnrollmentServiceRejectsOperation(bool cancel,
+    public void Should_ReturnExpectedStatus_When_EnrollmentServiceRejectsOperation(bool cancel,
         NotificationErrorKind kind, HttpStatusCode expected)
     {
         var playerId = Guid.NewGuid();
@@ -79,7 +79,7 @@ public class EnrollmentsControllerTests
         }
         else
         {
-            _service.Setup(s => s.Enroll(playerId, resourceId)).ReturnsAsync((null, notification));
+            _service.Setup(s => s.Enroll(playerId, resourceId)).Returns((null, notification));
         }
 
         using var app = CreateApplication();
@@ -92,7 +92,8 @@ public class EnrollmentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(expected, result.StatusCode);
-        StringAssert.Contains(await result.Content.ReadAsStringAsync(), "Expected enrollment failure.");
+        using var responseBody = new StreamReader(result.Content.ReadAsStream());
+        StringAssert.Contains(responseBody.ReadToEnd(), "Expected enrollment failure.");
         _service.VerifyAll();
     }
 
@@ -201,7 +202,7 @@ public class EnrollmentsControllerTests
     {
         var enrollment = CreateEnrollment();
         _service.Setup(s => s.Enroll(enrollment.Player.Id, enrollment.Tournament.Id))
-            .ReturnsAsync((enrollment, new Notification()));
+            .Returns((enrollment, new Notification()));
         using var app = CreateApplication();
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };

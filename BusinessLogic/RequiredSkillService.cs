@@ -9,10 +9,10 @@ namespace BusinessLogic;
 public class RequiredSkillService(ITournamentRepository tournamentRepository, ISkillRepository skillRepository,
     IEnrollmentRepository enrollmentRepository) : IRequiredSkillService
 {
-    public async Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> AddRequiredSkill(Guid actorId,
+    public (IReadOnlyList<Skill>? Skills, Notification Notification) AddRequiredSkill(Guid actorId,
         Guid tournamentId, RequiredSkillRequest request)
     {
-        var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
+        var tournament = tournamentRepository.GetById(tournamentId);
         if(tournament is null)
         {
             return (null, NotFound("Tournament was not found."));
@@ -45,7 +45,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return (null, notification);
         }
 
-        await tournamentRepository.UpdateAsync(tournament);
+        tournamentRepository.Update(tournament);
 
         return (tournament.RequiredSkills, notification);
     }
@@ -65,9 +65,9 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
         return notification;
     }
 
-    public async Task<Notification> RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId)
+    public Notification RemoveRequiredSkill(Guid actorId, Guid tournamentId, Guid skillId)
     {
-        var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
+        var tournament = tournamentRepository.GetById(tournamentId);
         if(tournament is null)
         {
             return NotFound("Tournament was not found.");
@@ -84,15 +84,15 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return notification;
         }
 
-        await tournamentRepository.UpdateAsync(tournament);
+        tournamentRepository.Update(tournament);
 
         return notification;
     }
 
-    public async Task<(IReadOnlyList<Skill>? Skills, Notification Notification)> GetRequiredSkills(
+    public (IReadOnlyList<Skill>? Skills, Notification Notification) GetRequiredSkills(
         Guid tournamentId, bool isAuthenticated)
     {
-        var tournament = await tournamentRepository.GetByIdAsync(tournamentId);
+        var tournament = tournamentRepository.GetById(tournamentId);
 
         if(tournament is null || !TournamentVisibility.For(isAuthenticated).Contains(tournament.Status))
         {

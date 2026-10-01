@@ -14,9 +14,9 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
 {
     [HttpPost]
     [AuthorizationFilter(Role.Administrator)]
-    public async Task<IActionResult> Create(CreateTournamentRequest request)
+    public IActionResult Create(CreateTournamentRequest request)
     {
-        var (tournament, notification) = await tournamentService.CreateTournament(request);
+        var (tournament, notification) = tournamentService.CreateTournament(request);
 
         if(notification.HasErrors)
         {
@@ -28,22 +28,22 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
 
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> GetAll(TournamentStatus? status, DateTime? dateFrom, DateTime? dateTo,
+    public IActionResult GetAll(TournamentStatus? status, DateTime? dateFrom, DateTime? dateTo,
         string? name, Guid? requiredSkillId)
     {
         var query = new GetTournamentsQuery(status?.ToString(), dateFrom, dateTo, name, requiredSkillId);
         var isAuthenticated = User.Identity!.IsAuthenticated;
-        var tournaments = await tournamentService.GetTournaments(query, isAuthenticated);
+        var tournaments = tournamentService.GetTournaments(query, isAuthenticated);
 
         return Ok(tournaments.Select(ToResponse));
     }
 
     [HttpGet("{id:guid}")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetById(Guid id)
+    public IActionResult GetById(Guid id)
     {
         var isAuthenticated = User.Identity!.IsAuthenticated;
-        var (tournament, notification) = await tournamentService.GetTournament(id, isAuthenticated);
+        var (tournament, notification) = tournamentService.GetTournament(id, isAuthenticated);
 
         if(notification.HasErrors)
         {
@@ -55,9 +55,9 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
 
     [HttpPut("{id:guid}")]
     [AuthorizationFilter(Role.Administrator)]
-    public async Task<IActionResult> Update(Guid id, UpdateTournamentRequest request)
+    public IActionResult Update(Guid id, UpdateTournamentRequest request)
     {
-        var (tournament, notification) = await tournamentService.UpdateTournament(id, request);
+        var (tournament, notification) = tournamentService.UpdateTournament(id, request);
 
         if(notification.HasErrors)
         {
