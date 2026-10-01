@@ -7,7 +7,6 @@ public class RandomPlayerSelector(Random random) : IRandomPlayerSelector
 {
     public User Select(User playerA, User playerB)
     {
-        _ = random;
-        return playerA;
+        return random.Next(2) == 0 ? playerA : playerB;
     }
 }
