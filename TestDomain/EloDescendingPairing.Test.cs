@@ -115,6 +115,22 @@ public class EloDescendingPairingTest
         CollectionAssert.AreEqual(originalIds, players.Select(player => player.Id).ToArray());
     }
 
+    [TestMethod]
+    [DataRow(4)]
+    [DataRow(64)]
+    public void Should_IncludeEachPlayerOnce_When_PairingEligibleRound(int playerCount)
+    {
+        var players = Enumerable.Range(0, playerCount)
+            .Select(index => CreatePlayer($"player{index}", 1200 + index)).ToList();
+        IMatchmakingStrategy strategy = new EloDescendingPairing();
+
+        var pairs = strategy.Pair(players);
+        var pairedPlayers = pairs.SelectMany(pair => new[] { pair.PlayerA, pair.PlayerB }).ToArray();
+
+        Assert.HasCount(playerCount / 2, pairs);
+        CollectionAssert.AreEquivalent(players.ToArray(), pairedPlayers);
+    }
+
     private static User CreatePlayer(string nickname, int elo, Guid? id = null)
     {
         var (player, notification) = User.Create("Bruno", "Perez", $"{nickname}@mail.com", nickname,
