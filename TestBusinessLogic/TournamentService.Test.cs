@@ -335,4 +335,36 @@ public class TournamentServiceTests
         _tournamentRepository.Verify(r => r.GetAll(It.Is<TournamentFilter>(f =>
             f.RequiredSkillId == skillId)), Times.Once);
     }
+
+    private static User CreatePlayer()
+    {
+        var (player, _) = User.Create("Luis", "Perez", "luis@mail.com", "luisp",
+            "hashed-value", new DateOnly(2000, 1, 1), Role.Player);
+        Assert.IsNotNull(player);
+        return player;
+    }
+
+    private static Enrollment CreateEnrollment(Tournament tournament)
+    {
+        var (enrollment, _) = Enrollment.Create(CreatePlayer(), tournament, DateTime.UtcNow, false, 0, []);
+        Assert.IsNotNull(enrollment);
+        return enrollment;
+    }
+
+    [TestMethod]
+    public void Should_CancelTournamentAndPersistOnce_When_TournamentIsOpen()
+    {
+        var tournament = CreateTournament(CreateOrganizer());
+        IReadOnlyList<Enrollment> accepted = [CreateEnrollment(tournament), CreateEnrollment(tournament)];
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns(accepted);
+
+        var (cancelled, notification) = CreateService().CancelTournament(tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, cancelled);
+        Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+        _tournamentRepository.Verify(r => r.Update(tournament), Times.Once);
+        _enrollmentRepository.Verify(r => r.Update(It.IsAny<Enrollment>()), Times.Never);
+    }
 }

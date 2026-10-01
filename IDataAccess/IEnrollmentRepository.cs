@@ -18,5 +18,7 @@ public interface IEnrollmentRepository
 
     int CountAccepted(Guid tournamentId);
 
+    IReadOnlyList<Enrollment> GetAcceptedByTournamentId(Guid tournamentId);
+
     IReadOnlyList<User> GetAcceptedPlayersWithoutSkill(Guid tournamentId, Guid skillId);
 }

@@ -163,6 +163,11 @@ public class Tournament
         return notification;
     }
 
+    public Notification Cancel(IReadOnlyList<Enrollment> acceptedEnrollments)
+    {
+        throw new NotImplementedException();
+    }
+
     private static void ValidateCode(string value, Notification notification)
     {
         if(string.IsNullOrWhiteSpace(value))
