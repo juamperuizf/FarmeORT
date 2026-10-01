@@ -165,9 +165,18 @@ public class Tournament
 
     public Notification Cancel(IReadOnlyList<Enrollment> acceptedEnrollments)
     {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress)
+        {
+            notification.AddError("Only an open or in progress tournament can be cancelled.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
         Status = TournamentStatus.Cancelled;
 
-        return new Notification();
+        return notification;
     }
 
     private static void ValidateCode(string value, Notification notification)
