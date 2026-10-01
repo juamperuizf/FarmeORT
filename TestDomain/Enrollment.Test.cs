@@ -142,4 +142,30 @@ public class EnrollmentTest
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
         Assert.AreEqual(status, enrollment.Status);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open, true)]
+    [DataRow(TournamentStatus.Open, false)]
+    [DataRow(TournamentStatus.InProgress, true)]
+    [DataRow(TournamentStatus.InProgress, false)]
+    public void Should_RejectSkillRemoval_When_AcceptedEnrollmentRequiresSkillInActiveTournament(
+        TournamentStatus tournamentStatus, bool isSkillActive)
+    {
+        var enrollment = CreateEnrollment();
+        var (skill, _) = Skill.Create("SKILL1", "Skill Uno", "Sample skill description", "Meme", 3);
+        Assert.IsNotNull(skill);
+        Assert.IsFalse(enrollment.Tournament.AddRequiredSkill(skill, []).HasErrors);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament, tournamentStatus);
+        if(!isSkillActive)
+        {
+            skill.Deactivate();
+        }
+
+        var notification = enrollment.ValidateSkillRemoval(skill.Id);
+
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
+        Assert.AreEqual(tournamentStatus, enrollment.Tournament.Status);
+    }
 }

@@ -14,6 +14,7 @@ public class PlayerSkillServiceTests
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<ISkillRepository> _skillRepository = new();
     private readonly Mock<IPlayerSkillRepository> _playerSkillRepository = new();
+    private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
 
     private static User CreatePlayer()
     {
@@ -32,7 +33,8 @@ public class PlayerSkillServiceTests
 
     private PlayerSkillService CreateService()
     {
-        return new PlayerSkillService(_userRepository.Object, _skillRepository.Object, _playerSkillRepository.Object);
+        return new PlayerSkillService(_userRepository.Object, _skillRepository.Object, _playerSkillRepository.Object,
+            _enrollmentRepository.Object);
     }
 
     [TestMethod]
@@ -163,6 +165,42 @@ public class PlayerSkillServiceTests
 
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
         _playerSkillRepository.Verify(r => r.GetByPlayerAndSkill(playerId, skillId), Times.Once);
+        _playerSkillRepository.Verify(r => r.Remove(It.IsAny<PlayerSkill>()), Times.Never);
+    }
+
+    private static Enrollment CreateEnrollment(User player, Skill skill)
+    {
+        var (organizer, _) = User.Create("Ana", "Gomez", "org@mail.com", "organizer",
+            "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
+        Assert.IsNotNull(organizer);
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+        Assert.IsNotNull(tournament);
+        Assert.IsFalse(tournament.AddRequiredSkill(skill, []).HasErrors);
+        var (enrollment, _) = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, [skill]);
+        Assert.IsNotNull(enrollment);
+        return enrollment;
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_ReturnConflictAndNotRemove_When_AcceptedEnrollmentRequiresSkill(TournamentStatus status)
+    {
+        var player = CreatePlayer();
+        var skill = CreateSkill();
+        var (declaration, _) = PlayerSkill.Create(player, skill, 4, new DateOnly(2026, 9, 29));
+        Assert.IsNotNull(declaration);
+        var enrollment = CreateEnrollment(player, skill);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament, status);
+        _playerSkillRepository.Setup(r => r.GetByPlayerAndSkill(player.Id, skill.Id)).Returns(declaration);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(player.Id)).Returns([enrollment]);
+        var service = CreateService();
+
+        var notification = service.RemoveSkill(player.Id, skill.Id);
+
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
         _playerSkillRepository.Verify(r => r.Remove(It.IsAny<PlayerSkill>()), Times.Never);
     }
 }

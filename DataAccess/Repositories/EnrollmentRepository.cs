@@ -65,6 +65,11 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
             .ThenBy(enrollment => enrollment.Id).ToList();
     }
 
+    public IReadOnlyList<Enrollment> GetByPlayerId(Guid playerId)
+    {
+        throw new NotImplementedException();
+    }
+
     public bool ExistsAccepted(Guid playerId, Guid tournamentId)
     {
         return context.Enrollments.Any(enrollment => enrollment.Player.Id == playerId

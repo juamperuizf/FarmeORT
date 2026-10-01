@@ -51,6 +51,11 @@ public class Enrollment
         return notification;
     }
 
+    public Notification ValidateSkillRemoval(Guid skillId)
+    {
+        return new Notification();
+    }
+
     private static void ValidateAcceptedStatus(EnrollmentStatus status, Notification notification)
     {
         if(status != EnrollmentStatus.Accepted)
