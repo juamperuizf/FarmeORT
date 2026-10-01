@@ -1,0 +1,75 @@
+using Domain.Battles;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Matchmaking;
+using Moq;
+
+namespace TestDomain;
+
+[TestClass]
+public class RoundTests
+{
+    private readonly Mock<IRandomPlayerSelector> _randomPlayerSelector = new(MockBehavior.Strict);
+
+    [TestMethod]
+    public void Should_CreatePendingBattles_When_FirstRoundHasFullCapacity()
+    {
+        var tournament = CreateTournament();
+        var players = CreatePlayers();
+        var strategy = new Mock<IMatchmakingStrategy>(MockBehavior.Strict);
+        strategy.Setup(matchmaking => matchmaking.Pair(It.Is<IReadOnlyList<User>>(input => input.SequenceEqual(players))))
+            .Returns([new PlayerPair(players[0], players[3]), new PlayerPair(players[1], players[2])]);
+
+        var (round, notification) = tournament.GenerateRound(players, strategy.Object, _randomPlayerSelector.Object);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(round);
+        Assert.AreNotEqual(Guid.Empty, round.Id);
+        Assert.AreSame(tournament, round.Tournament);
+        Assert.AreEqual(1, round.Number);
+        Assert.AreSame(round, tournament.Rounds.Single());
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.AreEqual(2, round.Battles.Count);
+        Assert.AreSame(players[0], round.Battles[0].PlayerA);
+        Assert.AreSame(players[3], round.Battles[0].PlayerB);
+        Assert.AreSame(players[1], round.Battles[1].PlayerA);
+        Assert.AreSame(players[2], round.Battles[1].PlayerB);
+        foreach(var battle in round.Battles)
+        {
+            Assert.AreNotEqual(Guid.Empty, battle.Id);
+            Assert.AreSame(round, battle.Round);
+            Assert.AreEqual(BattleStatus.Pending, battle.Status);
+            Assert.AreSame(battle.PlayerA, battle.StartingPlayer);
+            Assert.AreSame(battle.StartingPlayer, battle.CurrentPlayer);
+            Assert.IsNull(battle.Winner);
+        }
+
+        Assert.AreEqual(2, round.Battles.Select(battle => battle.Id).Distinct().Count());
+        strategy.VerifyAll();
+    }
+
+    private static Tournament CreateTournament(int capacity = 4)
+    {
+        var (organizer, _) = User.Create("Ana", "Gomez", "organizer@mail.com", "organizer",
+            "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
+        Assert.IsNotNull(organizer);
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), capacity, organizer);
+        Assert.IsNotNull(tournament);
+        return tournament;
+    }
+
+    private static IReadOnlyList<User> CreatePlayers(int count = 4)
+    {
+        return Enumerable.Range(1, count).Select(number => CreatePlayer($"player{number}", 2000 - (number * 10))).ToList();
+    }
+
+    private static User CreatePlayer(string nickname, int elo)
+    {
+        var (player, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
+            "hashed-value", new DateOnly(1990, 1, 1), Role.Player);
+        Assert.IsNotNull(player);
+        typeof(User).GetProperty(nameof(User.Elo))!.SetValue(player, elo);
+        return player;
+    }
+}

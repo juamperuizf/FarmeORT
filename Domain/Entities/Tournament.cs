@@ -1,4 +1,6 @@
+using Domain.Battles;
 using Domain.Enums;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
 
 namespace Domain.Entities;
@@ -10,6 +12,7 @@ public class Tournament
     private const int MaximumRequiredSkills = 2;
 
     private readonly List<Skill> _requiredSkills = [];
+    private readonly List<Round> _rounds = [];
 
     private Tournament()
     {
@@ -48,6 +51,14 @@ public class Tournament
     public TournamentStatus Status { get; private set; }
 
     public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
+
+    public IReadOnlyList<Round> Rounds => _rounds;
+
+    public (Round? Round, Notification Notification) GenerateRound(IReadOnlyList<User> acceptedPlayers,
+        IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector)
+    {
+        return (null, new Notification());
+    }
 
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
         string description, DateTime startDate, DateTime endDate, int capacity, User organizer)
