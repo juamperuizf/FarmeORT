@@ -27,4 +27,12 @@ public class Round
     public int Number { get; private set; }
 
     public IReadOnlyList<Battle> Battles => _battles;
+
+    internal void CancelUnresolvedBattles()
+    {
+        foreach(var battle in _battles)
+        {
+            battle.CancelByTournament();
+        }
+    }
 }

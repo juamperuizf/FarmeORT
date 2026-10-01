@@ -36,6 +36,14 @@ public class Battle
 
     public User? Winner { get; private set; }
 
+    internal void CancelByTournament()
+    {
+        if(Status == BattleStatus.Pending || Status == BattleStatus.Arbitration)
+        {
+            Status = BattleStatus.Cancelled;
+        }
+    }
+
     private static User SelectStartingPlayer(User playerA, User playerB, IRandomPlayerSelector randomPlayerSelector)
     {
         if(playerA.Elo == playerB.Elo)

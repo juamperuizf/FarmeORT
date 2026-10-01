@@ -240,6 +240,11 @@ public class Tournament
             enrollment.CancelByTournament();
         }
 
+        foreach(var round in _rounds)
+        {
+            round.CancelUnresolvedBattles();
+        }
+
         return notification;
     }
 
