@@ -7,7 +7,13 @@ public class EloDescendingPairing : IMatchmakingStrategy
     public IReadOnlyList<PlayerPair> Pair(IReadOnlyList<User> players)
     {
         var orderedPlayers = players.OrderByDescending(player => player.Elo).ToList();
+        var pairs = new List<PlayerPair>();
 
-        return [new PlayerPair(orderedPlayers[0], orderedPlayers[^1])];
+        for(var index = 0; index < orderedPlayers.Count / 2; index++)
+        {
+            pairs.Add(new PlayerPair(orderedPlayers[index], orderedPlayers[orderedPlayers.Count - 1 - index]));
+        }
+
+        return pairs;
     }
 }
