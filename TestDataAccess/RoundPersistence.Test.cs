@@ -148,6 +148,29 @@ public class RoundPersistenceTests
         Assert.AreEqual(5, _context.Users.Count());
     }
 
+    [TestMethod]
+    public void Should_PersistBattleCancellation_When_TournamentCancellationIsSaved()
+    {
+        var tournament = _tournamentRepository.GetById(_tournament.Id)!;
+        var players = _enrollmentRepository.GetAcceptedByTournamentId(tournament.Id).Select(enrollment => enrollment.Player).ToList();
+        var round = tournament.GenerateRound(players, new EloDescendingPairing(), new RandomPlayerSelector(Random.Shared)).Round!;
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(round.Battles[0], BattleStatus.Finished);
+        _tournamentRepository.AddRound(round);
+        _context.ChangeTracker.Clear();
+        var loaded = _tournamentRepository.GetById(tournament.Id)!;
+
+        var notification = loaded.Cancel(_enrollmentRepository.GetAcceptedByTournamentId(tournament.Id));
+        _tournamentRepository.Update(loaded);
+        _context.ChangeTracker.Clear();
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(TournamentStatus.Cancelled, _context.Tournaments.Single().Status);
+        var storedBattles = _context.Battles.ToList();
+        Assert.AreEqual(BattleStatus.Finished, storedBattles.Single(battle => battle.Id == round.Battles[0].Id).Status);
+        Assert.AreEqual(BattleStatus.Cancelled, storedBattles.Single(battle => battle.Id == round.Battles[1].Id).Status);
+        Assert.IsTrue(_context.Enrollments.All(enrollment => enrollment.Status == EnrollmentStatus.Cancelled));
+    }
+
     private static User CreateUser(string nickname, Role role)
     {
         var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
