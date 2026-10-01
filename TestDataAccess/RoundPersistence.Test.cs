@@ -131,6 +131,23 @@ public class RoundPersistenceTests
         }
     }
 
+    [TestMethod]
+    public void Should_NotPersistPartialRound_When_SaveFails()
+    {
+        var tournament = _tournamentRepository.GetById(_tournament.Id)!;
+        var players = _enrollmentRepository.GetAcceptedByTournamentId(tournament.Id).Select(enrollment => enrollment.Player).ToList();
+        var round = tournament.GenerateRound(players, new EloDescendingPairing(), new RandomPlayerSelector(Random.Shared)).Round!;
+        _context.Users.Add(CreateUser("player0", Role.Player));
+
+        Assert.Throws<DbUpdateException>(() => _tournamentRepository.AddRound(round));
+        _context.ChangeTracker.Clear();
+
+        Assert.AreEqual(TournamentStatus.Open, _context.Tournaments.Single().Status);
+        Assert.AreEqual(0, _context.Rounds.Count());
+        Assert.AreEqual(0, _context.Battles.Count());
+        Assert.AreEqual(5, _context.Users.Count());
+    }
+
     private static User CreateUser(string nickname, Role role)
     {
         var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
