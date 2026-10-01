@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Moq;
 using WebApi;
@@ -52,28 +53,30 @@ public class AuthorizationProbeController(IAuthorizationProbe probe) : Controlle
 public class AuthorizationFilterTests
 {
     [TestMethod]
-    public async Task Should_ReturnUnauthorized_WithoutToken_AndNotExecuteProtectedAction()
+    public void Should_ReturnUnauthorized_WithoutToken_AndNotExecuteProtectedAction()
     {
         var probe = new Mock<IAuthorizationProbe>();
-        await using var app = CreateApplication(probe.Object);
-        await app.StartAsync();
+        using var app = CreateApplication(probe.Object);
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var response = await client.GetAsync("/test/authorization/protected");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/test/authorization/protected");
+        using var response = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         probe.Verify(p => p.Execute(), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnUnauthorized_BeforeValidatingProtectedRequestBody()
+    public void Should_ReturnUnauthorized_BeforeValidatingProtectedRequestBody()
     {
         var probe = new Mock<IAuthorizationProbe>();
-        await using var app = CreateApplication(probe.Object);
-        await app.StartAsync();
+        using var app = CreateApplication(probe.Object);
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var response = await client.PostAsync("/test/authorization/protected", null);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/test/authorization/protected");
+        using var response = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         probe.Verify(p => p.Execute(), Times.Never);
@@ -82,60 +85,63 @@ public class AuthorizationFilterTests
     [TestMethod]
     [DataRow(Role.Player)]
     [DataRow(Role.Administrator)]
-    public async Task Should_ReturnForbidden_ForWrongRole_AndNotExecuteProtectedAction(Role role)
+    public void Should_ReturnForbidden_ForWrongRole_AndNotExecuteProtectedAction(Role role)
     {
         var probe = new Mock<IAuthorizationProbe>();
-        await using var app = CreateApplication(probe.Object);
-        await app.StartAsync();
+        using var app = CreateApplication(probe.Object);
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role));
 
-        using var response = await client.GetAsync("/test/authorization/organizer");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/test/authorization/organizer");
+        using var response = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
         probe.Verify(p => p.Execute(), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_AllowOrganizerToken_ThroughRoleFilter()
+    public void Should_AllowOrganizerToken_ThroughRoleFilter()
     {
         var probe = new Mock<IAuthorizationProbe>();
-        await using var app = CreateApplication(probe.Object);
-        await app.StartAsync();
+        using var app = CreateApplication(probe.Object);
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), Role.Organizer));
 
-        using var response = await client.GetAsync("/test/authorization/organizer");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/test/authorization/organizer");
+        using var response = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         probe.Verify(p => p.Execute(), Times.Once);
     }
 
     [TestMethod]
-    public async Task Should_ReturnUnauthorized_When_TokenSignatureIsInvalid()
+    public void Should_ReturnUnauthorized_When_TokenSignatureIsInvalid()
     {
         var probe = new Mock<IAuthorizationProbe>();
-        await using var app = CreateApplication(probe.Object);
-        await app.StartAsync();
+        using var app = CreateApplication(probe.Object);
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtTokenGenerator("a-different-test-signing-key-over-32-bytes")
                 .GenerateToken(Guid.NewGuid(), Role.Organizer));
 
-        using var response = await client.GetAsync("/test/authorization/organizer");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/test/authorization/organizer");
+        using var response = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         probe.Verify(p => p.Execute(), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnUnauthorized_When_TokenHasExpired()
+    public void Should_ReturnUnauthorized_When_TokenHasExpired()
     {
         var probe = new Mock<IAuthorizationProbe>();
-        await using var app = CreateApplication(probe.Object);
-        await app.StartAsync();
+        using var app = CreateApplication(probe.Object);
+        app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwt.SigningKey)), SecurityAlgorithms.HmacSha256);
@@ -147,7 +153,8 @@ public class AuthorizationFilterTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtSecurityTokenHandler().WriteToken(token));
 
-        using var response = await client.GetAsync("/test/authorization/organizer");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/test/authorization/organizer");
+        using var response = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         probe.Verify(p => p.Execute(), Times.Never);
