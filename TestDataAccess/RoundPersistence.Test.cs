@@ -171,6 +171,29 @@ public class RoundPersistenceTests
         Assert.IsTrue(_context.Enrollments.All(enrollment => enrollment.Status == EnrollmentStatus.Cancelled));
     }
 
+    [TestMethod]
+    public void Should_RejectDuplicateRoundNumber_When_RoundIsSaved()
+    {
+        var tournament = _tournamentRepository.GetById(_tournament.Id)!;
+        var players = _enrollmentRepository.GetAcceptedByTournamentId(tournament.Id).Select(enrollment => enrollment.Player).ToList();
+        var first = tournament.GenerateRound(players, new EloDescendingPairing(), new RandomPlayerSelector(Random.Shared)).Round!;
+        foreach(var battle in first.Battles)
+        {
+            typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Finished);
+        }
+
+        _tournamentRepository.AddRound(first);
+        var duplicate = tournament.GenerateRound(players.Take(2).ToList(), new EloDescendingPairing(),
+            new RandomPlayerSelector(Random.Shared)).Round!;
+        typeof(Round).GetProperty(nameof(Round.Number))!.SetValue(duplicate, first.Number);
+
+        Assert.Throws<DbUpdateException>(() => _tournamentRepository.AddRound(duplicate));
+        _context.ChangeTracker.Clear();
+
+        Assert.AreEqual(1, _context.Rounds.Count());
+        Assert.AreEqual(2, _context.Battles.Count());
+    }
+
     private static User CreateUser(string nickname, Role role)
     {
         var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
