@@ -380,4 +380,22 @@ public class TournamentServiceTests
         Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
         _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_NotPersist_When_TournamentCannotBeCancelled(TournamentStatus status)
+    {
+        var tournament = CreateTournament(CreateOrganizer());
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns([]);
+
+        var (cancelled, notification) = CreateService().CancelTournament(tournament.Id);
+
+        Assert.IsNull(cancelled);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(status, tournament.Status);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
 }
