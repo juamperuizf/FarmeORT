@@ -54,6 +54,21 @@ public class EnrollmentTest
     }
 
     [TestMethod]
+    public void Should_RecordEnrollmentInTournament_When_RegistrationSucceeds()
+    {
+        var tournament = CreateTournament();
+
+        var (enrollment, notification) = Enrollment.Create(CreateUser(Role.Player), tournament,
+            DateTime.UtcNow, false, 0, []);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(enrollment);
+        Assert.AreSame(tournament, enrollment.Tournament);
+        Assert.AreEqual(1, tournament.Enrollments.Count);
+        Assert.AreSame(enrollment, tournament.Enrollments[0]);
+    }
+
+    [TestMethod]
     public void Should_CreateInstanceWithDefaultValues_When_PrivateConstructorIsInvokedByEfCore()
     {
         var enrollment = (Enrollment)Activator.CreateInstance(typeof(Enrollment), nonPublic: true)!;

@@ -13,6 +13,7 @@ public class Tournament
 
     private readonly List<Skill> _requiredSkills = [];
     private readonly List<Round> _rounds = [];
+    private readonly List<Enrollment> _enrollments = [];
 
     private Tournament()
     {
@@ -53,6 +54,8 @@ public class Tournament
     public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
 
     public IReadOnlyList<Round> Rounds => _rounds;
+
+    public IReadOnlyList<Enrollment> Enrollments => _enrollments;
 
     public (Round? Round, Notification Notification) GenerateRound(IReadOnlyList<User> acceptedPlayers,
         IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector)
