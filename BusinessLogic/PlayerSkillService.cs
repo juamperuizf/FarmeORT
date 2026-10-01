@@ -48,4 +48,9 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
     {
         return playerSkillRepository.GetByPlayerId(playerId);
     }
+
+    public Notification RemoveSkill(Guid playerId, Guid skillId)
+    {
+        throw new NotImplementedException();
+    }
 }

@@ -236,4 +236,22 @@ public class PlayerSkillsControllerTests
         Assert.IsNotNull(response);
         Assert.IsEmpty(response);
     }
+
+    [TestMethod]
+    public void Should_ReturnNoContent_When_PlayerRemovesDeclaredSkill()
+    {
+        var playerId = Guid.NewGuid();
+        var skillId = Guid.NewGuid();
+        _playerSkillService.Setup(s => s.RemoveSkill(playerId, skillId)).Returns(new Notification());
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, playerId);
+
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/me/skills/{skillId}");
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, result.StatusCode);
+        Assert.AreEqual(0L, result.Content.Headers.ContentLength);
+        _playerSkillService.Verify(s => s.RemoveSkill(playerId, skillId), Times.Once);
+    }
 }
