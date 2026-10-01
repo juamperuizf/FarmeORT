@@ -13,4 +13,6 @@ public interface ITournamentRepository
     Tournament? GetById(Guid id);
 
     void Update(Tournament tournament);
+
+    void AddRound(Round round);
 }
