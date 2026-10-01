@@ -36,6 +36,15 @@ public class PlayerSkillsController(IPlayerSkillService playerSkillService) : Co
         return Created($"/api/me/skills/{playerSkill!.Skill.Id}", ToResponse(playerSkill));
     }
 
+    [HttpDelete("{skillId:guid}")]
+    [AuthorizationFilter(Role.Player)]
+    public IActionResult Remove(Guid skillId)
+    {
+        var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        playerSkillService.RemoveSkill(playerId, skillId);
+        return NoContent();
+    }
+
     private static PlayerSkillResponse ToResponse(PlayerSkill playerSkill)
     {
         return new PlayerSkillResponse(playerSkill.Skill.Id, playerSkill.Skill.Code, playerSkill.Skill.Name,
