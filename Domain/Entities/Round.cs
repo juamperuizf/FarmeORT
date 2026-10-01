@@ -1,3 +1,4 @@
+using Domain.Battles;
 using Domain.Matchmaking;
 
 namespace Domain.Entities;
@@ -10,12 +11,13 @@ public class Round
     {
     }
 
-    internal Round(Tournament tournament, int number, IReadOnlyList<PlayerPair> pairs)
+    internal Round(Tournament tournament, int number, IReadOnlyList<PlayerPair> pairs,
+        IRandomPlayerSelector randomPlayerSelector)
     {
         Id = Guid.NewGuid();
         Tournament = tournament;
         Number = number;
-        _battles.AddRange(pairs.Select(pair => new Battle(this, pair.PlayerA, pair.PlayerB)));
+        _battles.AddRange(pairs.Select(pair => new Battle(this, pair.PlayerA, pair.PlayerB, randomPlayerSelector)));
     }
 
     public Guid Id { get; private set; }

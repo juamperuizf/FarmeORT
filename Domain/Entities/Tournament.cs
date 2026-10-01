@@ -87,7 +87,7 @@ public class Tournament
             return (null, notification);
         }
 
-        var round = new Round(this, _rounds.Count + 1, matchmakingStrategy.Pair(acceptedPlayers));
+        var round = new Round(this, _rounds.Count + 1, matchmakingStrategy.Pair(acceptedPlayers), randomPlayerSelector);
         _rounds.Add(round);
         Status = TournamentStatus.InProgress;
         return (round, notification);

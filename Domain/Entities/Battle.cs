@@ -1,3 +1,4 @@
+using Domain.Battles;
 using Domain.Enums;
 
 namespace Domain.Entities;
@@ -8,13 +9,13 @@ public class Battle
     {
     }
 
-    internal Battle(Round round, User playerA, User playerB)
+    internal Battle(Round round, User playerA, User playerB, IRandomPlayerSelector randomPlayerSelector)
     {
         Id = Guid.NewGuid();
         Round = round;
         PlayerA = playerA;
         PlayerB = playerB;
-        StartingPlayer = playerA;
+        StartingPlayer = playerA.Elo == playerB.Elo ? randomPlayerSelector.Select(playerA, playerB) : playerA;
         CurrentPlayer = StartingPlayer;
         Status = BattleStatus.Pending;
     }
