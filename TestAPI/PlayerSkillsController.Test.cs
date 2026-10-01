@@ -254,4 +254,29 @@ public class PlayerSkillsControllerTests
         Assert.AreEqual(0L, result.Content.Headers.ContentLength);
         _playerSkillService.Verify(s => s.RemoveSkill(playerId, skillId), Times.Once);
     }
+
+    [TestMethod]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public void Should_ReturnExpectedError_When_DeclaredSkillCannotBeRemoved(NotificationErrorKind errorKind,
+        HttpStatusCode expectedStatus)
+    {
+        var playerId = Guid.NewGuid();
+        var skillId = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Declared skill cannot be removed.", errorKind);
+        _playerSkillService.Setup(s => s.RemoveSkill(playerId, skillId)).Returns(notification);
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, playerId);
+
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/me/skills/{skillId}");
+        using var result = client.Send(request);
+
+        Assert.AreEqual(expectedStatus, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Declared skill cannot be removed." }, response.Errors.ToArray());
+        _playerSkillService.Verify(s => s.RemoveSkill(playerId, skillId), Times.Once);
+    }
 }
