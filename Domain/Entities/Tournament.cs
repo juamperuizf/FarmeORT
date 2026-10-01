@@ -176,6 +176,11 @@ public class Tournament
 
         Status = TournamentStatus.Cancelled;
 
+        foreach(var enrollment in acceptedEnrollments)
+        {
+            enrollment.CancelByTournament();
+        }
+
         return notification;
     }
 
