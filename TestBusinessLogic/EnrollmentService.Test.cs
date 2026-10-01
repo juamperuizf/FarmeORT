@@ -40,7 +40,7 @@ public class EnrollmentServiceTests
 
     private void GivenPlayerAndTournament(User player, Tournament tournament)
     {
-        _users.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _users.Setup(r => r.GetById(player.Id)).Returns(player);
         _tournaments.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
         _playerSkills.Setup(r => r.GetByPlayerIdAsync(player.Id)).ReturnsAsync([]);
     }
@@ -92,7 +92,7 @@ public class EnrollmentServiceTests
         GivenPlayerAndTournament(player, tournament);
         if(missingPlayer)
         {
-            _users.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync((User?)null);
+            _users.Setup(r => r.GetById(player.Id)).Returns((User?)null);
         }
         else
         {

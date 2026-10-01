@@ -6,5 +6,5 @@ namespace IBusinessLogic;
 
 public interface IUserService
 {
-    Task<(User? User, Notification Notification)> RegisterUser(RegisterUserRequest request);
+    (User? User, Notification Notification) RegisterUser(RegisterUserRequest request);
 }

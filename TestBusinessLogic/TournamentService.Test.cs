@@ -38,7 +38,7 @@ public class TournamentServiceTests
     public async Task Should_CreateOpenTournament_When_DataIsValid()
     {
         var organizer = CreateOrganizer();
-        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
         var service = CreateService();
 
         var (tournament, notification) = await service.CreateTournament(ValidRequest(organizer.Id));
@@ -54,7 +54,7 @@ public class TournamentServiceTests
     public async Task Should_ReturnError_When_CodeIsAlreadyRegistered()
     {
         var organizer = CreateOrganizer();
-        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
         _tournamentRepository.Setup(r => r.ExistsByCodeAsync("TORNEO1")).ReturnsAsync(true);
         var service = CreateService();
 
@@ -69,7 +69,7 @@ public class TournamentServiceTests
     [TestMethod]
     public async Task Should_ReturnErrorWithoutThrowing_When_OrganizerDoesNotExist()
     {
-        _userRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((User?)null);
+        _userRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((User?)null);
         var service = CreateService();
 
         var (tournament, notification) = await service.CreateTournament(ValidRequest(Guid.NewGuid()));
@@ -85,7 +85,7 @@ public class TournamentServiceTests
         var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashed-value", new DateOnly(2005, 3, 15), Role.Player);
         Assert.IsNotNull(player);
-        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
         var service = CreateService();
 
         var (tournament, notification) = await service.CreateTournament(ValidRequest(player.Id));
@@ -98,7 +98,7 @@ public class TournamentServiceTests
     public async Task Should_NotPersist_When_TournamentDataIsInvalid()
     {
         var organizer = CreateOrganizer();
-        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
         var service = CreateService();
         var request = new CreateTournamentRequest("AB", "Copa", "corta", DateTime.Now, DateTime.Now, 3,
             organizer.Id);
@@ -231,7 +231,7 @@ public class TournamentServiceTests
         var organizer = CreateOrganizer();
         var tournament = CreateTournament(organizer);
         _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
-        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
         _enrollmentRepository.Setup(r => r.CountAcceptedAsync(tournament.Id)).ReturnsAsync(5);
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             tournament.StartDate, tournament.EndDate, 4, organizer.Id);
@@ -273,7 +273,7 @@ public class TournamentServiceTests
     {
         var tournament = CreateTournament(CreateOrganizer());
         _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
-        _userRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((User?)null);
+        _userRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((User?)null);
         var service = CreateService();
 
         var (updated, notification) = await service.UpdateTournament(tournament.Id,
@@ -290,7 +290,7 @@ public class TournamentServiceTests
         var tournament = CreateTournament(CreateOrganizer());
         var newOrganizer = CreateOrganizer();
         _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
-        _userRepository.Setup(r => r.GetByIdAsync(newOrganizer.Id)).ReturnsAsync(newOrganizer);
+        _userRepository.Setup(r => r.GetById(newOrganizer.Id)).Returns(newOrganizer);
         var service = CreateService();
 
         var (updated, notification) = await service.UpdateTournament(tournament.Id,
@@ -311,7 +311,7 @@ public class TournamentServiceTests
         var organizer = CreateOrganizer();
         var tournament = CreateTournament(organizer);
         _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
-        _userRepository.Setup(r => r.GetByIdAsync(organizer.Id)).ReturnsAsync(organizer);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 5, organizer.Id);
         var service = CreateService();

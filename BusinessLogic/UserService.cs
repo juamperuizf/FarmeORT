@@ -12,18 +12,18 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
     private const int MinimumPasswordLength = 15;
     private const int MaximumPasswordLength = 25;
 
-    public async Task<(User? User, Notification Notification)> RegisterUser(RegisterUserRequest request)
+    public (User? User, Notification Notification) RegisterUser(RegisterUserRequest request)
     {
         var notification = new Notification();
 
         ValidatePassword(request.Password, notification);
 
-        if(await userRepository.ExistsByEmailAsync(request.Email))
+        if(userRepository.ExistsByEmail(request.Email))
         {
             notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
         }
 
-        if(await userRepository.ExistsByNicknameAsync(request.Nickname))
+        if(userRepository.ExistsByNickname(request.Nickname))
         {
             notification.AddError("Nickname is already registered.", NotificationErrorKind.Conflict);
         }
@@ -39,7 +39,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
             return (null, notification);
         }
 
-        await userRepository.AddAsync(user!);
+        userRepository.Add(user!);
 
         return (user, notification);
     }

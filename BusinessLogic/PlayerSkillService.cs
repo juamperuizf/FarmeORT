@@ -13,7 +13,7 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
         PlayerSkillRequest request)
     {
         var notification = new Notification();
-        var player = await userRepository.GetByIdAsync(playerId);
+        var player = userRepository.GetById(playerId);
         if(player is null)
         {
             notification.AddError("Player was not found.", NotificationErrorKind.NotFound);

@@ -8,7 +8,7 @@ namespace BusinessLogic;
 public class AuthService(IUserRepository userRepository, IPasswordHasher passwordHasher, ITokenGenerator tokenGenerator)
     : IAuthService
 {
-    public async Task<(LoginResponse? Response, Notification Notification)> Login(LoginRequest request)
+    public (LoginResponse? Response, Notification Notification) Login(LoginRequest request)
     {
         var notification = new Notification();
 
@@ -27,7 +27,7 @@ public class AuthService(IUserRepository userRepository, IPasswordHasher passwor
             return (null, notification);
         }
 
-        var user = await userRepository.GetByEmailAsync(request.Email);
+        var user = userRepository.GetByEmail(request.Email);
         if(user is null || !passwordHasher.Verify(request.Password, user.PasswordHash))
         {
             notification.AddError("Invalid credentials.", NotificationErrorKind.AuthenticationFailed);

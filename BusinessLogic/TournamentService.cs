@@ -21,7 +21,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
         }
 
-        var organizer = await userRepository.GetByIdAsync(request.OrganizerId);
+        var organizer = userRepository.GetById(request.OrganizerId);
         if(organizer is null)
         {
             notification.AddError("Organizer must reference an existing user.");
@@ -83,7 +83,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, missingNotification);
         }
 
-        var organizer = await userRepository.GetByIdAsync(request.OrganizerId);
+        var organizer = userRepository.GetById(request.OrganizerId);
 
         if(organizer is null)
         {

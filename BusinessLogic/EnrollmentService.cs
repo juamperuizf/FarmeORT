@@ -18,7 +18,7 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
             return (null, NotFound("Tournament was not found."));
         }
 
-        var player = await userRepository.GetByIdAsync(playerId);
+        var player = userRepository.GetById(playerId);
         if(player is null)
         {
             return (null, NotFound("Player was not found."));

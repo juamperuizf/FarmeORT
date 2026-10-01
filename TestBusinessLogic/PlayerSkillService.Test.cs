@@ -40,7 +40,7 @@ public class PlayerSkillServiceTests
     {
         var player = CreatePlayer();
         var skill = CreateSkill();
-        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
         _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
         var service = CreateService();
 
@@ -60,7 +60,7 @@ public class PlayerSkillServiceTests
     {
         var player = CreatePlayer();
         var skill = CreateSkill();
-        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
         _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
         var service = CreateService();
 
@@ -77,7 +77,7 @@ public class PlayerSkillServiceTests
     {
         var player = CreatePlayer();
         var skill = CreateSkill();
-        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
         _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
         _playerSkillRepository.Setup(r => r.ExistsAsync(player.Id, skill.Id)).ReturnsAsync(true);
         var service = CreateService();
@@ -93,7 +93,7 @@ public class PlayerSkillServiceTests
     public async Task Should_ReturnNotFoundAndNotSave_When_SkillDoesNotExist()
     {
         var player = CreatePlayer();
-        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
         var service = CreateService();
 
         var (declaration, notification) = await service.DeclareSkill(player.Id,
@@ -110,7 +110,7 @@ public class PlayerSkillServiceTests
         var player = CreatePlayer();
         var skill = CreateSkill();
         skill.Deactivate();
-        _userRepository.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
         _skillRepository.Setup(r => r.GetByIdAsync(skill.Id)).ReturnsAsync(skill);
         var service = CreateService();
 
