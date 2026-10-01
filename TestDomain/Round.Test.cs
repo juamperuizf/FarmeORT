@@ -108,4 +108,28 @@ public class RoundTests
         typeof(User).GetProperty(nameof(User.Elo))!.SetValue(player, elo);
         return player;
     }
+
+    [TestMethod]
+    [DataRow(BattleStatus.Pending)]
+    [DataRow(BattleStatus.Arbitration)]
+    public void Should_RejectRound_When_PreviousRoundHasUnresolvedBattles(BattleStatus status)
+    {
+        var tournament = CreateTournament();
+        var players = CreatePlayers();
+        var first = tournament.GenerateRound(players, new EloDescendingPairing(), _randomPlayerSelector.Object).Round!;
+        foreach(var battle in first.Battles)
+        {
+            typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, status);
+        }
+
+        var (round, notification) = tournament.GenerateRound(players.Take(2).ToList(), new EloDescendingPairing(),
+            _randomPlayerSelector.Object);
+
+        Assert.IsNull(round);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(1, tournament.Rounds.Count);
+        Assert.AreSame(first, tournament.Rounds.Single());
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsTrue(first.Battles.All(battle => battle.Status == status));
+    }
 }
