@@ -57,7 +57,7 @@ public class RoundPersistenceTests
             .Include(saved => saved.Battles).ThenInclude(battle => battle.CurrentPlayer).Single();
         Assert.AreEqual(round.Id, stored.Id);
         Assert.AreEqual(1, stored.Number);
-        Assert.AreEqual(2, stored.Battles.Count);
+        Assert.HasCount(2, stored.Battles);
         Assert.IsTrue(stored.Battles.All(battle => battle.Status == BattleStatus.Pending));
         foreach(var battle in stored.Battles)
         {

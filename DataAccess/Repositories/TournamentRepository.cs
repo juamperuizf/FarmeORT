@@ -67,6 +67,7 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
 
     public void AddRound(Round round)
     {
-        throw new NotImplementedException();
+        context.Rounds.Add(round);
+        context.SaveChanges();
     }
 }
