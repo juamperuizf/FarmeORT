@@ -239,4 +239,26 @@ public class RoundTests
         Assert.AreEqual(TournamentStatus.Open, tournament.Status);
         Assert.AreEqual(0, tournament.Rounds.Count);
     }
+
+    [TestMethod]
+    public void Should_CancelOnlyUnresolvedBattles_When_TournamentIsCancelled()
+    {
+        var tournament = CreateTournament(8);
+        var round = tournament.GenerateRound(CreatePlayers(8), new EloDescendingPairing(), _randomPlayerSelector.Object).Round!;
+        var statuses = new[] { BattleStatus.Pending, BattleStatus.Arbitration, BattleStatus.Finished, BattleStatus.Cancelled };
+        for(var index = 0; index < statuses.Length; index++)
+        {
+            typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(round.Battles[index], statuses[index]);
+        }
+
+        typeof(Battle).GetProperty(nameof(Battle.Winner))!.SetValue(round.Battles[2], round.Battles[2].PlayerA);
+
+        var notification = tournament.Cancel([]);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+        CollectionAssert.AreEqual(new[] { BattleStatus.Cancelled, BattleStatus.Cancelled, BattleStatus.Finished, BattleStatus.Cancelled },
+            round.Battles.Select(battle => battle.Status).ToArray());
+        Assert.AreSame(round.Battles[2].PlayerA, round.Battles[2].Winner);
+    }
 }
