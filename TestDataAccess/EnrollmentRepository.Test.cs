@@ -59,6 +59,48 @@ public class EnrollmentRepositoryTests
     }
 
     [TestMethod]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Open)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.InProgress)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Finished)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Cancelled)]
+    [DataRow(EnrollmentStatus.Cancelled, TournamentStatus.Open)]
+    [DataRow(EnrollmentStatus.Eliminated, TournamentStatus.InProgress)]
+    public void Should_LoadOwnEnrollmentsWithRequiredSkills_When_QueryingByPlayer(EnrollmentStatus status,
+        TournamentStatus tournamentStatus)
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var player = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var otherPlayer = AddUser("other@mail.com", "otherp", Role.Player);
+        var tournament = AddTournament(organizer);
+        var skill = AddSkill();
+        Assert.IsFalse(tournament.AddRequiredSkill(skill, []).HasErrors);
+        var enrollment = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, [skill]).Enrollment!;
+        var otherEnrollment = Enrollment.Create(otherPlayer, tournament, DateTime.UtcNow, false, 1, [skill]).Enrollment!;
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, tournamentStatus);
+        skill.Deactivate();
+        _context.Enrollments.AddRange(enrollment, otherEnrollment);
+        _context.SaveChanges();
+        _context.ChangeTracker.Clear();
+
+        var enrollments = _repository.GetByPlayerId(player.Id);
+
+        Assert.HasCount(1, enrollments);
+        Assert.AreEqual(enrollment.Id, enrollments[0].Id);
+        Assert.AreEqual(player.Id, enrollments[0].Player.Id);
+        Assert.AreEqual(status, enrollments[0].Status);
+        Assert.AreEqual(tournamentStatus, enrollments[0].Tournament.Status);
+        Assert.AreEqual(skill.Id, enrollments[0].Tournament.RequiredSkills.Single().Id);
+        Assert.IsFalse(enrollments[0].Tournament.RequiredSkills.Single().IsActive);
+    }
+
+    [TestMethod]
+    public void Should_ReturnEmptyList_When_PlayerHasNoEnrollments()
+    {
+        Assert.IsEmpty(_repository.GetByPlayerId(Guid.NewGuid()));
+    }
+
+    [TestMethod]
     public void Should_ApplyAllFilters_When_EnrollmentsAreQueried()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
