@@ -561,4 +561,35 @@ public class TournamentTest
         Assert.IsFalse(notification.HasErrors);
         Assert.AreEqual(status, enrollment.Status);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_CancelTournament_When_StatusIsOpenOrInProgress(TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.Cancel([]);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndKeepEverything_When_TournamentCannotBeCancelled(TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var enrollment = CreateAcceptedEnrollment(tournament, "luisp");
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.Cancel([enrollment]);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only an open or in progress tournament can be cancelled.", notification.Errors.Single().Message);
+        Assert.AreEqual(status, tournament.Status);
+        Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
+    }
 }
