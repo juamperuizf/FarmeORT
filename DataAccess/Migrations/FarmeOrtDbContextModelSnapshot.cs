@@ -22,6 +22,50 @@ namespace DataAccess.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Entities.Battle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CurrentPlayerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PlayerAId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PlayerBId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RoundId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StartingPlayerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("WinnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrentPlayerId");
+
+                    b.HasIndex("PlayerAId");
+
+                    b.HasIndex("PlayerBId");
+
+                    b.HasIndex("RoundId");
+
+                    b.HasIndex("StartingPlayerId");
+
+                    b.HasIndex("WinnerId");
+
+                    b.ToTable("Battles");
+                });
+
             modelBuilder.Entity("Domain.Entities.Enrollment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -70,6 +114,26 @@ namespace DataAccess.Migrations
                     b.HasIndex("SkillId");
 
                     b.ToTable("PlayerSkills");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Round", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("Rounds");
                 });
 
             modelBuilder.Entity("Domain.Entities.Skill", b =>
@@ -212,6 +276,56 @@ namespace DataAccess.Migrations
                     b.ToTable("RequiredSkills");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Battle", b =>
+                {
+                    b.HasOne("Domain.Entities.User", "CurrentPlayer")
+                        .WithMany()
+                        .HasForeignKey("CurrentPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "PlayerA")
+                        .WithMany()
+                        .HasForeignKey("PlayerAId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "PlayerB")
+                        .WithMany()
+                        .HasForeignKey("PlayerBId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Round", "Round")
+                        .WithMany("Battles")
+                        .HasForeignKey("RoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "StartingPlayer")
+                        .WithMany()
+                        .HasForeignKey("StartingPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "Winner")
+                        .WithMany()
+                        .HasForeignKey("WinnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CurrentPlayer");
+
+                    b.Navigation("PlayerA");
+
+                    b.Navigation("PlayerB");
+
+                    b.Navigation("Round");
+
+                    b.Navigation("StartingPlayer");
+
+                    b.Navigation("Winner");
+                });
+
             modelBuilder.Entity("Domain.Entities.Enrollment", b =>
                 {
                     b.HasOne("Domain.Entities.User", "Player")
@@ -221,7 +335,7 @@ namespace DataAccess.Migrations
                         .IsRequired();
 
                     b.HasOne("Domain.Entities.Tournament", "Tournament")
-                        .WithMany()
+                        .WithMany("Enrollments")
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -250,6 +364,17 @@ namespace DataAccess.Migrations
                     b.Navigation("Skill");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Round", b =>
+                {
+                    b.HasOne("Domain.Entities.Tournament", "Tournament")
+                        .WithMany("Rounds")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tournament");
+                });
+
             modelBuilder.Entity("Domain.Entities.Tournament", b =>
                 {
                     b.HasOne("Domain.Entities.User", "Organizer")
@@ -274,6 +399,18 @@ namespace DataAccess.Migrations
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.Round", b =>
+                {
+                    b.Navigation("Battles");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Tournament", b =>
+                {
+                    b.Navigation("Enrollments");
+
+                    b.Navigation("Rounds");
                 });
 #pragma warning restore 612, 618
         }
