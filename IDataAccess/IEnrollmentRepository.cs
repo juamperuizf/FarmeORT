@@ -12,6 +12,8 @@ public interface IEnrollmentRepository
 
     IReadOnlyList<Enrollment> GetAll(EnrollmentFilter filter);
 
+    IReadOnlyList<Enrollment> GetByPlayerId(Guid playerId);
+
     bool ExistsAccepted(Guid playerId, Guid tournamentId);
 
     int CountAccepted(Guid tournamentId);

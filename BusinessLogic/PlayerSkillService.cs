@@ -7,7 +7,7 @@ using Models;
 namespace BusinessLogic;
 
 public class PlayerSkillService(IUserRepository userRepository, ISkillRepository skillRepository,
-    IPlayerSkillRepository playerSkillRepository) : IPlayerSkillService
+    IPlayerSkillRepository playerSkillRepository, IEnrollmentRepository enrollmentRepository) : IPlayerSkillService
 {
     public (PlayerSkill? PlayerSkill, Notification Notification) DeclareSkill(Guid playerId,
         PlayerSkillRequest request)
@@ -47,5 +47,29 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
     public IReadOnlyList<PlayerSkill> GetSkills(Guid playerId)
     {
         return playerSkillRepository.GetByPlayerId(playerId);
+    }
+
+    public Notification RemoveSkill(Guid playerId, Guid skillId)
+    {
+        var notification = new Notification();
+        var declaration = playerSkillRepository.GetByPlayerAndSkill(playerId, skillId);
+        if(declaration is null)
+        {
+            notification.AddError("Skill is not declared by the player.", NotificationErrorKind.NotFound);
+            return notification;
+        }
+
+        foreach(var enrollment in enrollmentRepository.GetByPlayerId(playerId))
+        {
+            notification.Merge(enrollment.ValidateSkillRemoval(skillId));
+        }
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
+        playerSkillRepository.Remove(declaration);
+        return notification;
     }
 }

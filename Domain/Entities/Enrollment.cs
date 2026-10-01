@@ -51,6 +51,21 @@ public class Enrollment
         return notification;
     }
 
+    public Notification ValidateSkillRemoval(Guid skillId)
+    {
+        var notification = new Notification();
+        if(Status == EnrollmentStatus.Accepted
+            && Tournament.Status != TournamentStatus.Finished
+            && Tournament.Status != TournamentStatus.Cancelled
+            && Tournament.RequiredSkills.Any(skill => skill.Id == skillId))
+        {
+            notification.AddError($"Skill is required by tournament '{Tournament.Name}' while the enrollment is accepted.",
+                NotificationErrorKind.Conflict);
+        }
+
+        return notification;
+    }
+
     private static void ValidateAcceptedStatus(EnrollmentStatus status, Notification notification)
     {
         if(status != EnrollmentStatus.Accepted)

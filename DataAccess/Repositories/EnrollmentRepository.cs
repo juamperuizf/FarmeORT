@@ -65,6 +65,16 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
             .ThenBy(enrollment => enrollment.Id).ToList();
     }
 
+    public IReadOnlyList<Enrollment> GetByPlayerId(Guid playerId)
+    {
+        return context.Enrollments.AsNoTracking()
+            .Include(enrollment => enrollment.Player)
+            .Include(enrollment => enrollment.Tournament)
+            .ThenInclude(tournament => tournament.RequiredSkills)
+            .Where(enrollment => enrollment.Player.Id == playerId)
+            .ToList();
+    }
+
     public bool ExistsAccepted(Guid playerId, Guid tournamentId)
     {
         return context.Enrollments.Any(enrollment => enrollment.Player.Id == playerId

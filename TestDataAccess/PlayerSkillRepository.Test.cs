@@ -135,4 +135,38 @@ public class PlayerSkillRepositoryTests
 
         Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(duplicate));
     }
+
+    [TestMethod]
+    public void Should_RemoveOnlyOwnDeclarationAndKeepSkill_When_DeclarationIsRemoved()
+    {
+        var player = CreatePlayer();
+        var otherPlayer = CreatePlayer("other@mail.com", "otherp");
+        var skill = CreateSkill();
+        _context.Users.AddRange(player, otherPlayer);
+        _context.Skills.Add(skill);
+        var (declaration, _) = PlayerSkill.Create(player, skill, 4, new DateOnly(2026, 9, 29));
+        var (otherDeclaration, _) = PlayerSkill.Create(otherPlayer, skill, 2, new DateOnly(2026, 9, 28));
+        Assert.IsNotNull(declaration);
+        Assert.IsNotNull(otherDeclaration);
+        _context.PlayerSkills.AddRange(declaration, otherDeclaration);
+        _context.SaveChanges();
+        _context.ChangeTracker.Clear();
+        var stored = _repository.GetByPlayerAndSkill(player.Id, skill.Id);
+        Assert.IsNotNull(stored);
+
+        _repository.Remove(stored);
+        _context.ChangeTracker.Clear();
+
+        Assert.IsNull(_repository.GetByPlayerAndSkill(player.Id, skill.Id));
+        Assert.IsNotNull(_repository.GetByPlayerAndSkill(otherPlayer.Id, skill.Id));
+        Assert.IsNotNull(_context.Skills.Find(skill.Id));
+        Assert.AreEqual(2, _context.Users.Count());
+        Assert.AreEqual(1, _context.PlayerSkills.Count());
+    }
+
+    [TestMethod]
+    public void Should_ReturnNull_When_PlayerSkillPairDoesNotExist()
+    {
+        Assert.IsNull(_repository.GetByPlayerAndSkill(Guid.NewGuid(), Guid.NewGuid()));
+    }
 }

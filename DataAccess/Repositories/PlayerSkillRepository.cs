@@ -26,4 +26,16 @@ public class PlayerSkillRepository(FarmeOrtDbContext context) : IPlayerSkillRepo
             .OrderBy(declaration => declaration.Skill.Code)
             .ToList();
     }
+
+    public PlayerSkill? GetByPlayerAndSkill(Guid playerId, Guid skillId)
+    {
+        return context.PlayerSkills.SingleOrDefault(declaration =>
+            declaration.PlayerId == playerId && declaration.SkillId == skillId);
+    }
+
+    public void Remove(PlayerSkill playerSkill)
+    {
+        context.PlayerSkills.Remove(playerSkill);
+        context.SaveChanges();
+    }
 }

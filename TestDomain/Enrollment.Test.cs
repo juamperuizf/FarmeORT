@@ -142,4 +142,73 @@ public class EnrollmentTest
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
         Assert.AreEqual(status, enrollment.Status);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open, true)]
+    [DataRow(TournamentStatus.Open, false)]
+    [DataRow(TournamentStatus.InProgress, true)]
+    [DataRow(TournamentStatus.InProgress, false)]
+    public void Should_RejectSkillRemoval_When_AcceptedEnrollmentRequiresSkillInActiveTournament(
+        TournamentStatus tournamentStatus, bool isSkillActive)
+    {
+        var enrollment = CreateEnrollment();
+        var (skill, _) = Skill.Create("SKILL1", "Skill Uno", "Sample skill description", "Meme", 3);
+        Assert.IsNotNull(skill);
+        Assert.IsFalse(enrollment.Tournament.AddRequiredSkill(skill, []).HasErrors);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament, tournamentStatus);
+        if(!isSkillActive)
+        {
+            skill.Deactivate();
+        }
+
+        var notification = enrollment.ValidateSkillRemoval(skill.Id);
+
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
+        Assert.AreEqual(tournamentStatus, enrollment.Tournament.Status);
+    }
+
+    [TestMethod]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Open, false)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.InProgress, false)]
+    [DataRow(EnrollmentStatus.Cancelled, TournamentStatus.Open, true)]
+    [DataRow(EnrollmentStatus.Cancelled, TournamentStatus.InProgress, true)]
+    [DataRow(EnrollmentStatus.Eliminated, TournamentStatus.Open, true)]
+    [DataRow(EnrollmentStatus.Eliminated, TournamentStatus.InProgress, true)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Finished, true)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Cancelled, true)]
+    public void Should_AllowSkillRemoval_When_EnrollmentDoesNotRequireKeepingTheSkill(EnrollmentStatus status,
+        TournamentStatus tournamentStatus, bool isRequired)
+    {
+        var enrollment = CreateEnrollment();
+        var (skill, _) = Skill.Create("SKILL1", "Skill Uno", "Sample skill description", "Meme", 3);
+        Assert.IsNotNull(skill);
+        if(isRequired)
+        {
+            Assert.IsFalse(enrollment.Tournament.AddRequiredSkill(skill, []).HasErrors);
+        }
+
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament, tournamentStatus);
+
+        var notification = enrollment.ValidateSkillRemoval(skill.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(status, enrollment.Status);
+        Assert.AreEqual(tournamentStatus, enrollment.Tournament.Status);
+    }
+
+    [TestMethod]
+    public void Should_AllowSkillRemoval_When_TournamentRequiresAnotherSkill()
+    {
+        var enrollment = CreateEnrollment();
+        var (requiredSkill, _) = Skill.Create("SKILL1", "Skill Uno", "Sample skill description", "Meme", 3);
+        Assert.IsNotNull(requiredSkill);
+        Assert.IsFalse(enrollment.Tournament.AddRequiredSkill(requiredSkill, []).HasErrors);
+
+        var notification = enrollment.ValidateSkillRemoval(Guid.NewGuid());
+
+        Assert.IsFalse(notification.HasErrors);
+    }
 }
