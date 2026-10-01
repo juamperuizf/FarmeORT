@@ -200,4 +200,25 @@ public class RoundTests
         Assert.AreSame(chosen, round.Battles[0].CurrentPlayer);
         _randomPlayerSelector.Verify(selector => selector.Select(players[0], players[3]), Times.Once);
     }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Should_StartWithHigherElo_When_PairOrderChanges(bool higherPlayerIsA)
+    {
+        var tournament = CreateTournament();
+        var players = CreatePlayers();
+        var firstPair = higherPlayerIsA ? new PlayerPair(players[0], players[3]) : new PlayerPair(players[3], players[0]);
+        var strategy = new Mock<IMatchmakingStrategy>();
+        strategy.Setup(matchmaking => matchmaking.Pair(It.IsAny<IReadOnlyList<User>>()))
+            .Returns([firstPair, new PlayerPair(players[1], players[2])]);
+
+        var (round, notification) = tournament.GenerateRound(players, strategy.Object, _randomPlayerSelector.Object);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(round);
+        Assert.AreSame(players[0], round.Battles[0].StartingPlayer);
+        Assert.AreSame(players[0], round.Battles[0].CurrentPlayer);
+        _randomPlayerSelector.Verify(selector => selector.Select(It.IsAny<User>(), It.IsAny<User>()), Times.Never);
+    }
 }
