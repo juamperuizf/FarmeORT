@@ -261,4 +261,21 @@ public class RoundTests
             round.Battles.Select(battle => battle.Status).ToArray());
         Assert.AreSame(round.Battles[2].PlayerA, round.Battles[2].Winner);
     }
+
+    [TestMethod]
+    [DataRow(4)]
+    [DataRow(64)]
+    public void Should_GenerateFullRound_When_CapacityIsAtAllowedBoundary(int capacity)
+    {
+        var tournament = CreateTournament(capacity);
+        var players = CreatePlayers(capacity);
+
+        var (round, notification) = tournament.GenerateRound(players, new EloDescendingPairing(), _randomPlayerSelector.Object);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(round);
+        Assert.AreEqual(capacity / 2, round.Battles.Count);
+        CollectionAssert.AreEquivalent(players.ToArray(), round.Battles.SelectMany(battle =>
+            new[] { battle.PlayerA, battle.PlayerB }).ToArray());
+    }
 }
