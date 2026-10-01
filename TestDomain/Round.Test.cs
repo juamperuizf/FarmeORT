@@ -221,4 +221,22 @@ public class RoundTests
         Assert.AreSame(players[0], round.Battles[0].CurrentPlayer);
         _randomPlayerSelector.Verify(selector => selector.Select(It.IsAny<User>(), It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Should_RejectRound_When_ParticipantsAreNotDistinctPlayers(bool duplicatePlayer)
+    {
+        var tournament = CreateTournament();
+        var players = CreatePlayers().ToList();
+        players[3] = duplicatePlayer ? players[0] : tournament.Organizer;
+
+        var (round, notification) = tournament.GenerateRound(players, new EloDescendingPairing(),
+            _randomPlayerSelector.Object);
+
+        Assert.IsNull(round);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        Assert.AreEqual(0, tournament.Rounds.Count);
+    }
 }
