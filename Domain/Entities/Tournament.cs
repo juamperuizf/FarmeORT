@@ -57,6 +57,11 @@ public class Tournament
 
     public IReadOnlyList<Enrollment> Enrollments => _enrollments;
 
+    internal void AddEnrollment(Enrollment enrollment)
+    {
+        _enrollments.Add(enrollment);
+    }
+
     public (Round? Round, Notification Notification) GenerateRound(IReadOnlyList<User> acceptedPlayers,
         IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector)
     {
