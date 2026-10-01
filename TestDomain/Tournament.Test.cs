@@ -546,4 +546,19 @@ public class TournamentTest
         Assert.AreEqual(EnrollmentStatus.Cancelled, first.Status);
         Assert.AreEqual(EnrollmentStatus.Cancelled, second.Status);
     }
+
+    [TestMethod]
+    [DataRow(EnrollmentStatus.Eliminated)]
+    [DataRow(EnrollmentStatus.Cancelled)]
+    public void Should_NotChangeNonAcceptedEnrollments_When_TournamentIsCancelled(EnrollmentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        var enrollment = CreateAcceptedEnrollment(tournament, "luisp");
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+
+        var notification = tournament.Cancel([enrollment]);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(status, enrollment.Status);
+    }
 }
