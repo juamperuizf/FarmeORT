@@ -87,6 +87,13 @@ public class Tournament
             return (null, notification);
         }
 
+        if(acceptedPlayers.Any(player => player.Role != Role.Player)
+            || acceptedPlayers.Select(player => player.Id).Distinct().Count() != acceptedPlayers.Count)
+        {
+            notification.AddError("Round participants must be distinct players.", NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
         var round = new Round(this, _rounds.Count + 1, matchmakingStrategy.Pair(acceptedPlayers), randomPlayerSelector);
         _rounds.Add(round);
         Status = TournamentStatus.InProgress;
