@@ -58,6 +58,13 @@ public class Tournament
         IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector)
     {
         var notification = new Notification();
+        if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress)
+        {
+            notification.AddError("Rounds can only be generated for an open or in progress tournament.",
+                NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
         if(_rounds.Count == 0 && acceptedPlayers.Count != Capacity)
         {
             notification.AddError("The first round requires exactly the tournament capacity of accepted players.",
