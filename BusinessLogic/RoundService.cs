@@ -14,6 +14,13 @@ public class RoundService(ITournamentRepository tournamentRepository) : IRoundSe
         if(tournament is null)
         {
             notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
+        if(tournament.Organizer.Id != actorId)
+        {
+            notification.AddError("Only the tournament organizer can generate its rounds.", NotificationErrorKind.Forbidden);
+            return (null, notification);
         }
 
         return (null, notification);
