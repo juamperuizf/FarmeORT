@@ -1,6 +1,8 @@
 using BusinessLogic;
+using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
 using IDataAccess;
 using Moq;
@@ -12,13 +14,15 @@ public class RoundServiceTests
 {
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<IMatchmakingStrategy> _matchmakingStrategy = new(MockBehavior.Strict);
+    private readonly Mock<IRandomPlayerSelector> _randomPlayerSelector = new(MockBehavior.Strict);
 
     [TestMethod]
     public void Should_ReturnNotFound_When_RoundTournamentDoesNotExist()
     {
         var tournamentId = Guid.NewGuid();
         _tournamentRepository.Setup(repository => repository.GetById(tournamentId)).Returns((Tournament?)null);
-        var service = new RoundService(_tournamentRepository.Object);
+        var service = CreateService();
 
         var (response, notification) = service.GenerateRound(Guid.NewGuid(), tournamentId);
 
@@ -32,7 +36,7 @@ public class RoundServiceTests
     {
         var tournament = CreateTournament();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
-        var service = new RoundService(_tournamentRepository.Object);
+        var service = CreateService();
 
         var (response, notification) = service.GenerateRound(Guid.NewGuid(), tournament.Id);
 
@@ -62,7 +66,11 @@ public class RoundServiceTests
             Enrollment.Create(player, tournament, DateTime.UtcNow, false, index, []).Enrollment!).ToList();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id)).Returns(enrollments);
-        var service = new RoundService(_tournamentRepository.Object);
+        _matchmakingStrategy.Setup(strategy => strategy.Pair(It.Is<IReadOnlyList<User>>(input => input.SequenceEqual(players))))
+            .Returns([new PlayerPair(players[0], players[3]), new PlayerPair(players[1], players[2])]);
+        _randomPlayerSelector.Setup(selector => selector.Select(It.IsAny<User>(), It.IsAny<User>()))
+            .Returns((User playerA, User _) => playerA);
+        var service = CreateService();
 
         var (response, notification) = service.GenerateRound(tournament.Organizer.Id, tournament.Id);
 
@@ -70,9 +78,15 @@ public class RoundServiceTests
         Assert.IsNotNull(response);
         Assert.AreEqual(1, response.RoundNumber);
         Assert.HasCount(2, response.Battles);
+        Assert.AreEqual(tournament.Rounds[0].Battles[0].Id, response.Battles[0].Id);
+        Assert.AreEqual("player1", response.Battles[0].PlayerANickname);
+        Assert.AreEqual("player4", response.Battles[0].PlayerBNickname);
+        Assert.AreEqual("player1", response.Battles[0].StartingPlayerNickname);
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         _tournamentRepository.Verify(repository => repository.AddRound(It.IsAny<Round>()), Times.Once);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+        _matchmakingStrategy.VerifyAll();
+        _enrollmentRepository.VerifyAll();
     }
 
     private static User CreatePlayer(string nickname)
@@ -81,5 +95,30 @@ public class RoundServiceTests
             "hashed-value", new DateOnly(1990, 1, 1), Role.Player);
         Assert.IsNotNull(player);
         return player;
+    }
+
+    private RoundService CreateService()
+    {
+        return new RoundService(_tournamentRepository.Object, _enrollmentRepository.Object,
+            _matchmakingStrategy.Object, _randomPlayerSelector.Object);
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(3)]
+    public void Should_NotSaveRound_When_DomainRejectsCapacity(int acceptedCount)
+    {
+        var tournament = CreateTournament();
+        var enrollments = Enumerable.Range(1, acceptedCount).Select((number, index) =>
+            Enrollment.Create(CreatePlayer($"player{number}"), tournament, DateTime.UtcNow, false, index, []).Enrollment!).ToList();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id)).Returns(enrollments);
+
+        var (response, notification) = CreateService().GenerateRound(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsNull(response);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        _tournamentRepository.Verify(repository => repository.AddRound(It.IsAny<Round>()), Times.Never);
     }
 }

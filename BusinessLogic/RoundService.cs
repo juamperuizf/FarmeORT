@@ -1,3 +1,5 @@
+using Domain.Battles;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -5,7 +7,8 @@ using Models;
 
 namespace BusinessLogic;
 
-public class RoundService(ITournamentRepository tournamentRepository) : IRoundService
+public class RoundService(ITournamentRepository tournamentRepository, IEnrollmentRepository enrollmentRepository,
+    IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector) : IRoundService
 {
     public (RoundGenerationResponse? Response, Notification Notification) GenerateRound(Guid actorId, Guid tournamentId)
     {
@@ -23,6 +26,19 @@ public class RoundService(ITournamentRepository tournamentRepository) : IRoundSe
             return (null, notification);
         }
 
-        return (null, notification);
+        var accepted = enrollmentRepository.GetAcceptedByTournamentId(tournamentId);
+        var players = accepted.Select(enrollment => enrollment.Player).ToList();
+        var (round, domainNotification) = tournament.GenerateRound(players, matchmakingStrategy, randomPlayerSelector);
+        notification.Merge(domainNotification);
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        tournamentRepository.AddRound(round!);
+        var response = new RoundGenerationResponse(round!.Number, round.Battles.Select(battle =>
+            new BattleCreatedResponse(battle.Id, battle.PlayerA.Nickname, battle.PlayerB.Nickname,
+                battle.StartingPlayer.Nickname)).ToList());
+        return (response, notification);
     }
 }
