@@ -528,4 +528,78 @@ public class TournamentsControllerTests
         Assert.AreEqual("Cancelled", response.Status);
         _tournamentService.Verify(s => s.CancelTournament(tournament.Id), Times.Once);
     }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_TokenIsMissingOnCancel()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/cancel");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public void Should_ReturnForbiddenOnCancel_When_RoleIsNotAdministrator(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/cancel");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundWithError_When_TournamentToCancelDoesNotExist()
+    {
+        var notification = new Notification();
+        notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>()))
+            .Returns(((Tournament?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/cancel");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithError_When_TournamentToCancelIsFinishedOrCancelled()
+    {
+        var notification = new Notification();
+        notification.AddError("Only an open or in progress tournament can be cancelled.", NotificationErrorKind.Conflict);
+        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>()))
+            .Returns(((Tournament?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/cancel");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Only an open or in progress tournament can be cancelled." },
+            response.Errors.ToArray());
+    }
 }
