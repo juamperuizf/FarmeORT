@@ -28,10 +28,10 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
 
     [HttpPost("{id:guid}/cancel")]
     [AuthorizationFilter(Role.Player)]
-    public async Task<IActionResult> Cancel(Guid id)
+    public IActionResult Cancel(Guid id)
     {
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var (enrollment, notification) = await enrollmentService.Cancel(playerId, id);
+        var (enrollment, notification) = enrollmentService.Cancel(playerId, id);
         if(notification.HasErrors)
         {
             return NotificationHttpResult.From(notification);
@@ -42,13 +42,13 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
 
     [HttpGet]
     [AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]
-    public async Task<IActionResult> GetAll(Guid? tournamentId, EnrollmentStatus? status, DateTime? dateFrom,
+    public IActionResult GetAll(Guid? tournamentId, EnrollmentStatus? status, DateTime? dateFrom,
         DateTime? dateTo)
     {
         var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var role = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
         var query = new GetEnrollmentsQuery(tournamentId, status?.ToString(), dateFrom, dateTo);
-        var (enrollments, notification) = await enrollmentService.GetEnrollments(actorId, role, query);
+        var (enrollments, notification) = enrollmentService.GetEnrollments(actorId, role, query);
         if(notification.HasErrors)
         {
             return NotificationHttpResult.From(notification);

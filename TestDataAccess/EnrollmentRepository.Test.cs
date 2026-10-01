@@ -59,7 +59,7 @@ public class EnrollmentRepositoryTests
     }
 
     [TestMethod]
-    public async Task Should_ApplyAllFilters_When_EnrollmentsAreQueried()
+    public void Should_ApplyAllFilters_When_EnrollmentsAreQueried()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
         var otherOrganizer = AddUser("otherorg@mail.com", "otherorg", Role.Organizer);
@@ -74,112 +74,112 @@ public class EnrollmentRepositoryTests
         _context.Enrollments.AddRange(target, cancelled,
             Enrollment.Create(otherPlayer, tournament, targetDate, false, 0, []).Enrollment!,
             Enrollment.Create(player, otherTournament, targetDate, false, 0, []).Enrollment!);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         _context.Entry(player).Property(user => user.Elo).CurrentValue = 1500;
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         _context.ChangeTracker.Clear();
         var filter = new EnrollmentFilter(player.Id, organizer.Id, tournament.Id, EnrollmentStatus.Accepted,
             targetDate, targetDate);
 
-        var result = await _repository.GetAllAsync(filter);
+        var result = _repository.GetAll(filter);
 
         Assert.AreEqual(target.Id, result.Single().Id);
         Assert.AreEqual(player.Nickname, result.Single().Player.Nickname);
         Assert.AreEqual(1500, result.Single().Player.Elo);
         Assert.AreEqual(tournament.Name, result.Single().Tournament.Name);
-        var outsideScope = await _repository.GetAllAsync(new EnrollmentFilter(organizerId: organizer.Id,
+        var outsideScope = _repository.GetAll(new EnrollmentFilter(organizerId: organizer.Id,
             tournamentId: otherTournament.Id));
         Assert.IsEmpty(outsideScope);
-        Assert.HasCount(4, await _repository.GetAllAsync(new EnrollmentFilter()));
-        Assert.HasCount(3, await _repository.GetAllAsync(new EnrollmentFilter(playerId: player.Id)));
-        Assert.HasCount(3, await _repository.GetAllAsync(new EnrollmentFilter(organizerId: organizer.Id)));
+        Assert.HasCount(4, _repository.GetAll(new EnrollmentFilter()));
+        Assert.HasCount(3, _repository.GetAll(new EnrollmentFilter(playerId: player.Id)));
+        Assert.HasCount(3, _repository.GetAll(new EnrollmentFilter(organizerId: organizer.Id)));
         Assert.AreEqual(cancelled.Id,
-            (await _repository.GetAllAsync(new EnrollmentFilter(status: EnrollmentStatus.Cancelled))).Single().Id);
+            _repository.GetAll(new EnrollmentFilter(status: EnrollmentStatus.Cancelled)).Single().Id);
     }
 
     [TestMethod]
-    public async Task Should_RejectSecondAcceptedEnrollment_When_PlayerAndTournamentAreRepeated()
+    public void Should_RejectSecondAcceptedEnrollment_When_PlayerAndTournamentAreRepeated()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
         var player = AddUser("bruno@mail.com", "brunop", Role.Player);
         var tournament = AddTournament(organizer);
         var first = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
-        await _repository.AddAsync(first);
+        _repository.Add(first);
         var second = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => _repository.AddAsync(second));
+        Assert.Throws<DbUpdateException>(() => _repository.Add(second));
 
         _context.ChangeTracker.Clear();
-        Assert.AreEqual(1, await _repository.CountAcceptedAsync(tournament.Id));
+        Assert.AreEqual(1, _repository.CountAccepted(tournament.Id));
     }
 
     [TestMethod]
-    public async Task Should_KeepCancelledHistory_When_PlayerEnrollsAgain()
+    public void Should_KeepCancelledHistory_When_PlayerEnrollsAgain()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
         var player = AddUser("bruno@mail.com", "brunop", Role.Player);
         var tournament = AddTournament(organizer);
         var enrollment = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
-        await _repository.AddAsync(enrollment);
+        _repository.Add(enrollment);
         _context.ChangeTracker.Clear();
-        var loaded = await _repository.GetByIdAsync(enrollment.Id);
+        var loaded = _repository.GetById(enrollment.Id);
         Assert.IsNotNull(loaded);
         Assert.IsFalse(loaded.Cancel().HasErrors);
-        await _repository.UpdateAsync(loaded);
+        _repository.Update(loaded);
         _context.ChangeTracker.Clear();
-        var history = await _repository.GetByIdAsync(enrollment.Id);
+        var history = _repository.GetById(enrollment.Id);
         Assert.IsNotNull(history);
         Assert.AreEqual(EnrollmentStatus.Cancelled, history.Status);
         Assert.AreEqual(enrollment.RegisteredAt, history.RegisteredAt);
-        Assert.AreEqual(0, await _repository.CountAcceptedAsync(tournament.Id));
-        Assert.IsFalse(await _repository.ExistsAcceptedAsync(player.Id, tournament.Id));
+        Assert.AreEqual(0, _repository.CountAccepted(tournament.Id));
+        Assert.IsFalse(_repository.ExistsAccepted(player.Id, tournament.Id));
 
         var next = Enrollment.Create(history.Player, history.Tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
-        await _repository.AddAsync(next);
+        _repository.Add(next);
         _context.ChangeTracker.Clear();
 
         Assert.AreNotEqual(enrollment.Id, next.Id);
-        Assert.AreEqual(2, await _context.Enrollments.CountAsync());
-        Assert.AreEqual(1, await _repository.CountAcceptedAsync(tournament.Id));
-        Assert.AreEqual(EnrollmentStatus.Cancelled, (await _repository.GetByIdAsync(enrollment.Id))!.Status);
+        Assert.AreEqual(2, _context.Enrollments.Count());
+        Assert.AreEqual(1, _repository.CountAccepted(tournament.Id));
+        Assert.AreEqual(EnrollmentStatus.Cancelled, _repository.GetById(enrollment.Id)!.Status);
     }
 
     [TestMethod]
-    public async Task Should_SaveEnrollmentAndCountAccepted_When_EnrollmentIsAdded()
+    public void Should_SaveEnrollmentAndCountAccepted_When_EnrollmentIsAdded()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
         var player = AddUser("bruno@mail.com", "brunop", Role.Player);
         var tournament = AddTournament(organizer);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         var (enrollment, _) = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []);
         Assert.IsNotNull(enrollment);
 
-        await _repository.AddAsync(enrollment);
+        _repository.Add(enrollment);
         _context.ChangeTracker.Clear();
 
-        Assert.AreEqual(1, await _repository.CountAcceptedAsync(tournament.Id));
-        Assert.IsTrue(await _repository.ExistsAcceptedAsync(player.Id, tournament.Id));
-        Assert.AreEqual(enrollment.Id, (await _context.Enrollments.SingleAsync()).Id);
+        Assert.AreEqual(1, _repository.CountAccepted(tournament.Id));
+        Assert.IsTrue(_repository.ExistsAccepted(player.Id, tournament.Id));
+        Assert.AreEqual(enrollment.Id, _context.Enrollments.Single().Id);
     }
 
     [TestMethod]
-    public async Task Should_ReturnAcceptedPlayer_When_PlayerLacksTheSkill()
+    public void Should_ReturnAcceptedPlayer_When_PlayerLacksTheSkill()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
         var player = AddUser("bruno@mail.com", "brunop", Role.Player);
         var tournament = AddTournament(organizer);
         var skill = AddSkill();
         _context.Enrollments.Add(Enrollment.Create(player, tournament, DateTime.Now, false, 0, []).Enrollment!);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         _context.ChangeTracker.Clear();
 
-        var players = await _repository.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id);
+        var players = _repository.GetAcceptedPlayersWithoutSkill(tournament.Id, skill.Id);
 
         Assert.AreEqual(player.Id, players.Single().Id);
     }
 
     [TestMethod]
-    public async Task Should_ExcludePlayer_When_PlayerAlreadyDeclaredTheSkill()
+    public void Should_ExcludePlayer_When_PlayerAlreadyDeclaredTheSkill()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
         var withSkill = AddUser("bruno@mail.com", "brunop", Role.Player);
@@ -191,10 +191,10 @@ public class EnrollmentRepositoryTests
         _context.PlayerSkills.Add(declaration);
         _context.Enrollments.Add(Enrollment.Create(withSkill, tournament, DateTime.Now, false, 0, []).Enrollment!);
         _context.Enrollments.Add(Enrollment.Create(without, tournament, DateTime.Now, false, 0, []).Enrollment!);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         _context.ChangeTracker.Clear();
 
-        var players = await _repository.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id);
+        var players = _repository.GetAcceptedPlayersWithoutSkill(tournament.Id, skill.Id);
 
         Assert.AreEqual(without.Id, players.Single().Id);
     }
@@ -202,7 +202,7 @@ public class EnrollmentRepositoryTests
     [TestMethod]
     [DataRow(EnrollmentStatus.Cancelled)]
     [DataRow(EnrollmentStatus.Eliminated)]
-    public async Task Should_ExcludePlayer_When_EnrollmentIsNotAccepted(EnrollmentStatus status)
+    public void Should_ExcludePlayer_When_EnrollmentIsNotAccepted(EnrollmentStatus status)
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
         var player = AddUser("bruno@mail.com", "brunop", Role.Player);
@@ -211,16 +211,16 @@ public class EnrollmentRepositoryTests
         var enrollment = Enrollment.Create(player, tournament, DateTime.Now, false, 0, []).Enrollment!;
         typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
         _context.Enrollments.Add(enrollment);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         _context.ChangeTracker.Clear();
 
-        var players = await _repository.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id);
+        var players = _repository.GetAcceptedPlayersWithoutSkill(tournament.Id, skill.Id);
 
         Assert.IsEmpty(players);
     }
 
     [TestMethod]
-    public async Task Should_ExcludePlayer_When_EnrollmentBelongsToAnotherTournament()
+    public void Should_ExcludePlayer_When_EnrollmentBelongsToAnotherTournament()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
         var player = AddUser("bruno@mail.com", "brunop", Role.Player);
@@ -228,10 +228,10 @@ public class EnrollmentRepositoryTests
         var other = AddTournament(organizer, "TORNEO2");
         var skill = AddSkill();
         _context.Enrollments.Add(Enrollment.Create(player, other, DateTime.Now, false, 0, []).Enrollment!);
-        await _context.SaveChangesAsync();
+        _context.SaveChanges();
         _context.ChangeTracker.Clear();
 
-        var players = await _repository.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id);
+        var players = _repository.GetAcceptedPlayersWithoutSkill(tournament.Id, skill.Id);
 
         Assert.IsEmpty(players);
     }

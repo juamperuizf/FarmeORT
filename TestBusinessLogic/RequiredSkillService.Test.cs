@@ -47,8 +47,8 @@ public class RequiredSkillServiceTests
     {
         _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
         _skillRepository.Setup(r => r.GetById(skill.Id)).Returns(skill);
-        _enrollmentRepository.Setup(r => r.GetAcceptedPlayersWithoutSkillAsync(tournament.Id, skill.Id))
-            .ReturnsAsync(playersWithoutSkill ?? []);
+        _enrollmentRepository.Setup(r => r.GetAcceptedPlayersWithoutSkill(tournament.Id, skill.Id))
+            .Returns(playersWithoutSkill ?? []);
     }
 
     [TestMethod]

@@ -232,7 +232,7 @@ public class TournamentServiceTests
         var tournament = CreateTournament(organizer);
         _tournamentRepository.Setup(r => r.GetByIdAsync(tournament.Id)).ReturnsAsync(tournament);
         _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
-        _enrollmentRepository.Setup(r => r.CountAcceptedAsync(tournament.Id)).ReturnsAsync(5);
+        _enrollmentRepository.Setup(r => r.CountAccepted(tournament.Id)).Returns(5);
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             tournament.StartDate, tournament.EndDate, 4, organizer.Id);
 

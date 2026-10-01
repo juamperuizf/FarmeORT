@@ -24,8 +24,8 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
             return (null, NotFound("Player was not found."));
         }
 
-        var hasAcceptedEnrollment = await enrollmentRepository.ExistsAcceptedAsync(playerId, tournamentId);
-        var acceptedCount = await enrollmentRepository.CountAcceptedAsync(tournamentId);
+        var hasAcceptedEnrollment = enrollmentRepository.ExistsAccepted(playerId, tournamentId);
+        var acceptedCount = enrollmentRepository.CountAccepted(tournamentId);
         var declarations = playerSkillRepository.GetByPlayerId(playerId);
         var (enrollment, notification) = Enrollment.Create(player, tournament, DateTime.UtcNow,
             hasAcceptedEnrollment, acceptedCount, declarations.Select(declaration => declaration.Skill).ToList());
@@ -34,13 +34,13 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
             return (null, notification);
         }
 
-        await enrollmentRepository.AddAsync(enrollment!);
+        enrollmentRepository.Add(enrollment!);
         return (enrollment, notification);
     }
 
-    public async Task<(Enrollment? Enrollment, Notification Notification)> Cancel(Guid playerId, Guid enrollmentId)
+    public (Enrollment? Enrollment, Notification Notification) Cancel(Guid playerId, Guid enrollmentId)
     {
-        var enrollment = await enrollmentRepository.GetByIdAsync(enrollmentId);
+        var enrollment = enrollmentRepository.GetById(enrollmentId);
         if(enrollment is null)
         {
             return (null, NotFound("Enrollment was not found."));
@@ -60,11 +60,11 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
             return (null, notification);
         }
 
-        await enrollmentRepository.UpdateAsync(enrollment);
+        enrollmentRepository.Update(enrollment);
         return (enrollment, notification);
     }
 
-    public async Task<(IReadOnlyList<Enrollment>? Enrollments, Notification Notification)> GetEnrollments(Guid actorId,
+    public (IReadOnlyList<Enrollment>? Enrollments, Notification Notification) GetEnrollments(Guid actorId,
         Role actorRole, GetEnrollmentsQuery query)
     {
         if(actorRole != Role.Player && actorRole != Role.Organizer && actorRole != Role.Administrator)
@@ -82,7 +82,7 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
 
         var filter = new EnrollmentFilter(actorRole == Role.Player ? actorId : null,
             actorRole == Role.Organizer ? actorId : null, query.TournamentId, status, query.DateFrom, query.DateTo);
-        return (await enrollmentRepository.GetAllAsync(filter), notification);
+        return (enrollmentRepository.GetAll(filter), notification);
     }
 
     private static (EnrollmentStatus? Status, Notification Notification) ValidateQuery(GetEnrollmentsQuery query)

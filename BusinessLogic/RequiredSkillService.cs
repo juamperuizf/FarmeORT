@@ -36,7 +36,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return (null, NotFound("Skill was not found."));
         }
 
-        var playersWithoutSkill = await enrollmentRepository.GetAcceptedPlayersWithoutSkillAsync(tournamentId,
+        var playersWithoutSkill = enrollmentRepository.GetAcceptedPlayersWithoutSkill(tournamentId,
             request.SkillId);
 
         var notification = tournament.AddRequiredSkill(skill, playersWithoutSkill);

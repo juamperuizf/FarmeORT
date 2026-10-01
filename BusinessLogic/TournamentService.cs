@@ -92,7 +92,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, organizerNotification);
         }
 
-        var acceptedCount = await enrollmentRepository.CountAcceptedAsync(id);
+        var acceptedCount = enrollmentRepository.CountAccepted(id);
         var notification = tournament.Update(request.Name, request.Description, request.StartDate,
             request.EndDate, request.Capacity, organizer, acceptedCount);
 

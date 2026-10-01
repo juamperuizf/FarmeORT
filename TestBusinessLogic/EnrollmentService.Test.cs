@@ -62,8 +62,8 @@ public class EnrollmentServiceTests
         var player = CreateUser(Role.Player, "player1");
         var tournament = CreateTournament();
         GivenPlayerAndTournament(player, tournament);
-        _enrollments.Setup(r => r.ExistsAcceptedAsync(player.Id, tournament.Id)).ReturnsAsync(scenario == "duplicate");
-        _enrollments.Setup(r => r.CountAcceptedAsync(tournament.Id)).ReturnsAsync(scenario == "full" ? 4 : 0);
+        _enrollments.Setup(r => r.ExistsAccepted(player.Id, tournament.Id)).Returns(scenario == "duplicate");
+        _enrollments.Setup(r => r.CountAccepted(tournament.Id)).Returns(scenario == "full" ? 4 : 0);
         if(scenario == "requiredSkill")
         {
             tournament.AddRequiredSkill(CreateSkill(), []);
@@ -79,7 +79,7 @@ public class EnrollmentServiceTests
         Assert.IsNull(enrollment);
         Assert.IsTrue(notification.HasErrors);
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
-        _enrollments.Verify(r => r.AddAsync(It.IsAny<Enrollment>()), Times.Never);
+        _enrollments.Verify(r => r.Add(It.IsAny<Enrollment>()), Times.Never);
     }
 
     [TestMethod]
@@ -103,7 +103,7 @@ public class EnrollmentServiceTests
 
         Assert.IsNull(enrollment);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        _enrollments.Verify(r => r.AddAsync(It.IsAny<Enrollment>()), Times.Never);
+        _enrollments.Verify(r => r.Add(It.IsAny<Enrollment>()), Times.Never);
     }
 
     [TestMethod]
@@ -122,24 +122,24 @@ public class EnrollmentServiceTests
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(enrollment);
-        _enrollments.Verify(r => r.AddAsync(enrollment), Times.Once);
+        _enrollments.Verify(r => r.Add(enrollment), Times.Once);
     }
 
     [TestMethod]
     [DataRow(Role.Player)]
     [DataRow(Role.Organizer)]
     [DataRow(Role.Administrator)]
-    public async Task Should_RestrictEnrollmentQuery_When_ActorRoleDefinesVisibility(Role role)
+    public void Should_RestrictEnrollmentQuery_When_ActorRoleDefinesVisibility(Role role)
     {
         var actorId = Guid.NewGuid();
         var tournamentId = Guid.NewGuid();
         var from = new DateTime(2026, 9, 1);
         var to = new DateTime(2026, 10, 1);
         EnrollmentFilter? captured = null;
-        _enrollments.Setup(r => r.GetAllAsync(It.IsAny<EnrollmentFilter>()))
-            .Callback<EnrollmentFilter>(filter => captured = filter).ReturnsAsync([]);
+        _enrollments.Setup(r => r.GetAll(It.IsAny<EnrollmentFilter>()))
+            .Callback<EnrollmentFilter>(filter => captured = filter).Returns([]);
 
-        var (enrollments, notification) = await CreateService().GetEnrollments(actorId, role,
+        var (enrollments, notification) = CreateService().GetEnrollments(actorId, role,
             new GetEnrollmentsQuery(tournamentId, "Cancelled", from, to));
 
         Assert.IsFalse(notification.HasErrors);
@@ -156,70 +156,70 @@ public class EnrollmentServiceTests
     [TestMethod]
     [DataRow("unknown", false)]
     [DataRow("Accepted", true)]
-    public async Task Should_RejectEnrollmentQuery_When_FiltersAreInvalid(string status, bool reversedDates)
+    public void Should_RejectEnrollmentQuery_When_FiltersAreInvalid(string status, bool reversedDates)
     {
         var from = new DateTime(2026, 10, 1);
         var to = reversedDates ? from.AddDays(-1) : from.AddDays(1);
 
-        var (enrollments, notification) = await CreateService().GetEnrollments(Guid.NewGuid(), Role.Player,
+        var (enrollments, notification) = CreateService().GetEnrollments(Guid.NewGuid(), Role.Player,
             new GetEnrollmentsQuery(status: status, dateFrom: from, dateTo: to));
 
         Assert.IsNull(enrollments);
         Assert.IsTrue(notification.HasErrors);
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Validation));
-        _enrollments.Verify(r => r.GetAllAsync(It.IsAny<EnrollmentFilter>()), Times.Never);
+        _enrollments.Verify(r => r.GetAll(It.IsAny<EnrollmentFilter>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_RejectEnrollmentQuery_When_ActorRoleIsUnknown()
+    public void Should_RejectEnrollmentQuery_When_ActorRoleIsUnknown()
     {
-        var (enrollments, notification) = await CreateService().GetEnrollments(Guid.NewGuid(), (Role)999,
+        var (enrollments, notification) = CreateService().GetEnrollments(Guid.NewGuid(), (Role)999,
             new GetEnrollmentsQuery());
 
         Assert.IsNull(enrollments);
         Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
-        _enrollments.Verify(r => r.GetAllAsync(It.IsAny<EnrollmentFilter>()), Times.Never);
+        _enrollments.Verify(r => r.GetAll(It.IsAny<EnrollmentFilter>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_CancelAndPersistEnrollment_When_PlayerOwnsAcceptedEnrollment()
+    public void Should_CancelAndPersistEnrollment_When_PlayerOwnsAcceptedEnrollment()
     {
         var player = CreateUser(Role.Player, "player1");
         var enrollment = Enrollment.Create(player, CreateTournament(), DateTime.UtcNow, false, 0, []).Enrollment!;
-        _enrollments.Setup(r => r.GetByIdAsync(enrollment.Id)).ReturnsAsync(enrollment);
+        _enrollments.Setup(r => r.GetById(enrollment.Id)).Returns(enrollment);
         var service = CreateService();
 
-        var (cancelled, notification) = await service.Cancel(player.Id, enrollment.Id);
+        var (cancelled, notification) = service.Cancel(player.Id, enrollment.Id);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreSame(enrollment, cancelled);
         Assert.AreEqual(EnrollmentStatus.Cancelled, enrollment.Status);
-        _enrollments.Verify(r => r.UpdateAsync(enrollment), Times.Once);
+        _enrollments.Verify(r => r.Update(enrollment), Times.Once);
     }
 
     [TestMethod]
-    public async Task Should_RejectCancellation_When_PlayerDoesNotOwnEnrollment()
+    public void Should_RejectCancellation_When_PlayerDoesNotOwnEnrollment()
     {
         var player = CreateUser(Role.Player, "player1");
         var enrollment = Enrollment.Create(player, CreateTournament(), DateTime.UtcNow, false, 0, []).Enrollment!;
-        _enrollments.Setup(r => r.GetByIdAsync(enrollment.Id)).ReturnsAsync(enrollment);
+        _enrollments.Setup(r => r.GetById(enrollment.Id)).Returns(enrollment);
 
-        var (cancelled, notification) = await CreateService().Cancel(Guid.NewGuid(), enrollment.Id);
+        var (cancelled, notification) = CreateService().Cancel(Guid.NewGuid(), enrollment.Id);
 
         Assert.IsNull(cancelled);
         Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
-        _enrollments.Verify(r => r.UpdateAsync(It.IsAny<Enrollment>()), Times.Never);
+        _enrollments.Verify(r => r.Update(It.IsAny<Enrollment>()), Times.Never);
     }
 
     [TestMethod]
-    public async Task Should_ReturnNotFound_When_CancelledEnrollmentDoesNotExist()
+    public void Should_ReturnNotFound_When_CancelledEnrollmentDoesNotExist()
     {
-        var (cancelled, notification) = await CreateService().Cancel(Guid.NewGuid(), Guid.NewGuid());
+        var (cancelled, notification) = CreateService().Cancel(Guid.NewGuid(), Guid.NewGuid());
 
         Assert.IsNull(cancelled);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        _enrollments.Verify(r => r.UpdateAsync(It.IsAny<Enrollment>()), Times.Never);
+        _enrollments.Verify(r => r.Update(It.IsAny<Enrollment>()), Times.Never);
     }
 
     [TestMethod]
@@ -239,6 +239,6 @@ public class EnrollmentServiceTests
         Assert.AreEqual(tournament.Id, enrollment.Tournament.Id);
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
         Assert.IsTrue(enrollment.RegisteredAt >= before && enrollment.RegisteredAt <= DateTime.UtcNow);
-        _enrollments.Verify(r => r.AddAsync(enrollment), Times.Once);
+        _enrollments.Verify(r => r.Add(enrollment), Times.Once);
     }
 }
