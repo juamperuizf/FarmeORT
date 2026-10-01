@@ -92,6 +92,29 @@ public class EloDescendingPairingTest
         }
     }
 
+    [TestMethod]
+    public void Should_PreservePlayers_When_Pairing()
+    {
+        var players = new List<User>
+        {
+            CreatePlayer("second", 1800),
+            CreatePlayer("fourth", 1200),
+            CreatePlayer("first", 1900),
+            CreatePlayer("third", 1500),
+        };
+        var originalOrder = players.ToArray();
+        var originalElos = players.Select(player => player.Elo).ToArray();
+        var originalIds = players.Select(player => player.Id).ToArray();
+        IMatchmakingStrategy strategy = new EloDescendingPairing();
+
+        var pairs = strategy.Pair(players);
+
+        Assert.HasCount(2, pairs);
+        CollectionAssert.AreEqual(originalOrder, players.ToArray());
+        CollectionAssert.AreEqual(originalElos, players.Select(player => player.Elo).ToArray());
+        CollectionAssert.AreEqual(originalIds, players.Select(player => player.Id).ToArray());
+    }
+
     private static User CreatePlayer(string nickname, int elo, Guid? id = null)
     {
         var (player, notification) = User.Create("Bruno", "Perez", $"{nickname}@mail.com", nickname,
