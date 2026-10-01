@@ -47,13 +47,38 @@ public class EloDescendingPairingTest
         Assert.AreSame(fifth, pairs[3].PlayerB);
     }
 
-    private static User CreatePlayer(string nickname, int elo)
+    [TestMethod]
+    public void Should_BreakEloTiesById_When_PlayersHaveEqualElo()
+    {
+        var highest = CreatePlayer("highest", 1900);
+        var firstTied = CreatePlayer("firstTied", 1800,
+            Guid.Parse("00000000-0000-0000-0000-000000000002"));
+        var secondTied = CreatePlayer("secondTied", 1800,
+            Guid.Parse("00000000-0000-0000-0000-000000000003"));
+        var lowest = CreatePlayer("lowest", 1200);
+        IMatchmakingStrategy strategy = new EloDescendingPairing();
+
+        var pairs = strategy.Pair([highest, secondTied, lowest, firstTied]);
+
+        Assert.HasCount(2, pairs);
+        Assert.AreSame(highest, pairs[0].PlayerA);
+        Assert.AreSame(lowest, pairs[0].PlayerB);
+        Assert.AreSame(firstTied, pairs[1].PlayerA);
+        Assert.AreSame(secondTied, pairs[1].PlayerB);
+    }
+
+    private static User CreatePlayer(string nickname, int elo, Guid? id = null)
     {
         var (player, notification) = User.Create("Bruno", "Perez", $"{nickname}@mail.com", nickname,
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(player);
         typeof(User).GetProperty(nameof(User.Elo))!.SetValue(player, elo);
+        if(id is not null)
+        {
+            typeof(User).GetProperty(nameof(User.Id))!.SetValue(player, id.Value);
+        }
+
         return player;
     }
 }
