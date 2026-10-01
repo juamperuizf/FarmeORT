@@ -67,6 +67,31 @@ public class EloDescendingPairingTest
         Assert.AreSame(secondTied, pairs[1].PlayerB);
     }
 
+    [TestMethod]
+    public void Should_ReturnSamePairs_When_InputOrderChanges()
+    {
+        var first = CreatePlayer("first", 1200, Guid.Parse("00000000-0000-0000-0000-000000000001"));
+        var second = CreatePlayer("second", 1200, Guid.Parse("00000000-0000-0000-0000-000000000002"));
+        var third = CreatePlayer("third", 1200, Guid.Parse("00000000-0000-0000-0000-000000000003"));
+        var fourth = CreatePlayer("fourth", 1200, Guid.Parse("00000000-0000-0000-0000-000000000004"));
+        IMatchmakingStrategy strategy = new EloDescendingPairing();
+
+        var pairs = strategy.Pair([third, first, fourth, second]);
+        var reorderedPairs = strategy.Pair([second, fourth, first, third]);
+
+        Assert.HasCount(2, pairs);
+        Assert.HasCount(2, reorderedPairs);
+        Assert.AreSame(first, pairs[0].PlayerA);
+        Assert.AreSame(fourth, pairs[0].PlayerB);
+        Assert.AreSame(second, pairs[1].PlayerA);
+        Assert.AreSame(third, pairs[1].PlayerB);
+        for(var index = 0; index < pairs.Count; index++)
+        {
+            Assert.AreSame(pairs[index].PlayerA, reorderedPairs[index].PlayerA);
+            Assert.AreSame(pairs[index].PlayerB, reorderedPairs[index].PlayerB);
+        }
+    }
+
     private static User CreatePlayer(string nickname, int elo, Guid? id = null)
     {
         var (player, notification) = User.Create("Bruno", "Perez", $"{nickname}@mail.com", nickname,
