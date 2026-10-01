@@ -79,4 +79,49 @@ public class RoundsControllerTests
         Assert.AreEqual("first", response.Battles[0].StartingPlayerNickname);
         _roundService.VerifyAll();
     }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Administrator)]
+    public void Should_ReturnForbidden_When_RoundCallerIsNotOrganizer(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role));
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/rounds");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _roundService.Verify(service => service.GenerateRound(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public void Should_ReturnExpectedError_When_RoundServiceRejectsGeneration(NotificationErrorKind kind, HttpStatusCode status)
+    {
+        var organizerId = Guid.NewGuid();
+        var tournamentId = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Round generation was rejected.", kind);
+        _roundService.Setup(service => service.GenerateRound(organizerId, tournamentId)).Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(organizerId, Role.Organizer));
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournamentId}/rounds");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(status, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Round generation was rejected." }, response.Errors.ToArray());
+        _roundService.VerifyAll();
+    }
 }
