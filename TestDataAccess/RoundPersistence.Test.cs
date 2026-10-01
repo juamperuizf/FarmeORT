@@ -88,6 +88,19 @@ public class RoundPersistenceTests
         return tournament;
     }
 
+    [TestMethod]
+    public void Should_LoadAcceptedPlayers_When_RoundParticipantsAreQueried()
+    {
+        var accepted = _enrollmentRepository.GetAcceptedByTournamentId(_tournament.Id);
+
+        Assert.HasCount(4, accepted);
+        Assert.IsTrue(accepted.All(enrollment => enrollment.Status == EnrollmentStatus.Accepted));
+        Assert.IsTrue(accepted.All(enrollment => enrollment.Player is not null));
+        CollectionAssert.AreEquivalent(new[] { "player0", "player1", "player2", "player3" },
+            accepted.Select(enrollment => enrollment.Player.Nickname).ToArray());
+        Assert.IsTrue(accepted.All(enrollment => _context.Entry(enrollment).State == EntityState.Unchanged));
+    }
+
     private static User CreateUser(string nickname, Role role)
     {
         var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
