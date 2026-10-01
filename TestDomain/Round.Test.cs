@@ -132,4 +132,49 @@ public class RoundTests
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsTrue(first.Battles.All(battle => battle.Status == status));
     }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(3)]
+    public void Should_RejectLaterRound_When_RemainingCountCannotBePaired(int remainingCount)
+    {
+        var tournament = CreateTournament();
+        var players = CreatePlayers();
+        var first = tournament.GenerateRound(players, new EloDescendingPairing(), _randomPlayerSelector.Object).Round!;
+        foreach(var battle in first.Battles)
+        {
+            typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Finished);
+        }
+
+        var (round, notification) = tournament.GenerateRound(players.Take(remainingCount).ToList(),
+            new EloDescendingPairing(), _randomPlayerSelector.Object);
+
+        Assert.IsNull(round);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(1, tournament.Rounds.Count);
+    }
+
+    [TestMethod]
+    public void Should_NumberNextRound_When_PreviousBattlesAreResolved()
+    {
+        var tournament = CreateTournament();
+        var players = CreatePlayers();
+        var first = tournament.GenerateRound(players, new EloDescendingPairing(), _randomPlayerSelector.Object).Round!;
+        foreach(var battle in first.Battles)
+        {
+            typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Finished);
+        }
+
+        var (round, notification) = tournament.GenerateRound(players.Take(2).ToList(), new EloDescendingPairing(),
+            _randomPlayerSelector.Object);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(round);
+        Assert.AreEqual(2, round.Number);
+        Assert.AreEqual(2, tournament.Rounds.Count);
+        Assert.AreEqual(1, round.Battles.Count);
+        Assert.AreSame(players[0], round.Battles[0].PlayerA);
+        Assert.AreSame(players[1], round.Battles[0].PlayerB);
+    }
 }
