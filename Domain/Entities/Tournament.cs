@@ -72,6 +72,14 @@ public class Tournament
             return (null, notification);
         }
 
+        if(_rounds.SelectMany(previous => previous.Battles).Any(battle =>
+                battle.Status != BattleStatus.Finished && battle.Status != BattleStatus.Cancelled))
+        {
+            notification.AddError("All battles from previous rounds must be resolved before generating another round.",
+                NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
         var round = new Round(this, _rounds.Count + 1, matchmakingStrategy.Pair(acceptedPlayers));
         _rounds.Add(round);
         Status = TournamentStatus.InProgress;
