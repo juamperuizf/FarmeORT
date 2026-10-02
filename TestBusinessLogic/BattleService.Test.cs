@@ -316,6 +316,18 @@ public class BattleServiceTests
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
     }
 
+    [TestMethod]
+    public void Should_ReturnForbidden_When_OrganizerDoesNotOwnBattleDetailTournament()
+    {
+        var battle = CreateBattle();
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (detail, notification) = CreateService().GetBattle(Guid.NewGuid(), Role.Organizer, battle.Id);
+
+        Assert.IsNull(detail);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
