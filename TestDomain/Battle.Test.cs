@@ -2,6 +2,7 @@ using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Matchmaking;
+using Domain.Shared.Validation;
 using Moq;
 
 namespace TestDomain;
@@ -31,6 +32,38 @@ public class BattleTests
         Assert.AreSame(launch, battle.Launches.Single());
         Assert.AreEqual(BattleStatus.Pending, battle.Status);
         Assert.AreSame(battle.PlayerA.Id == player.Id ? battle.PlayerB : battle.PlayerA, battle.CurrentPlayer);
+    }
+
+    [TestMethod]
+    public void Should_EnterArbitrationAndClearCurrentPlayer_When_EighthSkillIsLaunched()
+    {
+        var battle = CreateBattle();
+        var skills = Enumerable.Range(1, 4).Select(number => CreateSkill($"SKILL{number}")).ToList();
+        var launches = new List<SkillLaunch>();
+        for(var turn = 1; turn <= 8; turn++)
+        {
+            var player = battle.CurrentPlayer!;
+            var skill = skills[(turn - 1) / 2];
+            var declaration = PlayerSkill.Create(player, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+            var (launch, notification) = battle.LaunchSkill(player.Id, skill, declaration, DateTime.UtcNow);
+            Assert.IsFalse(notification.HasErrors);
+            Assert.IsNotNull(launch);
+            launches.Add(launch);
+        }
+
+        Assert.AreEqual(BattleStatus.Arbitration, battle.Status);
+        Assert.IsNull(battle.CurrentPlayer);
+        Assert.HasCount(8, battle.Launches);
+        CollectionAssert.AreEqual(Enumerable.Range(1, 8).ToArray(), launches.Select(launch => launch.TurnNumber).ToArray());
+        Assert.AreEqual(4, launches.Count(launch => launch.Player.Id == battle.PlayerA.Id));
+        Assert.AreEqual(4, launches.Count(launch => launch.Player.Id == battle.PlayerB.Id));
+
+        var (rejected, error) = battle.LaunchSkill(battle.PlayerA.Id, skills[0],
+            PlayerSkill.Create(battle.PlayerA, skills[0], 2, new DateOnly(2026, 10, 2)).PlayerSkill,
+            DateTime.UtcNow);
+        Assert.IsNull(rejected);
+        Assert.AreEqual(NotificationErrorKind.Conflict, error.Errors.Single().Kind);
+        Assert.HasCount(8, battle.Launches);
     }
 
     private static Battle CreateBattle()
