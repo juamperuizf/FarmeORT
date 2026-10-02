@@ -239,6 +239,20 @@ public class BattlesControllerTests
         _battleService.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_BattleDetailTokenIsMissing()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/battles/{Guid.NewGuid()}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _battleService.VerifyNoOtherCalls();
+    }
+
     private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId, Role role = Role.Player)
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
