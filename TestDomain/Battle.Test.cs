@@ -134,6 +134,22 @@ public class BattleTests
         Assert.IsNull(battle.CurrentPlayer);
     }
 
+    [TestMethod]
+    public void Should_AllowPreviouslyDeclaredInactiveSkill_When_Launching()
+    {
+        var battle = CreateBattle();
+        var player = battle.CurrentPlayer!;
+        var skill = CreateSkill("SKILL1");
+        var declaration = PlayerSkill.Create(player, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+        skill.Deactivate();
+
+        var (launch, notification) = battle.LaunchSkill(player.Id, skill, declaration, DateTime.UtcNow);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(launch);
+        Assert.HasCount(1, battle.Launches);
+    }
+
     private static Battle CreateBattle(params Skill[] requiredSkills)
     {
         var organizer = CreateUser("organizer", Role.Organizer);
