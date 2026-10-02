@@ -3,9 +3,13 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DataAccess.Security;
+using Domain.Battles;
+using Domain.Entities;
 using Domain.Enums;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
 using IBusinessLogic;
+using IDataAccess;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +17,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Models;
 using Moq;
+using ServiceFactory;
 using WebApi;
 using WebApi.Controllers;
 
@@ -22,6 +27,9 @@ namespace TestAPI;
 public class BattlesControllerTests
 {
     private readonly Mock<IBattleService> _battleService = new();
+    private readonly Mock<IBattleRepository> _battleRepository = new();
+    private readonly Mock<ITournamentRepository> _tournamentRepository = new();
+    private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
 
     private WebApplication CreateApplication()
     {
@@ -34,6 +42,50 @@ public class BattlesControllerTests
         var app = builder.Build();
         app.MapControllers();
         return app;
+    }
+
+    private WebApplication CreateComposedApplication()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtServices(
+            "Server=localhost;Database=BattleTests;Integrated Security=True;TrustServerCertificate=True",
+            TestJwt.SigningKey);
+        builder.Services.AddSingleton(_battleRepository.Object);
+        builder.Services.AddSingleton(_tournamentRepository.Object);
+        builder.Services.AddSingleton(_enrollmentRepository.Object);
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+
+    private static Battle CreateBattle()
+    {
+        var organizer = CreateUser("organizer", Role.Organizer);
+        var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a battle",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+        var players = Enumerable.Range(1, 4).Select(number => CreateUser($"player{number}", Role.Player)).ToList();
+        foreach(var player in players)
+        {
+            Assert.IsNotNull(Enrollment.Create(player, tournament, DateTime.UtcNow, false,
+                tournament.Enrollments.Count, []).Enrollment);
+        }
+
+        var selector = new Mock<IRandomPlayerSelector>();
+        selector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>()))
+            .Returns((User first, User _) => first);
+        return tournament.GenerateRound(players, new EloDescendingPairing(), selector.Object).Round!.Battles[0];
+    }
+
+    private static User CreateUser(string nickname, Role role)
+    {
+        var user = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname, "hashed-value",
+            new DateOnly(1990, 1, 1), role).User;
+        Assert.IsNotNull(user);
+        return user;
     }
 
     [TestMethod]
@@ -322,6 +374,54 @@ public class BattlesControllerTests
         using var responseBody = new StreamReader(result.Content.ReadAsStream());
         StringAssert.Contains(responseBody.ReadToEnd(), "Expected battle detail failure.");
         _battleService.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_ReturnBattlesAndDetailToParticipant_When_BattleDependenciesAreComposed()
+    {
+        var (battle, player) = ArrangeBattleConsultedByParticipant();
+        using var app = CreateComposedApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, player.Id);
+
+        using var listRequest = new HttpRequestMessage(HttpMethod.Get,
+            $"/api/battles?tournamentId={battle.Round.Tournament.Id}&round=1");
+        using var listResult = client.Send(listRequest);
+        using var detailRequest = new HttpRequestMessage(HttpMethod.Get, $"/api/battles/{battle.Id}");
+        using var detailResult = client.Send(detailRequest);
+
+        Assert.AreEqual(HttpStatusCode.OK, listResult.StatusCode);
+        var list = ReadBody<List<BattleResponse>>(listResult);
+        Assert.AreEqual(battle.Id, list.Single().Id);
+        Assert.AreEqual(player.Nickname, list.Single().PlayerA.Nickname);
+        Assert.AreEqual(HttpStatusCode.OK, detailResult.StatusCode);
+        var detail = ReadBody<BattleDetailResponse>(detailResult);
+        Assert.AreEqual(battle.Id, detail.Id);
+        Assert.AreEqual(1, detail.Round);
+        Assert.AreEqual("Pending", detail.Status);
+        Assert.IsEmpty(detail.Launches);
+    }
+
+    private static T ReadBody<T>(HttpResponseMessage result)
+    {
+        var body = JsonSerializer.Deserialize<T>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(body);
+        return body;
+    }
+
+    private (Battle Battle, User Player) ArrangeBattleConsultedByParticipant()
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        var player = battle.PlayerA;
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _battleRepository.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+            filter.TournamentId == tournament.Id && filter.Round == 1))).Returns([battle]);
+        _battleRepository.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _enrollmentRepository.Setup(repository => repository.GetAll(It.Is<EnrollmentFilter>(filter =>
+                filter.PlayerId == player.Id && filter.TournamentId == tournament.Id)))
+            .Returns(tournament.Enrollments.Where(enrollment => enrollment.Player.Id == player.Id).ToList());
+        return (battle, player);
     }
 
     private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId, Role role = Role.Player)
