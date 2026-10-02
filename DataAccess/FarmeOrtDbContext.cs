@@ -12,6 +12,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<Round> Rounds => Set<Round>();
     public DbSet<Battle> Battles => Set<Battle>();
+    public DbSet<SkillLaunch> SkillLaunches => Set<SkillLaunch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,6 +23,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         ConfigureEnrollment(modelBuilder);
         ConfigureRound(modelBuilder);
         ConfigureBattle(modelBuilder);
+        ConfigureSkillLaunch(modelBuilder);
     }
 
     private static void ConfigureUser(ModelBuilder modelBuilder)
@@ -103,8 +105,19 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             battle.HasOne(b => b.PlayerA).WithMany().OnDelete(DeleteBehavior.Restrict);
             battle.HasOne(b => b.PlayerB).WithMany().OnDelete(DeleteBehavior.Restrict);
             battle.HasOne(b => b.StartingPlayer).WithMany().OnDelete(DeleteBehavior.Restrict);
-            battle.HasOne(b => b.CurrentPlayer).WithMany().OnDelete(DeleteBehavior.Restrict);
+            battle.HasOne(b => b.CurrentPlayer).WithMany().IsRequired(false).OnDelete(DeleteBehavior.Restrict);
             battle.HasOne(b => b.Winner).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureSkillLaunch(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<SkillLaunch>(launch =>
+        {
+            launch.HasOne(l => l.Battle).WithMany(b => b.Launches).HasForeignKey("BattleId");
+            launch.HasOne(l => l.Player).WithMany().OnDelete(DeleteBehavior.Restrict);
+            launch.HasOne(l => l.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
+            launch.HasIndex("BattleId", nameof(SkillLaunch.TurnNumber)).IsUnique();
         });
     }
 }
