@@ -260,4 +260,20 @@ public class UserRepositoryTests
         Assert.AreEqual(1200, reloaded.Elo);
         Assert.AreEqual("hashed-value", reloaded.PasswordHash);
     }
+
+    [TestMethod]
+    public void Should_IgnoreExcludedUser_When_CheckingEmailAndNicknameUniqueness()
+    {
+        var ana = CreateNamedUser("Ana", "Gomez", "anag");
+        var bruno = CreateNamedUser("Bruno", "Perez", "brunop");
+        _repository.Add(ana);
+        _repository.Add(bruno);
+
+        Assert.IsFalse(_repository.ExistsByEmail("anag@mail.com", ana.Id));
+        Assert.IsTrue(_repository.ExistsByEmail("anag@mail.com", bruno.Id));
+        Assert.IsFalse(_repository.ExistsByEmail("other@mail.com", bruno.Id));
+        Assert.IsFalse(_repository.ExistsByNickname("anag", ana.Id));
+        Assert.IsTrue(_repository.ExistsByNickname("anag", bruno.Id));
+        Assert.IsFalse(_repository.ExistsByNickname("other", bruno.Id));
+    }
 }
