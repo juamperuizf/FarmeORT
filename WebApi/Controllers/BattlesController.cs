@@ -45,7 +45,15 @@ public class BattlesController(IBattleService battleService) : ControllerBase
     [AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]
     public IActionResult GetById(Guid id)
     {
-        return Ok();
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var role = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+        var (battle, notification) = battleService.GetBattle(actorId, role, id);
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(battle);
     }
 
     [HttpPost("{id:guid}/resolve")]
