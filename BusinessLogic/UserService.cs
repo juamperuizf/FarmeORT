@@ -44,6 +44,11 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         return (user, notification);
     }
 
+    public (User? User, Notification Notification) CreateUser(CreateUserRequest request)
+    {
+        throw new NotImplementedException();
+    }
+
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
     {
         var filter = new UserFilter(query.Name, query.LastName, query.Nickname);

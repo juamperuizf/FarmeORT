@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using DataAccess.Security;
 using Domain.Entities;
@@ -241,5 +242,44 @@ public class UsersControllerTests
             JsonSerializerOptions.Web);
         Assert.IsNotNull(detail);
         Assert.AreEqual("Organizer", detail.Role);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public void Should_ReturnCreatedWithLocation_When_AdministratorCreatesUser(Role role)
+    {
+        var user = CreateUser("newuser", role);
+        _userService.Setup(service => service.CreateUser(It.IsAny<CreateUserRequest>()))
+            .Returns((user, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = client.PostAsJsonAsync("/api/users", new
+        {
+            name = "Ana",
+            lastName = "Gomez",
+            email = "newuser@mail.com",
+            nickname = "newuser",
+            password = "StrongPassword#123",
+            birthDate = "1990-05-20",
+            role = role.ToString(),
+        }).Result;
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        Assert.AreEqual($"/api/users/{user.Id}", result.Headers.Location!.OriginalString);
+        var response = JsonSerializer.Deserialize<UserResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(user.Id, response.Id);
+        Assert.AreEqual(role.ToString(), response.Role);
+        Assert.AreEqual(1200, response.Elo);
+        _userService.Verify(service => service.CreateUser(It.Is<CreateUserRequest>(request =>
+            request.Name == "Ana" && request.LastName == "Gomez" && request.Email == "newuser@mail.com"
+            && request.Nickname == "newuser" && request.Password == "StrongPassword#123"
+            && request.BirthDate == new DateOnly(1990, 5, 20) && request.Role == role.ToString())), Times.Once);
     }
 }
