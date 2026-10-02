@@ -166,6 +166,28 @@ public class BattleTests
     }
 
     [TestMethod]
+    public void Should_FinishArbitrationBattle_When_OrganizerChoosesWinner()
+    {
+        var battle = CreateBattle();
+        var skills = Enumerable.Range(1, 4).Select(number => CreateSkill($"SKILL{number}")).ToList();
+        for(var turn = 1; turn <= 8; turn++)
+        {
+            var player = battle.CurrentPlayer!;
+            var skill = skills[(turn - 1) / 2];
+            var declaration = PlayerSkill.Create(player, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+            Assert.IsFalse(battle.LaunchSkill(player.Id, skill, declaration, DateTime.UtcNow)
+                .Notification.HasErrors);
+        }
+
+        var notification = battle.Resolve(battle.PlayerB.Id, "Player B won after arbitration.");
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(BattleStatus.Finished, battle.Status);
+        Assert.AreSame(battle.PlayerB, battle.Winner);
+        Assert.IsNull(battle.CurrentPlayer);
+    }
+
+    [TestMethod]
     public void Should_RejectInvalidResolutionWithoutChangingBattle()
     {
         var battle = CreateBattle();
