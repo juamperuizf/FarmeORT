@@ -428,4 +428,21 @@ public class UserServiceTests
         Assert.AreEqual("oldnick", user.Nickname);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnValidationErrorsWithoutSaving_When_UpdatedUserDataIsInvalid()
+    {
+        var user = CreateExistingUser();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), user.Id,
+            new UpdateUserRequest("Bruno", "Perez", "not-an-email", "brunop", new DateOnly(2005, 3, 15), "Player"));
+
+        Assert.IsNull(updated);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Validation));
+        Assert.AreEqual("Old", user.Name);
+        Assert.AreEqual("oldnick@mail.com", user.Email);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
 }
