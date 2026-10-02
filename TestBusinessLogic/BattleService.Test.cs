@@ -3,6 +3,7 @@ using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Matchmaking;
+using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
 using Moq;
@@ -38,6 +39,21 @@ public class BattleServiceTests
             response.NextPlayerNickname);
         _battles.Verify(repository => repository.AddLaunch(It.Is<SkillLaunch>(launch =>
             launch.TurnNumber == 1 && launch.Player.Id == player.Id && launch.Skill.Id == skill.Id)), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbidden_When_OrganizerDoesNotOwnBattle()
+    {
+        var battle = CreateBattle();
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (response, notification) = CreateService().ResolveBattle(Guid.NewGuid(), battle.Id,
+            new ResolveBattleRequest(battle.PlayerA.Id, "The opponent did not appear for the battle."));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        _battles.Verify(repository => repository.GetById(battle.Id), Times.Once);
+        _battles.VerifyNoOtherCalls();
     }
 
     private BattleService CreateService()
