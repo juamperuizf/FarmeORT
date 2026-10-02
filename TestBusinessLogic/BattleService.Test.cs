@@ -18,6 +18,7 @@ public class BattleServiceTests
     private readonly Mock<ISkillRepository> _skills = new();
     private readonly Mock<IPlayerSkillRepository> _declaredSkills = new();
     private readonly Mock<IEnrollmentRepository> _enrollments = new();
+    private readonly Mock<ITournamentRepository> _tournaments = new();
     private readonly Mock<IEloCalculator> _eloCalculator = new();
 
     [TestMethod]
@@ -144,10 +145,24 @@ public class BattleServiceTests
         _battles.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Should_ReturnNotFound_When_BattlesTournamentDoesNotExist()
+    {
+        var tournamentId = Guid.NewGuid();
+        _tournaments.Setup(repository => repository.GetById(tournamentId)).Returns((Tournament?)null);
+
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery(tournamentId));
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _battles.VerifyNoOtherCalls();
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
-            _enrollments.Object, _eloCalculator.Object);
+            _enrollments.Object, _tournaments.Object, _eloCalculator.Object);
     }
 
     private static Battle CreateBattle()

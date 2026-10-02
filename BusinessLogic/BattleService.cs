@@ -9,7 +9,7 @@ namespace BusinessLogic;
 
 public class BattleService(IBattleRepository battleRepository, ISkillRepository skillRepository,
     IPlayerSkillRepository playerSkillRepository, IEnrollmentRepository enrollmentRepository,
-    IEloCalculator eloCalculator) : IBattleService
+    ITournamentRepository tournamentRepository, IEloCalculator eloCalculator) : IBattleService
 {
     public (ResolveBattleResponse? Response, Notification Notification) ResolveBattle(Guid actorId, Guid battleId,
         ResolveBattleRequest request)
@@ -78,6 +78,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
+        var tournament = tournamentRepository.GetById(query.TournamentId.Value);
         throw new NotImplementedException();
     }
 
