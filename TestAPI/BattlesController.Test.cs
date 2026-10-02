@@ -220,6 +220,25 @@ public class BattlesControllerTests
         _battleService.VerifyAll();
     }
 
+    [TestMethod]
+    [DataRow("status=unknown")]
+    [DataRow("status=999")]
+    [DataRow("tournamentId=invalid")]
+    [DataRow("round=invalid")]
+    [DataRow("playerId=invalid")]
+    public void Should_ReturnBadRequestWithoutCallingService_When_BattleQueryCannotBeBound(string query)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, Guid.NewGuid());
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/battles?{query}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        _battleService.VerifyNoOtherCalls();
+    }
+
     private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId, Role role = Role.Player)
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
