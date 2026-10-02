@@ -133,6 +133,17 @@ public class BattleServiceTests
         _battles.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Should_ReturnValidationError_When_BattlesQueryHasNoTournamentId()
+    {
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery());
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        _battles.VerifyNoOtherCalls();
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
