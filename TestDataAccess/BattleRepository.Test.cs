@@ -177,6 +177,29 @@ public class BattleRepositoryTests
         Assert.IsEmpty(none);
     }
 
+    [TestMethod]
+    public void Should_LoadWinnerCommentAndCurrentPlayer_When_BattlesAreReadWithoutTracking()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var seeded = SeedTwoRoundTournament(context, "TORNEO1", "first");
+        var repository = new BattleRepository(context);
+
+        var battles = repository.GetAll(new BattleFilter(seeded.TournamentId));
+
+        var finished = battles.Where(battle => battle.Status == BattleStatus.Finished).ToList();
+        Assert.HasCount(2, finished);
+        Assert.IsTrue(finished.All(battle => battle.Winner!.Id == battle.PlayerA.Id));
+        Assert.IsTrue(finished.All(battle => battle.CurrentPlayer is null));
+        var pending = battles.Single(battle => battle.Status == BattleStatus.Pending);
+        Assert.IsNull(pending.Winner);
+        Assert.IsNotNull(pending.CurrentPlayer);
+        Assert.AreEqual(0, context.ChangeTracker.Entries().Count());
+    }
+
     private sealed record SeededTournament(Guid TournamentId, IReadOnlyList<Guid> BattleIds,
         IReadOnlyList<Guid> FirstRoundBattleIds, Guid SecondRoundBattleId, IReadOnlyList<Guid> FirstRoundWinnerIds);
 
