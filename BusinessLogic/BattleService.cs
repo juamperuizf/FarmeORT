@@ -121,7 +121,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
-        throw new NotImplementedException();
+        return (ToDetailResponse(battle), notification);
     }
 
     public (LaunchSkillResponse? Response, Notification Notification) LaunchSkill(Guid actorId, Guid battleId,
@@ -194,6 +194,20 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             _ => enrollmentRepository.GetAll(new EnrollmentFilter(playerId: actorId, tournamentId: tournament.Id))
                 .Any(enrollment => enrollment.Status is EnrollmentStatus.Accepted or EnrollmentStatus.Eliminated)
         };
+    }
+
+    private static BattleDetailResponse ToDetailResponse(Battle battle)
+    {
+        var launches = battle.Launches.OrderBy(launch => launch.TurnNumber).Select(ToLaunchResponse).ToList();
+        return new BattleDetailResponse(battle.Id, battle.Round.Number, ToSummary(battle.PlayerA),
+            ToSummary(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
+            battle.Winner?.Nickname, battle.Comment, battle.EloChangePlayerA, battle.EloChangePlayerB, launches);
+    }
+
+    private static SkillLaunchResponse ToLaunchResponse(SkillLaunch launch)
+    {
+        return new SkillLaunchResponse(launch.TurnNumber, launch.Player.Nickname, launch.Skill.Id,
+            launch.Skill.Name, launch.LaunchedAt);
     }
 
     private static BattleResponse ToResponse(Battle battle)
