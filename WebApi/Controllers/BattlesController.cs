@@ -41,6 +41,13 @@ public class BattlesController(IBattleService battleService) : ControllerBase
         return Ok(battles);
     }
 
+    [HttpGet("{id:guid}")]
+    [AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]
+    public IActionResult GetById(Guid id)
+    {
+        return Ok();
+    }
+
     [HttpPost("{id:guid}/resolve")]
     [AuthorizationFilter(Role.Organizer)]
     public IActionResult ResolveBattle(Guid id, ResolveBattleRequest request)
