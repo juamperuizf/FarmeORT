@@ -122,6 +122,18 @@ public class BattleTests
         Assert.IsNotNull(accepted.Launch);
     }
 
+    [TestMethod]
+    public void Should_ClearCurrentPlayer_When_TournamentCancelsPendingBattle()
+    {
+        var battle = CreateBattle();
+
+        var notification = battle.Round.Tournament.Cancel([]);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(BattleStatus.Cancelled, battle.Status);
+        Assert.IsNull(battle.CurrentPlayer);
+    }
+
     private static Battle CreateBattle(params Skill[] requiredSkills)
     {
         var organizer = CreateUser("organizer", Role.Organizer);
