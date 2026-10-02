@@ -1,17 +1,27 @@
+using System.Security.Claims;
 using Domain.Enums;
+using IBusinessLogic;
 using Microsoft.AspNetCore.Mvc;
+using Models;
 using WebApi.Filters;
 
 namespace WebApi.Controllers;
 
 [ApiController]
 [Route("api/battles")]
-public class BattlesController : ControllerBase
+public class BattlesController(IBattleService battleService) : ControllerBase
 {
     [HttpPost("{id:guid}/skills")]
     [AuthorizationFilter(Role.Player)]
-    public IActionResult LaunchSkill(Guid id)
+    public IActionResult LaunchSkill(Guid id, LaunchSkillRequest request)
     {
-        return Ok(id);
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var (response, notification) = battleService.LaunchSkill(actorId, id, request);
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(response);
     }
 }
