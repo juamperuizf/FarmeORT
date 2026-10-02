@@ -195,6 +195,31 @@ public class BattlesControllerTests
         _battleService.VerifyAll();
     }
 
+    [TestMethod]
+    [DataRow(NotificationErrorKind.Validation, HttpStatusCode.BadRequest)]
+    [DataRow(NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    public void Should_ReturnExpectedStatus_When_BattleServiceRejectsQuery(NotificationErrorKind kind,
+        HttpStatusCode expected)
+    {
+        var actorId = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Expected battles failure.", kind);
+        _battleService.Setup(service => service.GetBattles(actorId, Role.Player, It.IsAny<GetBattlesQuery>()))
+            .Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, actorId);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/battles?tournamentId={Guid.NewGuid()}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(expected, result.StatusCode);
+        using var responseBody = new StreamReader(result.Content.ReadAsStream());
+        StringAssert.Contains(responseBody.ReadToEnd(), "Expected battles failure.");
+        _battleService.VerifyAll();
+    }
+
     private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId, Role role = Role.Player)
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
