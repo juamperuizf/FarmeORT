@@ -304,6 +304,18 @@ public class BattleServiceTests
         _battles.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Should_ReturnNotFound_When_BattleDetailDoesNotExist()
+    {
+        var battleId = Guid.NewGuid();
+        _battles.Setup(repository => repository.GetById(battleId)).Returns((Battle?)null);
+
+        var (detail, notification) = CreateService().GetBattle(Guid.NewGuid(), Role.Administrator, battleId);
+
+        Assert.IsNull(detail);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
