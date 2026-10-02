@@ -79,6 +79,12 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         }
 
         var tournament = tournamentRepository.GetById(query.TournamentId.Value);
+        if(tournament is null)
+        {
+            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
         throw new NotImplementedException();
     }
 
