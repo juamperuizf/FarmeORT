@@ -70,9 +70,17 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
         if(role != user.Role)
         {
-            var enrollments = enrollmentRepository.GetByPlayerId(id);
-            var organizedTournaments = tournamentRepository.GetByOrganizerId(id);
-            _ = (enrollments, organizedTournaments);
+            var commitments = new Notification();
+            foreach(var enrollment in enrollmentRepository.GetByPlayerId(id))
+            {
+                commitments.Merge(enrollment.ValidateRoleChange());
+            }
+
+            _ = tournamentRepository.GetByOrganizerId(id);
+            if(commitments.HasErrors)
+            {
+                return (null, commitments);
+            }
         }
 
         var notification = user.Update(request.Name, request.LastName, request.Email, request.Nickname,
