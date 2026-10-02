@@ -47,6 +47,18 @@ public class UserTests
     }
 
     [TestMethod]
+    public void Should_RejectEloBelowMinimum_When_BattleIsResolved()
+    {
+        var user = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player).User!;
+
+        var notification = user.UpdateElo(99);
+
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(1200, user.Elo);
+    }
+
+    [TestMethod]
     public void Should_GenerateDifferentIds_When_TwoUsersAreCreated()
     {
         var (user1, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
