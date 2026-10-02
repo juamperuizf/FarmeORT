@@ -79,6 +79,12 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
+        var (status, filterNotification) = ValidateFilters(query);
+        if(filterNotification.HasErrors)
+        {
+            return (null, filterNotification);
+        }
+
         var tournament = tournamentRepository.GetById(query.TournamentId.Value);
         if(tournament is null)
         {
@@ -93,7 +99,6 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
-        BattleStatus? status = query.Status is null ? null : Enum.Parse<BattleStatus>(query.Status, true);
         var battles = battleRepository.GetAll(new BattleFilter(tournament.Id, status, query.Round, query.PlayerId));
         return (battles.Select(ToResponse).ToList(), notification);
     }
@@ -139,6 +144,30 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         battleRepository.AddLaunch(launch!);
         return (new LaunchSkillResponse(launch!.TurnNumber, battle.Status.ToString(),
             battle.CurrentPlayer?.Nickname), notification);
+    }
+
+    private static (BattleStatus? Status, Notification Notification) ValidateFilters(GetBattlesQuery query)
+    {
+        var notification = new Notification();
+        BattleStatus? status = null;
+        if(query.Status is not null)
+        {
+            if(Enum.TryParse<BattleStatus>(query.Status, true, out var parsed) && Enum.IsDefined(parsed))
+            {
+                status = parsed;
+            }
+            else
+            {
+                notification.AddError("Battle status is invalid.");
+            }
+        }
+
+        if(query.Round < 1)
+        {
+            notification.AddError("Round must be at least 1.");
+        }
+
+        return (status, notification);
     }
 
     private bool CanConsultBattles(Guid actorId, Role actorRole, Tournament tournament)
