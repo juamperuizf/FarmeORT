@@ -48,6 +48,68 @@ public class BattleRepositoryTests
         Assert.AreEqual(1, context.SkillLaunches.Count());
     }
 
+    [TestMethod]
+    public void Should_PersistArbitrationWithoutCurrentPlayer_When_EighthLaunchIsSaved()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var (battleId, _, _) = SeedBattle(context);
+        var repository = new BattleRepository(context);
+        var battle = repository.GetById(battleId)!;
+        var skills = SeedDeclaredSkillsForBothPlayers(context, battle);
+
+        for(var turn = 1; turn <= 8; turn++)
+        {
+            var player = battle.CurrentPlayer!;
+            var skill = skills[(turn - 1) / 2];
+            var declaration = context.PlayerSkills.Single(item =>
+                item.PlayerId == player.Id && item.SkillId == skill.Id);
+            var (launch, notification) = battle.LaunchSkill(player.Id, skill, declaration, DateTime.UtcNow);
+            Assert.IsFalse(notification.HasErrors);
+            Assert.IsNotNull(launch);
+            repository.AddLaunch(launch);
+        }
+
+        context.ChangeTracker.Clear();
+        var saved = repository.GetById(battleId);
+
+        Assert.IsNotNull(saved);
+        Assert.AreEqual(BattleStatus.Arbitration, saved.Status);
+        Assert.IsNull(saved.CurrentPlayer);
+        Assert.HasCount(8, saved.Launches);
+    }
+
+    private static List<Skill> SeedDeclaredSkillsForBothPlayers(FarmeOrtDbContext context, Battle battle)
+    {
+        var skills = new List<Skill> { context.Skills.Single() };
+        for(var number = 2; number <= 4; number++)
+        {
+            var skill = Skill.Create($"SKILL{number}", $"Skill {number}",
+                "Skill description longer than twenty characters", "Meme", 3).Skill!;
+            context.Skills.Add(skill);
+            skills.Add(skill);
+        }
+
+        foreach(var player in new[] { battle.PlayerA, battle.PlayerB })
+        {
+            foreach(var skill in skills)
+            {
+                if(context.PlayerSkills.Any(item => item.PlayerId == player.Id && item.SkillId == skill.Id))
+                {
+                    continue;
+                }
+
+                context.PlayerSkills.Add(PlayerSkill.Create(player, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!);
+            }
+        }
+
+        context.SaveChanges();
+        return skills;
+    }
+
     private static (Guid BattleId, Guid PlayerId, Guid SkillId) SeedBattle(FarmeOrtDbContext context)
     {
         var organizer = CreateUser("organizer", Role.Organizer);
