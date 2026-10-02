@@ -52,6 +52,20 @@ public class Enrollment
         return notification;
     }
 
+    public Notification Eliminate()
+    {
+        var notification = new Notification();
+        if(Tournament.Status != TournamentStatus.InProgress || Status != EnrollmentStatus.Accepted)
+        {
+            notification.AddError("Only an accepted enrollment in a tournament in progress can be eliminated.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        Status = EnrollmentStatus.Eliminated;
+        return notification;
+    }
+
     internal void CancelByTournament()
     {
         if(Status == EnrollmentStatus.Accepted)
