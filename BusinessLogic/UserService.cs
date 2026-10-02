@@ -20,11 +20,9 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public (User? User, Notification Notification) CreateUser(CreateUserRequest request)
     {
-        if(!Enum.TryParse<Role>(request.Role, true, out var role) || !Enum.IsDefined(role))
+        if(!TryParseRole(request.Role, out var role))
         {
-            var notification = new Notification();
-            notification.AddError("Role is not valid.");
-            return (null, notification);
+            return (null, InvalidRole());
         }
 
         return CreateAccount(request.Name, request.LastName, request.Email, request.Nickname, request.Password,
@@ -48,7 +46,10 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
             return (null, notFound);
         }
 
-        var role = Enum.Parse<Role>(request.Role, true);
+        if(!TryParseRole(request.Role, out var role))
+        {
+            return (null, InvalidRole());
+        }
 
         var notification = user.Update(request.Name, request.LastName, request.Email, request.Nickname,
             request.BirthDate, role);
@@ -74,6 +75,18 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         }
 
         return (user, notification);
+    }
+
+    private static bool TryParseRole(string value, out Role role)
+    {
+        return Enum.TryParse(value, true, out role) && Enum.IsDefined(role);
+    }
+
+    private static Notification InvalidRole()
+    {
+        var notification = new Notification();
+        notification.AddError("Role is not valid.");
+        return notification;
     }
 
     private (User? User, Notification Notification) CreateAccount(string name, string surname, string email,
