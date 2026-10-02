@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISkillRepository, SkillRepository>();
         services.AddScoped<IPlayerSkillRepository, PlayerSkillRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
+        services.AddScoped<IBattleRepository, BattleRepository>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenGenerator>(new JwtTokenGenerator(jwtSigningKey));
         services.AddSingleton<IMatchmakingStrategy, EloDescendingPairing>();
@@ -35,6 +36,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRequiredSkillService, RequiredSkillService>();
         services.AddScoped<IEnrollmentService, EnrollmentService>();
         services.AddScoped<IRoundService, RoundService>();
+        services.AddScoped<IBattleService, BattleService>();
 
         return services;
     }
