@@ -343,6 +343,46 @@ public class BattleServiceTests
         Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
     }
 
+    [TestMethod]
+    public void Should_ReturnBattleDetailWithLaunchesInTurnOrder_When_ActorCanConsultBattle()
+    {
+        var battle = CreateBattle();
+        var firstPlayer = battle.CurrentPlayer!;
+        var secondPlayer = battle.PlayerA.Id == firstPlayer.Id ? battle.PlayerB : battle.PlayerA;
+        var skill = CreateSkill();
+        var firstLaunchAt = new DateTime(2026, 10, 2, 18, 0, 0, DateTimeKind.Utc);
+        var secondLaunchAt = firstLaunchAt.AddMinutes(1);
+        var firstDeclaration = PlayerSkill.Create(firstPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill;
+        var secondDeclaration = PlayerSkill.Create(secondPlayer, skill, 3, new DateOnly(2026, 10, 2)).PlayerSkill;
+        Assert.IsFalse(battle.LaunchSkill(firstPlayer.Id, skill, firstDeclaration, firstLaunchAt).Notification.HasErrors);
+        Assert.IsFalse(battle.LaunchSkill(secondPlayer.Id, skill, secondDeclaration, secondLaunchAt).Notification.HasErrors);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (detail, notification) = CreateService().GetBattle(Guid.NewGuid(), Role.Administrator, battle.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(detail);
+        Assert.AreEqual(battle.Id, detail.Id);
+        Assert.AreEqual(1, detail.Round);
+        Assert.AreEqual(battle.PlayerA.Nickname, detail.PlayerA.Nickname);
+        Assert.AreEqual(battle.PlayerB.Nickname, detail.PlayerB.Nickname);
+        Assert.AreEqual("Pending", detail.Status);
+        Assert.AreEqual(firstPlayer.Nickname, detail.CurrentPlayerNickname);
+        Assert.IsNull(detail.WinnerNickname);
+        Assert.IsNull(detail.Comment);
+        Assert.IsNull(detail.EloChangePlayerA);
+        Assert.IsNull(detail.EloChangePlayerB);
+        Assert.HasCount(2, detail.Launches);
+        Assert.AreEqual(1, detail.Launches[0].TurnNumber);
+        Assert.AreEqual(firstPlayer.Nickname, detail.Launches[0].PlayerNickname);
+        Assert.AreEqual(skill.Id, detail.Launches[0].SkillId);
+        Assert.AreEqual(skill.Name, detail.Launches[0].SkillName);
+        Assert.AreEqual(firstLaunchAt, detail.Launches[0].LaunchedAt);
+        Assert.AreEqual(2, detail.Launches[1].TurnNumber);
+        Assert.AreEqual(secondPlayer.Nickname, detail.Launches[1].PlayerNickname);
+        Assert.AreEqual(secondLaunchAt, detail.Launches[1].LaunchedAt);
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
