@@ -70,6 +70,12 @@ public class Battle
             return (null, notification);
         }
 
+        if(_launches.Any(launch => launch.Player.Id == actorId && launch.Skill.Id == skill.Id))
+        {
+            notification.AddError("Skill was already launched by this player in the battle.", NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
         var launch = new SkillLaunch(this, _launches.Count + 1, player, skill, launchedAt);
         _launches.Add(launch);
         if(_launches.Count == 8)
