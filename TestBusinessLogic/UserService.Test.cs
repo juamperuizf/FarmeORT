@@ -391,4 +391,23 @@ public class UserServiceTests
         Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow("Hacker")]
+    [DataRow("")]
+    [DataRow("7")]
+    public void Should_ReturnValidationErrorWithoutSaving_When_UpdatedRoleIsNotValid(string role)
+    {
+        var user = CreateExistingUser();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), user.Id, ValidUpdateRequest(role));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        Assert.AreEqual("Role is not valid.", notification.Errors.Single().Message);
+        Assert.AreEqual("oldnick", user.Nickname);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
 }
