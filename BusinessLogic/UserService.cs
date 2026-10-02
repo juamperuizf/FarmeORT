@@ -54,8 +54,13 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
     public (User? User, Notification Notification) GetUser(Guid id)
     {
         var user = userRepository.GetById(id);
+        var notification = new Notification();
+        if(user is null)
+        {
+            notification.AddError("User was not found.", NotificationErrorKind.NotFound);
+        }
 
-        return (user, new Notification());
+        return (user, notification);
     }
 
     private static void ValidatePassword(string password, Notification notification)
