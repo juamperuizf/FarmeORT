@@ -94,9 +94,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
 
         if(!CanConsultBattles(actorId, actorRole, tournament))
         {
-            notification.AddError("The user cannot consult the battles of this tournament.",
-                NotificationErrorKind.Forbidden);
-            return (null, notification);
+            return (null, CannotConsultBattles());
         }
 
         var battles = battleRepository.GetAll(new BattleFilter(tournament.Id, status, query.Round, query.PlayerId));
@@ -116,9 +114,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
 
         if(!CanConsultBattles(actorId, actorRole, battle.Round.Tournament))
         {
-            notification.AddError("The user cannot consult the battles of this tournament.",
-                NotificationErrorKind.Forbidden);
-            return (null, notification);
+            return (null, CannotConsultBattles());
         }
 
         return (ToDetailResponse(battle), notification);
@@ -194,6 +190,14 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             _ => enrollmentRepository.GetAll(new EnrollmentFilter(playerId: actorId, tournamentId: tournament.Id))
                 .Any(enrollment => enrollment.Status is EnrollmentStatus.Accepted or EnrollmentStatus.Eliminated)
         };
+    }
+
+    private static Notification CannotConsultBattles()
+    {
+        var notification = new Notification();
+        notification.AddError("The user cannot consult the battles of this tournament.",
+            NotificationErrorKind.Forbidden);
+        return notification;
     }
 
     private static BattleDetailResponse ToDetailResponse(Battle battle)
