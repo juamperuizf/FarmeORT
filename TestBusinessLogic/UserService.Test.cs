@@ -494,4 +494,27 @@ public class UserServiceTests
         Assert.AreEqual("oldnick", player.Nickname);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_ReturnConflictWithoutSaving_When_RoleChangesAndUserOrganizesActiveTournament(
+        TournamentStatus status)
+    {
+        var organizer = CreateExistingUser(Role.Organizer, "organizer");
+        var tournament = CreateTournament(organizer);
+        SetTournamentStatus(tournament, status);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(organizer.Id)).Returns([]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(organizer.Id)).Returns([tournament]);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), organizer.Id, ValidUpdateRequest("Player"));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(Role.Organizer, organizer.Role);
+        Assert.AreEqual("organizer", organizer.Nickname);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
 }
