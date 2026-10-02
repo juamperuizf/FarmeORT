@@ -62,7 +62,7 @@ public class RoundPersistenceTests
         foreach(var battle in stored.Battles)
         {
             Assert.AreEqual(startingPlayers[battle.Id], battle.StartingPlayer.Id);
-            Assert.AreEqual(battle.StartingPlayer.Id, battle.CurrentPlayer.Id);
+            Assert.AreEqual(battle.StartingPlayer.Id, battle.CurrentPlayer!.Id);
         }
 
         Assert.AreEqual(5, _context.Users.Count());
