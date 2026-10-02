@@ -139,6 +139,19 @@ public class EnrollmentTest
     }
 
     [TestMethod]
+    public void Should_EliminateAcceptedEnrollment_When_PlayerLosesBattle()
+    {
+        var enrollment = CreateEnrollment();
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament,
+            TournamentStatus.InProgress);
+
+        var notification = enrollment.Eliminate();
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(EnrollmentStatus.Eliminated, enrollment.Status);
+    }
+
+    [TestMethod]
     [DataRow(EnrollmentStatus.Cancelled, TournamentStatus.Open)]
     [DataRow(EnrollmentStatus.Eliminated, TournamentStatus.Open)]
     [DataRow(EnrollmentStatus.Accepted, TournamentStatus.InProgress)]
