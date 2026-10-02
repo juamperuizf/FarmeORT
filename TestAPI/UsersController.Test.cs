@@ -37,7 +37,12 @@ public class UsersControllerTests
 
     private static string TokenFor(Role role)
     {
-        return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role);
+        return TokenFor(Guid.NewGuid(), role);
+    }
+
+    private static string TokenFor(Guid userId, Role role)
+    {
+        return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role);
     }
 
     private WebApplication CreateApplication(bool realServices = false)
@@ -404,5 +409,41 @@ public class UsersControllerTests
 
         Assert.AreEqual(status, result.StatusCode);
         _userRepository.Verify(repository => repository.Add(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnOkWithUpdatedUser_When_AdministratorUpdatesUser()
+    {
+        var administratorId = Guid.NewGuid();
+        var user = CreateUser("updated", Role.Organizer);
+        _userService.Setup(service => service.UpdateUser(administratorId, user.Id, It.IsAny<UpdateUserRequest>()))
+            .Returns((user, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TokenFor(administratorId, Role.Administrator));
+
+        using var result = client.PutAsJsonAsync($"/api/users/{user.Id}", new
+        {
+            name = "Ana",
+            lastName = "Gomez",
+            email = "updated@mail.com",
+            nickname = "updated",
+            birthDate = "1990-05-20",
+            role = "Organizer",
+        }).Result;
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<UserResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(user.Id, response.Id);
+        Assert.AreEqual("Organizer", response.Role);
+        Assert.AreEqual("updated", response.Nickname);
+        _userService.Verify(service => service.UpdateUser(administratorId, user.Id, It.Is<UpdateUserRequest>(request =>
+            request.Name == "Ana" && request.LastName == "Gomez" && request.Email == "updated@mail.com"
+            && request.Nickname == "updated" && request.BirthDate == new DateOnly(1990, 5, 20)
+            && request.Role == "Organizer")), Times.Once);
     }
 }

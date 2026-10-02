@@ -31,6 +31,11 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
             request.BirthDate, role);
     }
 
+    public (User? User, Notification Notification) UpdateUser(Guid actorId, Guid id, UpdateUserRequest request)
+    {
+        throw new NotImplementedException();
+    }
+
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
     {
         var filter = new UserFilter(query.Name, query.LastName, query.Nickname);

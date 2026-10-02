@@ -10,6 +10,8 @@ public interface IUserService
 
     (User? User, Notification Notification) CreateUser(CreateUserRequest request);
 
+    (User? User, Notification Notification) UpdateUser(Guid actorId, Guid id, UpdateUserRequest request);
+
     IReadOnlyList<User> GetUsers(GetUsersQuery query);
 
     (User? User, Notification Notification) GetUser(Guid id);
