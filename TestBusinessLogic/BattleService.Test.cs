@@ -189,6 +189,20 @@ public class BattleServiceTests
         Assert.IsNull(response.WinnerNickname);
     }
 
+    [TestMethod]
+    public void Should_ReturnForbidden_When_OrganizerDoesNotOwnBattlesTournament()
+    {
+        var tournament = CreateBattle().Round.Tournament;
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Organizer,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        _battles.VerifyNoOtherCalls();
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
