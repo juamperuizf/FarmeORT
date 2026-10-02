@@ -1,5 +1,6 @@
 using BusinessLogic;
 using Domain.Battles;
+using Domain.Elo;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Matchmaking;
@@ -16,6 +17,35 @@ public class BattleServiceTests
     private readonly Mock<IBattleRepository> _battles = new();
     private readonly Mock<ISkillRepository> _skills = new();
     private readonly Mock<IPlayerSkillRepository> _declaredSkills = new();
+    private readonly Mock<IEnrollmentRepository> _enrollments = new();
+    private readonly Mock<IEloCalculator> _eloCalculator = new();
+
+    [TestMethod]
+    public void Should_ResolveBattleAndEliminateLoser_When_OrganizerChoosesWinner()
+    {
+        var battle = CreateBattle();
+        var loserEnrollment = battle.Round.Tournament.Enrollments.Single(enrollment =>
+            enrollment.Player.Id == battle.PlayerB.Id);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
+            .Returns([loserEnrollment]);
+        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerA, battle.PlayerB))
+            .Returns((1216, 1184));
+
+        var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
+            battle.Id, new ResolveBattleRequest(battle.PlayerA.Id, "The opponent did not appear for the battle."));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(response);
+        Assert.AreEqual("Finished", response.Status);
+        Assert.AreEqual(battle.PlayerA.Nickname, response.WinnerNickname);
+        Assert.AreEqual(16, response.EloChangePlayerA);
+        Assert.AreEqual(-16, response.EloChangePlayerB);
+        Assert.AreEqual(1216, response.NewEloPlayerA);
+        Assert.AreEqual(1184, response.NewEloPlayerB);
+        Assert.AreEqual(EnrollmentStatus.Eliminated, loserEnrollment.Status);
+        _battles.Verify(repository => repository.SaveResolution(battle), Times.Once);
+    }
 
     [TestMethod]
     public void Should_SaveLaunchAndReturnNextTurn_When_PlayerUsesDeclaredSkill()
@@ -58,7 +88,8 @@ public class BattleServiceTests
 
     private BattleService CreateService()
     {
-        return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object);
+        return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
+            _enrollments.Object, _eloCalculator.Object);
     }
 
     private static Battle CreateBattle()
@@ -67,6 +98,12 @@ public class BattleServiceTests
         var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a battle",
             DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
         var players = Enumerable.Range(1, 4).Select(number => CreateUser($"player{number}", Role.Player)).ToList();
+        foreach(var player in players)
+        {
+            Assert.IsNotNull(Enrollment.Create(player, tournament, DateTime.UtcNow, false,
+                tournament.Enrollments.Count, []).Enrollment);
+        }
+
         var selector = new Mock<IRandomPlayerSelector>();
         selector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>()))
             .Returns((User first, User _) => first);
