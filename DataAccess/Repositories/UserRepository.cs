@@ -12,12 +12,12 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 
     public bool ExistsByEmail(string email, Guid excludedUserId)
     {
-        throw new NotImplementedException();
+        return context.Users.Any(user => user.Email == email && user.Id != excludedUserId);
     }
 
     public bool ExistsByNickname(string nickname, Guid excludedUserId)
     {
-        throw new NotImplementedException();
+        return context.Users.Any(user => user.Nickname == nickname && user.Id != excludedUserId);
     }
 
     public void Update(User user)
