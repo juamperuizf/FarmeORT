@@ -76,4 +76,53 @@ public class UsersControllerTests
         Assert.AreEqual("Player", response[0].Role);
         Assert.AreEqual(user.Elo, response[0].Elo);
     }
+
+    [TestMethod]
+    [DataRow("/api/users")]
+    public void Should_ReturnUnauthorized_When_GettingUsersWithoutToken(string route)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, route);
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _userService.Verify(service => service.GetUsers(It.IsAny<GetUsersQuery>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player, "/api/users")]
+    [DataRow(Role.Organizer, "/api/users")]
+    public void Should_ReturnForbidden_When_CallerIsNotAdministrator(Role role, string route)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, route);
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _userService.Verify(service => service.GetUsers(It.IsAny<GetUsersQuery>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_PassQueryFiltersToService_When_GettingUsersWithQueryString()
+    {
+        _userService.Setup(service => service.GetUsers(It.IsAny<GetUsersQuery>())).Returns([]);
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, "/api/users?name=an&lastName=gom&nickname=ana");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _userService.Verify(service => service.GetUsers(It.Is<GetUsersQuery>(query =>
+            query.Name == "an" && query.LastName == "gom" && query.Nickname == "ana")), Times.Once);
+    }
 }
