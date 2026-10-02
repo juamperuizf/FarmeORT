@@ -11,6 +11,21 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
     public (ResolveBattleResponse? Response, Notification Notification) ResolveBattle(Guid actorId, Guid battleId,
         ResolveBattleRequest request)
     {
+        var notification = new Notification();
+        var battle = battleRepository.GetById(battleId);
+        if(battle is null)
+        {
+            notification.AddError("Battle was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
+        if(battle.Round.Tournament.Organizer.Id != actorId)
+        {
+            notification.AddError("Only the tournament organizer can resolve this battle.",
+                NotificationErrorKind.Forbidden);
+            return (null, notification);
+        }
+
         throw new NotImplementedException();
     }
 
