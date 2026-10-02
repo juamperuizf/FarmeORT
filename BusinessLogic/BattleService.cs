@@ -114,6 +114,13 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
+        if(!CanConsultBattles(actorId, actorRole, battle.Round.Tournament))
+        {
+            notification.AddError("The user cannot consult the battles of this tournament.",
+                NotificationErrorKind.Forbidden);
+            return (null, notification);
+        }
+
         throw new NotImplementedException();
     }
 
