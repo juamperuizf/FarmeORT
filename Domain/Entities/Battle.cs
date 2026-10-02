@@ -76,6 +76,16 @@ public class Battle
             return (null, notification);
         }
 
+        var remainingTurns = 4 - _launches.Count(launch => launch.Player.Id == actorId);
+        var remainingRequiredSkills = Round.Tournament.RequiredSkills.Count(requiredSkill =>
+            !_launches.Any(launch => launch.Player.Id == actorId && launch.Skill.Id == requiredSkill.Id));
+        if(remainingRequiredSkills == remainingTurns &&
+           !Round.Tournament.RequiredSkills.Any(requiredSkill => requiredSkill.Id == skill.Id))
+        {
+            notification.AddError("Remaining turns must be used for required skills.", NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
         var launch = new SkillLaunch(this, _launches.Count + 1, player, skill, launchedAt);
         _launches.Add(launch);
         if(_launches.Count == 8)
