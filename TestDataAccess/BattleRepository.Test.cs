@@ -148,6 +148,35 @@ public class BattleRepositoryTests
             && battle.PlayerB.Nickname.StartsWith("first")));
     }
 
+    [TestMethod]
+    public void Should_FilterBattlesByStatusRoundAndPlayer_When_FiltersAreGiven()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var seeded = SeedTwoRoundTournament(context, "TORNEO1", "first");
+        var repository = new BattleRepository(context);
+        var winnerId = seeded.FirstRoundWinnerIds[0];
+
+        var pending = repository.GetAll(new BattleFilter(seeded.TournamentId, BattleStatus.Pending));
+        var finished = repository.GetAll(new BattleFilter(seeded.TournamentId, BattleStatus.Finished));
+        var secondRound = repository.GetAll(new BattleFilter(seeded.TournamentId, round: 2));
+        var ofPlayer = repository.GetAll(new BattleFilter(seeded.TournamentId, playerId: winnerId));
+        var combined = repository.GetAll(new BattleFilter(seeded.TournamentId, BattleStatus.Finished, 1, winnerId));
+        var none = repository.GetAll(new BattleFilter(seeded.TournamentId, BattleStatus.Cancelled));
+
+        CollectionAssert.AreEqual(new[] { seeded.SecondRoundBattleId }, pending.Select(battle => battle.Id).ToArray());
+        CollectionAssert.AreEquivalent(seeded.FirstRoundBattleIds.ToList(), finished.Select(battle => battle.Id).ToList());
+        CollectionAssert.AreEqual(new[] { seeded.SecondRoundBattleId }, secondRound.Select(battle => battle.Id).ToArray());
+        Assert.HasCount(2, ofPlayer);
+        Assert.IsTrue(ofPlayer.All(battle => battle.PlayerA.Id == winnerId || battle.PlayerB.Id == winnerId));
+        Assert.HasCount(1, combined);
+        Assert.AreEqual(1, combined.Single().Round.Number);
+        Assert.IsEmpty(none);
+    }
+
     private sealed record SeededTournament(Guid TournamentId, IReadOnlyList<Guid> BattleIds,
         IReadOnlyList<Guid> FirstRoundBattleIds, Guid SecondRoundBattleId, IReadOnlyList<Guid> FirstRoundWinnerIds);
 
