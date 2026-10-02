@@ -41,6 +41,12 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
             users = users.Where(user => user.Name.ToUpper().Contains(name));
         }
 
+        if(!string.IsNullOrWhiteSpace(filter.LastName))
+        {
+            var lastName = filter.LastName.ToUpperInvariant();
+            users = users.Where(user => user.Surname.ToUpper().Contains(lastName));
+        }
+
         return users.OrderBy(user => user.Nickname).ToList();
     }
 }
