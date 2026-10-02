@@ -88,11 +88,50 @@ public class BattleTests
         Assert.AreSame(firstPlayer, battle.CurrentPlayer);
     }
 
-    private static Battle CreateBattle()
+    [TestMethod]
+    public void Should_RequireRemainingMandatorySkills_When_TwoTurnsRemain()
+    {
+        var mandatoryA = CreateSkill("MANDATORY1");
+        var mandatoryB = CreateSkill("MANDATORY2");
+        var battle = CreateBattle(mandatoryA, mandatoryB);
+        var firstPlayer = battle.CurrentPlayer!;
+        var freeSkills = Enumerable.Range(1, 3).Select(number => CreateSkill($"FREESKILL{number}")).ToList();
+
+        foreach(var skill in freeSkills.Take(2))
+        {
+            var firstDeclaration = PlayerSkill.Create(firstPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill;
+            var first = battle.LaunchSkill(firstPlayer.Id, skill, firstDeclaration, DateTime.UtcNow);
+            Assert.IsFalse(first.Notification.HasErrors);
+            var otherPlayer = battle.CurrentPlayer!;
+            var otherDeclaration = PlayerSkill.Create(otherPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill;
+            var second = battle.LaunchSkill(otherPlayer.Id, skill, otherDeclaration, DateTime.UtcNow);
+            Assert.IsFalse(second.Notification.HasErrors);
+        }
+
+        var freeDeclaration = PlayerSkill.Create(firstPlayer, freeSkills[2], 2, new DateOnly(2026, 10, 2)).PlayerSkill;
+        var (rejected, notification) = battle.LaunchSkill(firstPlayer.Id, freeSkills[2], freeDeclaration, DateTime.UtcNow);
+
+        Assert.IsNull(rejected);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.HasCount(4, battle.Launches);
+        Assert.AreSame(firstPlayer, battle.CurrentPlayer);
+
+        var mandatoryDeclaration = PlayerSkill.Create(firstPlayer, mandatoryA, 2, new DateOnly(2026, 10, 2)).PlayerSkill;
+        var accepted = battle.LaunchSkill(firstPlayer.Id, mandatoryA, mandatoryDeclaration, DateTime.UtcNow);
+        Assert.IsFalse(accepted.Notification.HasErrors);
+        Assert.IsNotNull(accepted.Launch);
+    }
+
+    private static Battle CreateBattle(params Skill[] requiredSkills)
     {
         var organizer = CreateUser("organizer", Role.Organizer);
         var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a battle",
             DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+        foreach(var skill in requiredSkills)
+        {
+            Assert.IsFalse(tournament.AddRequiredSkill(skill, []).HasErrors);
+        }
+
         var players = Enumerable.Range(1, 4).Select(number => CreateUser($"player{number}", Role.Player)).ToList();
         var selector = new Mock<IRandomPlayerSelector>();
         selector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>()))
