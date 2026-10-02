@@ -40,7 +40,14 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
             return (null, forbidden);
         }
 
-        var user = userRepository.GetById(id)!;
+        var user = userRepository.GetById(id);
+        if(user is null)
+        {
+            var notFound = new Notification();
+            notFound.AddError("User was not found.", NotificationErrorKind.NotFound);
+            return (null, notFound);
+        }
+
         var role = Enum.Parse<Role>(request.Role, true);
 
         var notification = user.Update(request.Name, request.LastName, request.Email, request.Nickname,
