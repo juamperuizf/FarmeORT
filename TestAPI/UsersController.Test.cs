@@ -6,6 +6,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
+using IDataAccess;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Models;
 using Moq;
+using ServiceFactory;
 using WebApi;
 using WebApi.Controllers;
 
@@ -22,6 +24,7 @@ namespace TestAPI;
 public class UsersControllerTests
 {
     private readonly Mock<IUserService> _userService = new();
+    private readonly Mock<IUserRepository> _userRepository = new();
 
     private static User CreateUser(string nickname = "ana", Role role = Role.Player)
     {
@@ -36,14 +39,23 @@ public class UsersControllerTests
         return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role);
     }
 
-    private WebApplication CreateApplication()
+    private WebApplication CreateApplication(bool realServices = false)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(UsersController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
-        builder.Services.AddSingleton(_userService.Object);
+        if(realServices)
+        {
+            builder.Services.AddFarmeOrtServices("Server=localhost;Database=UserTests;Integrated Security=True;TrustServerCertificate=True",
+                TestJwt.SigningKey);
+            builder.Services.AddSingleton(_userRepository.Object);
+        }
+        else
+        {
+            builder.Services.AddSingleton(_userService.Object);
+        }
 
         var app = builder.Build();
         app.MapControllers();
@@ -200,5 +212,34 @@ public class UsersControllerTests
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
         _userService.Verify(service => service.GetUser(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnOkWithFilteredUsers_When_UsersDependenciesAreComposed()
+    {
+        var user = CreateUser("organizer", Role.Organizer);
+        _userRepository.Setup(repository => repository.GetAll(It.Is<UserFilter>(filter =>
+            filter.Name == "an" && filter.LastName == null && filter.Nickname == "org"))).Returns([user]);
+        _userRepository.Setup(repository => repository.GetById(user.Id)).Returns(user);
+        using var app = CreateApplication(true);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var listMessage = new HttpRequestMessage(HttpMethod.Get, "/api/users?name=an&nickname=org");
+        using var listResult = client.Send(listMessage);
+        using var detailMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/users/{user.Id}");
+        using var detailResult = client.Send(detailMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, listResult.StatusCode);
+        var list = JsonSerializer.Deserialize<List<UserResponse>>(listResult.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(list);
+        Assert.AreEqual(user.Id, list.Single().Id);
+        Assert.AreEqual(HttpStatusCode.OK, detailResult.StatusCode);
+        var detail = JsonSerializer.Deserialize<UserResponse>(detailResult.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(detail);
+        Assert.AreEqual("Organizer", detail.Role);
     }
 }
