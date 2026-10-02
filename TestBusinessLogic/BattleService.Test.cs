@@ -383,6 +383,28 @@ public class BattleServiceTests
         Assert.AreEqual(secondLaunchAt, detail.Launches[1].LaunchedAt);
     }
 
+    [TestMethod]
+    public void Should_ReturnResolutionData_When_BattleDetailIsFinished()
+    {
+        var battle = CreateBattle();
+        const string comment = "The opponent did not appear for the battle.";
+        Assert.IsFalse(battle.Resolve(battle.PlayerA.Id, comment, 16, -16).HasErrors);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (detail, notification) = CreateService().GetBattle(battle.Round.Tournament.Organizer.Id,
+            Role.Organizer, battle.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(detail);
+        Assert.AreEqual("Finished", detail.Status);
+        Assert.IsNull(detail.CurrentPlayerNickname);
+        Assert.AreEqual(battle.PlayerA.Nickname, detail.WinnerNickname);
+        Assert.AreEqual(comment, detail.Comment);
+        Assert.AreEqual(16, detail.EloChangePlayerA);
+        Assert.AreEqual(-16, detail.EloChangePlayerB);
+        Assert.IsEmpty(detail.Launches);
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
