@@ -37,6 +37,24 @@ public class StandardEloCalculatorTests
         Assert.AreEqual(100, loser.Elo);
     }
 
+    [TestMethod]
+    [DataRow(1000, 1400, 1029, 1371)]
+    [DataRow(1400, 1000, 1403, 997)]
+    public void Should_UseOpponentElo_When_CalculatingWinnerAndLoser(int winnerBefore, int loserBefore,
+        int expectedWinner, int expectedLoser)
+    {
+        var winner = CreatePlayer("winner", winnerBefore);
+        var loser = CreatePlayer("loser", loserBefore);
+        IEloCalculator calculator = new StandardEloCalculator();
+
+        var (winnerElo, loserElo) = calculator.Calculate(winner, loser);
+
+        Assert.AreEqual(expectedWinner, winnerElo);
+        Assert.AreEqual(expectedLoser, loserElo);
+        Assert.AreEqual(winnerBefore, winner.Elo);
+        Assert.AreEqual(loserBefore, loser.Elo);
+    }
+
     private static User CreatePlayer(string nickname, int elo = 1200)
     {
         var (player, notification) = User.Create("Bruno", "Perez", $"{nickname}@mail.com", nickname,
