@@ -27,9 +27,18 @@ public class BattlesController(IBattleService battleService) : ControllerBase
 
     [HttpGet]
     [AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]
-    public IActionResult GetAll()
+    public IActionResult GetAll(Guid? tournamentId, BattleStatus? status, int? round, Guid? playerId)
     {
-        return Ok();
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var role = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+        var query = new GetBattlesQuery(tournamentId, status?.ToString(), round, playerId);
+        var (battles, notification) = battleService.GetBattles(actorId, role, query);
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(battles);
     }
 
     [HttpPost("{id:guid}/resolve")]
