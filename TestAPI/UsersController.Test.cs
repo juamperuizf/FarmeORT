@@ -282,4 +282,66 @@ public class UsersControllerTests
             && request.Nickname == "newuser" && request.Password == "StrongPassword#123"
             && request.BirthDate == new DateOnly(1990, 5, 20) && request.Role == role.ToString())), Times.Once);
     }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorizedWithoutCallingService_When_CreatingUserWithoutToken()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = client.PostAsJsonAsync("/api/users", new { name = "Ana" }).Result;
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _userService.Verify(service => service.CreateUser(It.IsAny<CreateUserRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public void Should_ReturnForbiddenWithoutCallingService_When_NonAdministratorCreatesUser(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = client.PostAsJsonAsync("/api/users", new { name = "Ana" }).Result;
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _userService.Verify(service => service.CreateUser(It.IsAny<CreateUserRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(NotificationErrorKind.Validation, HttpStatusCode.BadRequest)]
+    [DataRow(NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public void Should_ReturnExpectedError_When_UserServiceRejectsCreation(NotificationErrorKind kind,
+        HttpStatusCode status)
+    {
+        var notification = new Notification();
+        notification.AddError("User creation was rejected.", kind);
+        _userService.Setup(service => service.CreateUser(It.IsAny<CreateUserRequest>()))
+            .Returns(((User?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = client.PostAsJsonAsync("/api/users", new
+        {
+            name = "Ana",
+            lastName = "Gomez",
+            email = "newuser@mail.com",
+            nickname = "newuser",
+            password = "StrongPassword#123",
+            birthDate = "1990-05-20",
+            role = "Player",
+        }).Result;
+
+        Assert.AreEqual(status, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "User creation was rejected." }, response.Errors.ToArray());
+    }
 }
