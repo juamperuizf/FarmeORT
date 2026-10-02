@@ -51,6 +51,22 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
             return (null, InvalidRole());
         }
 
+        var conflicts = new Notification();
+        if(userRepository.ExistsByEmail(request.Email, id))
+        {
+            conflicts.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+        }
+
+        if(userRepository.ExistsByNickname(request.Nickname, id))
+        {
+            conflicts.AddError("Nickname is already registered.", NotificationErrorKind.Conflict);
+        }
+
+        if(conflicts.HasErrors)
+        {
+            return (null, conflicts);
+        }
+
         var notification = user.Update(request.Name, request.LastName, request.Email, request.Nickname,
             request.BirthDate, role);
         userRepository.Update(user);
