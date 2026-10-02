@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Domain.Entities;
 using Domain.Enums;
 using IBusinessLogic;
@@ -39,6 +40,21 @@ public class UsersController(IUserService userService) : ControllerBase
     public IActionResult GetById(Guid id)
     {
         var (user, notification) = userService.GetUser(id);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(ToResponse(user!));
+    }
+
+    [HttpPut("{id:guid}")]
+    [AuthorizationFilter(Role.Administrator)]
+    public IActionResult Update(Guid id, UpdateUserRequest request)
+    {
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var (user, notification) = userService.UpdateUser(actorId, id, request);
 
         if(notification.HasErrors)
         {

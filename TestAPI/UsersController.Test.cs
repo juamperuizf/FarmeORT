@@ -446,4 +446,69 @@ public class UsersControllerTests
             && request.Nickname == "updated" && request.BirthDate == new DateOnly(1990, 5, 20)
             && request.Role == "Organizer")), Times.Once);
     }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorizedWithoutCallingService_When_UpdatingUserWithoutToken()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = client.PutAsJsonAsync($"/api/users/{Guid.NewGuid()}", new { name = "Ana" }).Result;
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _userService.Verify(service => service.UpdateUser(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<UpdateUserRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public void Should_ReturnForbiddenWithoutCallingService_When_NonAdministratorUpdatesUser(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = client.PutAsJsonAsync($"/api/users/{Guid.NewGuid()}", new { name = "Ana" }).Result;
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _userService.Verify(service => service.UpdateUser(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<UpdateUserRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(NotificationErrorKind.Validation, HttpStatusCode.BadRequest)]
+    [DataRow(NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public void Should_ReturnExpectedError_When_UserServiceRejectsUpdate(NotificationErrorKind kind,
+        HttpStatusCode status)
+    {
+        var notification = new Notification();
+        notification.AddError("User update was rejected.", kind);
+        _userService.Setup(service => service.UpdateUser(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<UpdateUserRequest>())).Returns(((User?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = client.PutAsJsonAsync($"/api/users/{Guid.NewGuid()}", new
+        {
+            name = "Ana",
+            lastName = "Gomez",
+            email = "updated@mail.com",
+            nickname = "updated",
+            birthDate = "1990-05-20",
+            role = "Player",
+        }).Result;
+
+        Assert.AreEqual(status, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "User update was rejected." }, response.Errors.ToArray());
+    }
 }
