@@ -1,3 +1,4 @@
+using Domain.Elo;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -6,7 +7,8 @@ using Models;
 namespace BusinessLogic;
 
 public class BattleService(IBattleRepository battleRepository, ISkillRepository skillRepository,
-    IPlayerSkillRepository playerSkillRepository) : IBattleService
+    IPlayerSkillRepository playerSkillRepository, IEnrollmentRepository enrollmentRepository,
+    IEloCalculator eloCalculator) : IBattleService
 {
     public (ResolveBattleResponse? Response, Notification Notification) ResolveBattle(Guid actorId, Guid battleId,
         ResolveBattleRequest request)
@@ -26,7 +28,38 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
-        throw new NotImplementedException();
+        notification.Merge(battle.Resolve(request.WinnerPlayerId, request.Comment));
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        var winner = battle.Winner!;
+        var loser = winner.Id == battle.PlayerA.Id ? battle.PlayerB : battle.PlayerA;
+        var loserEnrollment = enrollmentRepository.GetAcceptedByTournamentId(battle.Round.Tournament.Id)
+            .SingleOrDefault(enrollment => enrollment.Player.Id == loser.Id);
+        if(loserEnrollment is null)
+        {
+            notification.AddError("The losing player has no accepted enrollment in this tournament.",
+                NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
+        var playerAOldElo = battle.PlayerA.Elo;
+        var playerBOldElo = battle.PlayerB.Elo;
+        var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser);
+        notification.Merge(winner.UpdateElo(winnerElo));
+        notification.Merge(loser.UpdateElo(loserElo));
+        notification.Merge(loserEnrollment.Eliminate());
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        battleRepository.SaveResolution(battle);
+        return (new ResolveBattleResponse(battle.Status.ToString(), winner.Nickname,
+            battle.PlayerA.Elo - playerAOldElo, battle.PlayerB.Elo - playerBOldElo,
+            battle.PlayerA.Elo, battle.PlayerB.Elo), notification);
     }
 
     public (LaunchSkillResponse? Response, Notification Notification) LaunchSkill(Guid actorId, Guid battleId,
