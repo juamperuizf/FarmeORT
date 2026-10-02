@@ -216,4 +216,18 @@ public class UserServiceTests
         Assert.AreSame(user, users[0]);
         _userRepository.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_ReturnUser_When_UserExists()
+    {
+        var (user, _) = User.Create("Ana", "Gomez", "ana@mail.com", "ana", "hashed-value",
+            new DateOnly(1990, 5, 20), Role.Organizer);
+        _userRepository.Setup(r => r.GetById(user!.Id)).Returns(user);
+        var service = CreateService();
+
+        var (found, notification) = service.GetUser(user.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(user, found);
+    }
 }
