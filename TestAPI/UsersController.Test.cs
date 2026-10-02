@@ -26,12 +26,34 @@ public class UsersControllerTests
 {
     private readonly Mock<IUserService> _userService = new();
     private readonly Mock<IUserRepository> _userRepository = new();
+    private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<ITournamentRepository> _tournamentRepository = new();
 
     private static User CreateUser(string nickname = "ana", Role role = Role.Player)
     {
         var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname, "hashed-value",
             new DateOnly(1990, 5, 20), role);
         Assert.IsNotNull(user);
+        return user;
+    }
+
+    private static HttpResponseMessage PutUser(HttpClient client, Guid id, string nickname, string role)
+    {
+        return client.PutAsJsonAsync($"/api/users/{id}", new
+        {
+            name = "Ana",
+            lastName = "Gomez",
+            email = $"{nickname}@mail.com",
+            nickname,
+            birthDate = "1990-05-20",
+            role,
+        }).Result;
+    }
+
+    private static User CreateUserWithElo(string nickname, Role role, int elo)
+    {
+        var user = CreateUser(nickname, role);
+        typeof(User).GetProperty(nameof(User.Elo))!.SetValue(user, elo);
         return user;
     }
 
@@ -57,6 +79,8 @@ public class UsersControllerTests
             builder.Services.AddFarmeOrtServices("Server=localhost;Database=UserTests;Integrated Security=True;TrustServerCertificate=True",
                 TestJwt.SigningKey);
             builder.Services.AddSingleton(_userRepository.Object);
+            builder.Services.AddSingleton(_enrollmentRepository.Object);
+            builder.Services.AddSingleton(_tournamentRepository.Object);
         }
         else
         {
@@ -510,5 +534,67 @@ public class UsersControllerTests
             JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "User update was rejected." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public void Should_ReturnOkWithNewRoleKeepingElo_When_UpdateUserDependenciesAreComposed()
+    {
+        var user = CreateUserWithElo("player", Role.Player, 1450);
+        _userRepository.Setup(repository => repository.GetById(user.Id)).Returns(user);
+        _enrollmentRepository.Setup(repository => repository.GetByPlayerId(user.Id)).Returns([]);
+        _tournamentRepository.Setup(repository => repository.GetByOrganizerId(user.Id)).Returns([]);
+        using var app = CreateApplication(true);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = PutUser(client, user.Id, "organizer", "Organizer");
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<UserResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual("Organizer", response.Role);
+        Assert.AreEqual("organizer", response.Nickname);
+        Assert.AreEqual(1450, response.Elo);
+        _userRepository.Verify(repository => repository.Update(user), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_AdministratorUpdatesOwnUserThroughComposedServices()
+    {
+        var administrator = CreateUser("admin", Role.Administrator);
+        _userRepository.Setup(repository => repository.GetById(administrator.Id)).Returns(administrator);
+        using var app = CreateApplication(true);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TokenFor(administrator.Id, Role.Administrator));
+
+        using var result = PutUser(client, administrator.Id, "admin", "Administrator");
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _userRepository.Verify(repository => repository.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithoutSaving_When_ComposedRoleChangeHasActiveEnrollment()
+    {
+        var player = CreateUser("player", Role.Player);
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateUser("organizer", Role.Organizer));
+        var (enrollment, _) = Enrollment.Create(player, tournament!, DateTime.UtcNow, false, 0, []);
+        _userRepository.Setup(repository => repository.GetById(player.Id)).Returns(player);
+        _enrollmentRepository.Setup(repository => repository.GetByPlayerId(player.Id)).Returns([enrollment!]);
+        _tournamentRepository.Setup(repository => repository.GetByOrganizerId(player.Id)).Returns([]);
+        using var app = CreateApplication(true);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = PutUser(client, player.Id, "player", "Organizer");
+
+        Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
+        _userRepository.Verify(repository => repository.Update(It.IsAny<User>()), Times.Never);
     }
 }
