@@ -155,6 +155,46 @@ public class BattlesControllerTests
         _battleService.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public void Should_ReturnBattlesWithFilters_When_AuthenticatedUserQueries(Role role)
+    {
+        var actorId = Guid.NewGuid();
+        var tournamentId = Guid.NewGuid();
+        var playerId = Guid.NewGuid();
+        var battle = new BattleResponse(Guid.NewGuid(), 1, new PlayerSummaryResponse("alpha", 1250),
+            new PlayerSummaryResponse("beta", 1150), "Pending", "alpha", null);
+        _battleService.Setup(service => service.GetBattles(actorId, role, It.Is<GetBattlesQuery>(query =>
+                query.TournamentId == tournamentId && query.Status == "Pending" && query.Round == 1
+                && query.PlayerId == playerId)))
+            .Returns(([battle], new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, actorId, role);
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"/api/battles?tournamentId={tournamentId}&status=Pending&round=1&playerId={playerId}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<List<BattleResponse>>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        var returned = response.Single();
+        Assert.AreEqual(battle.Id, returned.Id);
+        Assert.AreEqual(1, returned.Round);
+        Assert.AreEqual("alpha", returned.PlayerA.Nickname);
+        Assert.AreEqual(1250, returned.PlayerA.Elo);
+        Assert.AreEqual("beta", returned.PlayerB.Nickname);
+        Assert.AreEqual(1150, returned.PlayerB.Elo);
+        Assert.AreEqual("Pending", returned.Status);
+        Assert.AreEqual("alpha", returned.CurrentPlayerNickname);
+        Assert.IsNull(returned.WinnerNickname);
+        _battleService.VerifyAll();
+    }
+
     private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId, Role role = Role.Player)
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };

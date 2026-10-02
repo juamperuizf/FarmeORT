@@ -1,4 +1,5 @@
 using Domain.Elo;
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -65,6 +66,12 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         return (new ResolveBattleResponse(battle.Status.ToString(), winner.Nickname,
             battle.EloChangePlayerA!.Value, battle.EloChangePlayerB!.Value,
             battle.PlayerA.Elo, battle.PlayerB.Elo), notification);
+    }
+
+    public (IReadOnlyList<BattleResponse>? Battles, Notification Notification) GetBattles(Guid actorId,
+        Role actorRole, GetBattlesQuery query)
+    {
+        throw new NotImplementedException();
     }
 
     public (LaunchSkillResponse? Response, Notification Notification) LaunchSkill(Guid actorId, Guid battleId,
