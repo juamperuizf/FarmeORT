@@ -200,4 +200,16 @@ public class UserRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "anag", "brunog" }, users.Select(user => user.Nickname).ToArray());
     }
+
+    [TestMethod]
+    public void Should_ReturnUsersWhoseNicknameContainsText_When_NicknameFilterIsGiven()
+    {
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "anag"));
+        _repository.Add(CreateNamedUser("Mariana", "Diaz", "mari"));
+        _repository.Add(CreateNamedUser("Bruno", "Gomes", "brunog"));
+
+        var users = _repository.GetAll(new UserFilter(null, null, "RUN"));
+
+        CollectionAssert.AreEqual(new[] { "brunog" }, users.Select(user => user.Nickname).ToArray());
+    }
 }
