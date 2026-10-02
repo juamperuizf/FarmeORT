@@ -246,6 +246,29 @@ public class BattleServiceTests
         _battles.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    [DataRow(EnrollmentStatus.Accepted)]
+    [DataRow(EnrollmentStatus.Eliminated)]
+    public void Should_ReturnTournamentBattles_When_PlayerIsAcceptedOrEliminatedInTournament(
+        EnrollmentStatus status)
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        var enrollment = tournament.Enrollments.Single(item => item.Player.Id == battle.PlayerA.Id);
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollments.Setup(repository => repository.GetAll(It.Is<EnrollmentFilter>(filter =>
+            filter.PlayerId == battle.PlayerA.Id && filter.TournamentId == tournament.Id))).Returns([enrollment]);
+        _battles.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+            filter.TournamentId == tournament.Id))).Returns([battle]);
+
+        var (battles, notification) = CreateService().GetBattles(battle.PlayerA.Id, Role.Player,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(battle.Id, battles!.Single().Id);
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
