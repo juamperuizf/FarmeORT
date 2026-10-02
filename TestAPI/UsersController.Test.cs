@@ -1,0 +1,79 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using DataAccess.Security;
+using Domain.Entities;
+using Domain.Enums;
+using IBusinessLogic;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Models;
+using Moq;
+using WebApi;
+using WebApi.Controllers;
+
+namespace TestAPI;
+
+[TestClass]
+public class UsersControllerTests
+{
+    private readonly Mock<IUserService> _userService = new();
+
+    private static User CreateUser(string nickname = "ana", Role role = Role.Player)
+    {
+        var (user, _) = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname, "hashed-value",
+            new DateOnly(1990, 5, 20), role);
+        Assert.IsNotNull(user);
+        return user;
+    }
+
+    private static string TokenFor(Role role)
+    {
+        return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role);
+    }
+
+    private WebApplication CreateApplication()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(AuthController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddSingleton(_userService.Object);
+
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+
+    [TestMethod]
+    public void Should_ReturnOkWithUsers_When_AdministratorGetsUsers()
+    {
+        var user = CreateUser();
+        _userService.Setup(service => service.GetUsers(It.IsAny<GetUsersQuery>())).Returns([user]);
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, "/api/users");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<List<UserResponse>>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.HasCount(1, response);
+        Assert.AreEqual(user.Id, response[0].Id);
+        Assert.AreEqual("Ana", response[0].Name);
+        Assert.AreEqual("Gomez", response[0].LastName);
+        Assert.AreEqual("ana@mail.com", response[0].Email);
+        Assert.AreEqual("ana", response[0].Nickname);
+        Assert.AreEqual(new DateOnly(1990, 5, 20), response[0].BirthDate);
+        Assert.AreEqual("Player", response[0].Role);
+        Assert.AreEqual(user.Elo, response[0].Elo);
+    }
+}

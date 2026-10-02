@@ -44,6 +44,11 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         return (user, notification);
     }
 
+    public IReadOnlyList<User> GetUsers(GetUsersQuery query)
+    {
+        throw new NotImplementedException();
+    }
+
     private static void ValidatePassword(string password, Notification notification)
     {
         if(string.IsNullOrEmpty(password))

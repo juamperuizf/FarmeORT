@@ -7,4 +7,6 @@ namespace IBusinessLogic;
 public interface IUserService
 {
     (User? User, Notification Notification) RegisterUser(RegisterUserRequest request);
+
+    IReadOnlyList<User> GetUsers(GetUsersQuery query);
 }
