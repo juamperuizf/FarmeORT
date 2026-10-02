@@ -79,6 +79,40 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
+    public void Should_ReturnResolvedBattle_When_OrganizerPostsWinnerAndComment()
+    {
+        var organizerId = Guid.NewGuid();
+        var battleId = Guid.NewGuid();
+        var winnerId = Guid.NewGuid();
+        const string comment = "The opponent did not appear for the battle.";
+        _battleService.Setup(service => service.ResolveBattle(organizerId, battleId,
+                It.Is<ResolveBattleRequest>(request => request.WinnerPlayerId == winnerId &&
+                    request.Comment == comment)))
+            .Returns((new ResolveBattleResponse("Finished", "winner", 16, -16, 1216, 1184), new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, organizerId, Role.Organizer);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/resolve")
+        {
+            Content = JsonContent.Create(new ResolveBattleRequest(winnerId, comment))
+        };
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ResolveBattleResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual("Finished", response.Status);
+        Assert.AreEqual("winner", response.WinnerNickname);
+        Assert.AreEqual(16, response.EloChangePlayerA);
+        Assert.AreEqual(-16, response.EloChangePlayerB);
+        Assert.AreEqual(1216, response.NewEloPlayerA);
+        Assert.AreEqual(1184, response.NewEloPlayerB);
+        _battleService.VerifyAll();
+    }
+
+    [TestMethod]
     public void Should_ReturnLaunchResult_When_PlayerPostsDeclaredSkill()
     {
         var playerId = Guid.NewGuid();
