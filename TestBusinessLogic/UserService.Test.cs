@@ -222,7 +222,8 @@ public class UserServiceTests
     {
         var (user, _) = User.Create("Ana", "Gomez", "ana@mail.com", "ana", "hashed-value",
             new DateOnly(1990, 5, 20), Role.Organizer);
-        _userRepository.Setup(r => r.GetById(user!.Id)).Returns(user);
+        Assert.IsNotNull(user);
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
         var service = CreateService();
 
         var (found, notification) = service.GetUser(user.Id);
