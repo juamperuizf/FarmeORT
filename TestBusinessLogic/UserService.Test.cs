@@ -275,4 +275,21 @@ public class UserServiceTests
         Assert.AreEqual("hashed-value", user.PasswordHash);
         _userRepository.Verify(r => r.Add(user), Times.Once);
     }
+
+    [TestMethod]
+    [DataRow("Hacker")]
+    [DataRow("")]
+    [DataRow("7")]
+    public void Should_ReturnValidationError_When_RoleIsNotValid(string role)
+    {
+        var service = CreateService();
+
+        var (user, notification) = service.CreateUser(ValidCreateRequest(role));
+
+        Assert.IsNull(user);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        Assert.AreEqual("Role is not valid.", notification.Errors.Single().Message);
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
+        _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
+    }
 }
