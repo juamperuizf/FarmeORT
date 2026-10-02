@@ -288,6 +288,22 @@ public class BattleServiceTests
         _battles.VerifyAll();
     }
 
+    [TestMethod]
+    [DataRow("unknown", null)]
+    [DataRow("999", null)]
+    [DataRow(null, 0)]
+    [DataRow(null, -1)]
+    public void Should_ReturnValidationError_When_BattlesQueryFiltersAreInvalid(string? status, int? round)
+    {
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery(Guid.NewGuid(), status, round));
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        _tournaments.VerifyNoOtherCalls();
+        _battles.VerifyNoOtherCalls();
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
