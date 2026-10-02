@@ -13,4 +13,6 @@ public interface IUserRepository
     User? GetById(Guid id);
 
     void Add(User user);
+
+    IReadOnlyList<User> GetAll(UserFilter filter);
 }

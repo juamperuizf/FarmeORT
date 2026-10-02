@@ -2,6 +2,7 @@ using DataAccess;
 using DataAccess.Repositories;
 using Domain.Entities;
 using Domain.Enums;
+using IDataAccess;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,6 +36,14 @@ public class UserRepositoryTests
     private static User CreateUser(string email = "bruno@mail.com", string nickname = "brunop")
     {
         var (user, _) = User.Create("Bruno", "Perez", email, nickname, "hashed-value",
+            new DateOnly(2005, 3, 15), Role.Player);
+        Assert.IsNotNull(user);
+        return user;
+    }
+
+    private static User CreateNamedUser(string name, string surname, string nickname)
+    {
+        var (user, _) = User.Create(name, surname, $"{nickname}@mail.com", nickname, "hashed-value",
             new DateOnly(2005, 3, 15), Role.Player);
         Assert.IsNotNull(user);
         return user;
@@ -154,5 +163,76 @@ public class UserRepositoryTests
         var found = _repository.GetById(Guid.NewGuid());
 
         Assert.IsNull(found);
+    }
+
+    [TestMethod]
+    public void Should_ReturnAllUsersOrderedByNickname_When_NoFiltersAreGiven()
+    {
+        _repository.Add(CreateNamedUser("Zoe", "Diaz", "zoe"));
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "ana"));
+        _repository.Add(CreateNamedUser("Mia", "Lopez", "mia"));
+
+        var users = _repository.GetAll(new UserFilter(null, null, null));
+
+        CollectionAssert.AreEqual(new[] { "ana", "mia", "zoe" }, users.Select(user => user.Nickname).ToArray());
+    }
+
+    [TestMethod]
+    public void Should_ReturnUsersWhoseNameContainsText_When_NameFilterIsGiven()
+    {
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "anag"));
+        _repository.Add(CreateNamedUser("Mariana", "Diaz", "mari"));
+        _repository.Add(CreateNamedUser("Bruno", "Gomes", "brunog"));
+
+        var users = _repository.GetAll(new UserFilter("ANA", null, null));
+
+        CollectionAssert.AreEqual(new[] { "anag", "mari" }, users.Select(user => user.Nickname).ToArray());
+    }
+
+    [TestMethod]
+    public void Should_ReturnUsersWhoseLastNameContainsText_When_LastNameFilterIsGiven()
+    {
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "anag"));
+        _repository.Add(CreateNamedUser("Mariana", "Diaz", "mari"));
+        _repository.Add(CreateNamedUser("Bruno", "Gomes", "brunog"));
+
+        var users = _repository.GetAll(new UserFilter(null, "gom", null));
+
+        CollectionAssert.AreEqual(new[] { "anag", "brunog" }, users.Select(user => user.Nickname).ToArray());
+    }
+
+    [TestMethod]
+    public void Should_ReturnUsersWhoseNicknameContainsText_When_NicknameFilterIsGiven()
+    {
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "anag"));
+        _repository.Add(CreateNamedUser("Mariana", "Diaz", "mari"));
+        _repository.Add(CreateNamedUser("Bruno", "Gomes", "brunog"));
+
+        var users = _repository.GetAll(new UserFilter(null, null, "RUN"));
+
+        CollectionAssert.AreEqual(new[] { "brunog" }, users.Select(user => user.Nickname).ToArray());
+    }
+
+    [TestMethod]
+    public void Should_CombineFiltersWithAnd_When_SeveralFiltersAreGiven()
+    {
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "anag"));
+        _repository.Add(CreateNamedUser("Mariana", "Diaz", "mari"));
+        _repository.Add(CreateNamedUser("Bruno", "Gomes", "brunog"));
+
+        var users = _repository.GetAll(new UserFilter("ana", "gom", null));
+
+        CollectionAssert.AreEqual(new[] { "anag" }, users.Select(user => user.Nickname).ToArray());
+    }
+
+    [TestMethod]
+    public void Should_IgnoreBlankFilters_When_FiltersAreWhitespace()
+    {
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "anag"));
+        _repository.Add(CreateNamedUser("Bruno", "Gomes", "brunog"));
+
+        var users = _repository.GetAll(new UserFilter(" ", string.Empty, "  "));
+
+        Assert.HasCount(2, users);
     }
 }

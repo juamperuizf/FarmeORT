@@ -200,4 +200,49 @@ public class UserServiceTests
         Assert.IsTrue(notification.HasErrors);
         _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnUsersFromRepository_When_FiltersAreProvided()
+    {
+        var (user, _) = User.Create("Ana", "Gomez", "ana@mail.com", "ana", "hashed-value",
+            new DateOnly(1990, 5, 20), Role.Player);
+        _userRepository.Setup(r => r.GetAll(It.Is<UserFilter>(filter =>
+            filter.Name == "an" && filter.LastName == "gom" && filter.Nickname == "ana"))).Returns([user!]);
+        var service = CreateService();
+
+        var users = service.GetUsers(new GetUsersQuery("an", "gom", "ana"));
+
+        Assert.HasCount(1, users);
+        Assert.AreSame(user, users[0]);
+        _userRepository.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_ReturnUser_When_UserExists()
+    {
+        var (user, _) = User.Create("Ana", "Gomez", "ana@mail.com", "ana", "hashed-value",
+            new DateOnly(1990, 5, 20), Role.Organizer);
+        Assert.IsNotNull(user);
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        var service = CreateService();
+
+        var (found, notification) = service.GetUser(user.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(user, found);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_UserDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(id)).Returns((User?)null);
+        var service = CreateService();
+
+        var (found, notification) = service.GetUser(id);
+
+        Assert.IsNull(found);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+    }
 }

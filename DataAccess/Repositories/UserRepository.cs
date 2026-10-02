@@ -30,4 +30,29 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
         context.Users.Add(user);
         context.SaveChanges();
     }
+
+    public IReadOnlyList<User> GetAll(UserFilter filter)
+    {
+        var users = context.Users.AsQueryable();
+
+        if(!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            var name = filter.Name.ToUpperInvariant();
+            users = users.Where(user => user.Name.ToUpper().Contains(name));
+        }
+
+        if(!string.IsNullOrWhiteSpace(filter.LastName))
+        {
+            var lastName = filter.LastName.ToUpperInvariant();
+            users = users.Where(user => user.Surname.ToUpper().Contains(lastName));
+        }
+
+        if(!string.IsNullOrWhiteSpace(filter.Nickname))
+        {
+            var nickname = filter.Nickname.ToUpperInvariant();
+            users = users.Where(user => user.Nickname.ToUpper().Contains(nickname));
+        }
+
+        return users.OrderBy(user => user.Nickname).ToList();
+    }
 }

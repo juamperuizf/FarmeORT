@@ -44,6 +44,25 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         return (user, notification);
     }
 
+    public IReadOnlyList<User> GetUsers(GetUsersQuery query)
+    {
+        var filter = new UserFilter(query.Name, query.LastName, query.Nickname);
+
+        return userRepository.GetAll(filter);
+    }
+
+    public (User? User, Notification Notification) GetUser(Guid id)
+    {
+        var user = userRepository.GetById(id);
+        var notification = new Notification();
+        if(user is null)
+        {
+            notification.AddError("User was not found.", NotificationErrorKind.NotFound);
+        }
+
+        return (user, notification);
+    }
+
     private static void ValidatePassword(string password, Notification notification)
     {
         if(string.IsNullOrEmpty(password))
