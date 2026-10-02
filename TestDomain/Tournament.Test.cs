@@ -592,4 +592,31 @@ public class TournamentTest
         Assert.AreEqual(status, tournament.Status);
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_RejectOrganizerRoleChange_When_TournamentIsActive(TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.ValidateOrganizerRoleChange();
+
+        Assert.AreEqual(Domain.Shared.Validation.NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(status, tournament.Status);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_AllowOrganizerRoleChange_When_TournamentIsClosed(TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.ValidateOrganizerRoleChange();
+
+        Assert.IsFalse(notification.HasErrors);
+    }
 }

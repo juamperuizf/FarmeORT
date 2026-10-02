@@ -77,6 +77,11 @@ public class Tournament
         return (round, notification);
     }
 
+    public Notification ValidateOrganizerRoleChange()
+    {
+        throw new NotImplementedException();
+    }
+
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
         string description, DateTime startDate, DateTime endDate, int capacity, User organizer)
     {
