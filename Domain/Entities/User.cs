@@ -47,13 +47,7 @@ public class User
     public static (User? User, Notification Notification) Create(string name, string surname, string email,
         string nickname, string passwordHash, DateOnly birthday, Role role)
     {
-        var notification = new Notification();
-
-        ValidateName(name, notification);
-        ValidateSurname(surname, notification);
-        ValidateEmail(email, notification);
-        ValidateNickname(nickname, notification);
-        ValidateBirthday(birthday, notification);
+        var notification = ValidateData(name, surname, email, nickname, birthday);
 
         if(notification.HasErrors)
         {
@@ -67,13 +61,33 @@ public class User
     public Notification Update(string name, string surname, string email, string nickname, DateOnly birthday,
         Role role)
     {
+        var notification = ValidateData(name, surname, email, nickname, birthday);
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
         Name = name;
         Surname = surname;
         Email = email;
         Nickname = nickname;
         Birthday = birthday;
         Role = role;
-        return new Notification();
+        return notification;
+    }
+
+    private static Notification ValidateData(string name, string surname, string email, string nickname,
+        DateOnly birthday)
+    {
+        var notification = new Notification();
+
+        ValidateName(name, notification);
+        ValidateSurname(surname, notification);
+        ValidateEmail(email, notification);
+        ValidateNickname(nickname, notification);
+        ValidateBirthday(birthday, notification);
+
+        return notification;
     }
 
     private static void ValidateName(string value, Notification notification)

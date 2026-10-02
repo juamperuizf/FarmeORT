@@ -69,6 +69,11 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
         var notification = user.Update(request.Name, request.LastName, request.Email, request.Nickname,
             request.BirthDate, role);
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
         userRepository.Update(user);
 
         return (user, notification);
