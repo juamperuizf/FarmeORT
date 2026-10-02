@@ -48,6 +48,33 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    public void Should_MapEloChangesToPlayerSlots_When_PlayerBWins()
+    {
+        var battle = CreateBattle();
+        var loserEnrollment = battle.Round.Tournament.Enrollments.Single(enrollment =>
+            enrollment.Player.Id == battle.PlayerA.Id);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
+            .Returns([loserEnrollment]);
+        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerB, battle.PlayerA))
+            .Returns((1216, 1184));
+
+        var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
+            battle.Id, new ResolveBattleRequest(battle.PlayerB.Id, "Player B won after arbitration."));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(battle.PlayerB.Nickname, response.WinnerNickname);
+        Assert.AreEqual(-16, response.EloChangePlayerA);
+        Assert.AreEqual(16, response.EloChangePlayerB);
+        Assert.AreEqual(1184, response.NewEloPlayerA);
+        Assert.AreEqual(1216, response.NewEloPlayerB);
+        Assert.AreEqual(EnrollmentStatus.Eliminated, loserEnrollment.Status);
+        _eloCalculator.VerifyAll();
+        _battles.Verify(repository => repository.SaveResolution(battle), Times.Once);
+    }
+
+    [TestMethod]
     public void Should_RejectResolutionWithoutSaving_When_BattleIsAlreadyFinished()
     {
         var battle = CreateBattle();
