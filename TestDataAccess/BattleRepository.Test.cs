@@ -48,6 +48,14 @@ public class BattleRepositoryTests
         Assert.AreEqual(1216, saved.PlayerA.Elo);
         Assert.AreEqual(1184, saved.PlayerB.Elo);
         Assert.AreEqual(EnrollmentStatus.Eliminated, savedEnrollment.Status);
+
+        Assert.IsFalse(saved.PlayerA.UpdateElo(1300).HasErrors);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        var historicalBattle = battles.GetById(battleId)!;
+        Assert.AreEqual(1300, historicalBattle.PlayerA.Elo);
+        Assert.AreEqual(16, historicalBattle.EloChangePlayerA);
+        Assert.AreEqual(-16, historicalBattle.EloChangePlayerB);
     }
 
     [TestMethod]
