@@ -22,7 +22,8 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 
     public void Update(User user)
     {
-        throw new NotImplementedException();
+        context.Users.Update(user);
+        context.SaveChanges();
     }
 
     public bool ExistsByNickname(string nickname)
