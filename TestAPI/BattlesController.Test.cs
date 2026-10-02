@@ -50,6 +50,69 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
+    public void Should_ReturnUnauthorized_When_BattleResolutionTokenIsMissing()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/resolve");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Administrator)]
+    public void Should_ReturnForbidden_When_BattleResolutionCallerIsNotOrganizer(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, Guid.NewGuid(), role);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/resolve");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _battleService.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Should_ReturnResolvedBattle_When_OrganizerPostsWinnerAndComment()
+    {
+        var organizerId = Guid.NewGuid();
+        var battleId = Guid.NewGuid();
+        var winnerId = Guid.NewGuid();
+        const string comment = "The opponent did not appear for the battle.";
+        _battleService.Setup(service => service.ResolveBattle(organizerId, battleId,
+                It.Is<ResolveBattleRequest>(request => request.WinnerPlayerId == winnerId &&
+                    request.Comment == comment)))
+            .Returns((new ResolveBattleResponse("Finished", "winner", 16, -16, 1216, 1184), new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, organizerId, Role.Organizer);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/resolve")
+        {
+            Content = JsonContent.Create(new ResolveBattleRequest(winnerId, comment))
+        };
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ResolveBattleResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual("Finished", response.Status);
+        Assert.AreEqual("winner", response.WinnerNickname);
+        Assert.AreEqual(16, response.EloChangePlayerA);
+        Assert.AreEqual(-16, response.EloChangePlayerB);
+        Assert.AreEqual(1216, response.NewEloPlayerA);
+        Assert.AreEqual(1184, response.NewEloPlayerB);
+        _battleService.VerifyAll();
+    }
+
+    [TestMethod]
     public void Should_ReturnLaunchResult_When_PlayerPostsDeclaredSkill()
     {
         var playerId = Guid.NewGuid();
@@ -78,11 +141,11 @@ public class BattlesControllerTests
         _battleService.VerifyAll();
     }
 
-    private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId)
+    private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId, Role role = Role.Player)
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(playerId, Role.Player));
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(playerId, role));
         return client;
     }
 }

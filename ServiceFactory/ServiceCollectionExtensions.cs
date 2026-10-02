@@ -4,6 +4,7 @@ using DataAccess.Randomization;
 using DataAccess.Repositories;
 using DataAccess.Security;
 using Domain.Battles;
+using Domain.Elo;
 using Domain.Matchmaking;
 using IBusinessLogic;
 using IDataAccess;
@@ -27,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenGenerator>(new JwtTokenGenerator(jwtSigningKey));
         services.AddSingleton<IMatchmakingStrategy, EloDescendingPairing>();
+        services.AddSingleton<IEloCalculator, StandardEloCalculator>();
         services.AddSingleton<IRandomPlayerSelector>(new RandomPlayerSelector(Random.Shared));
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();

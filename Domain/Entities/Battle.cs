@@ -39,7 +39,54 @@ public class Battle
 
     public User? Winner { get; private set; }
 
+    public string? Comment { get; private set; }
+
+    public int? EloChangePlayerA { get; private set; }
+
+    public int? EloChangePlayerB { get; private set; }
+
     public IReadOnlyList<SkillLaunch> Launches => _launches;
+
+    public Notification Resolve(Guid winnerPlayerId, string? comment, int eloChangePlayerA, int eloChangePlayerB)
+    {
+        var notification = ValidateResolution(winnerPlayerId, comment);
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
+        Winner = winnerPlayerId == PlayerA.Id ? PlayerA : PlayerB;
+        Comment = comment!.Trim();
+        EloChangePlayerA = eloChangePlayerA;
+        EloChangePlayerB = eloChangePlayerB;
+        Status = BattleStatus.Finished;
+        CurrentPlayer = null;
+        return notification;
+    }
+
+    public Notification ValidateResolution(Guid winnerPlayerId, string? comment)
+    {
+        var notification = new Notification();
+        if(Status != BattleStatus.Pending && Status != BattleStatus.Arbitration)
+        {
+            notification.AddError("Only a pending or arbitration battle can be resolved.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        if(winnerPlayerId != PlayerA.Id && winnerPlayerId != PlayerB.Id)
+        {
+            notification.AddError("Winner must participate in the battle.");
+        }
+
+        var trimmedComment = comment?.Trim();
+        if(string.IsNullOrEmpty(trimmedComment) || trimmedComment.Length < 10 || trimmedComment.Length > 500)
+        {
+            notification.AddError("Comment must contain between 10 and 500 characters.");
+        }
+
+        return notification;
+    }
 
     public (SkillLaunch? Launch, Notification Notification) LaunchSkill(Guid actorId, Skill skill,
         PlayerSkill? declaration, DateTime launchedAt)

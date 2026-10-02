@@ -150,6 +150,101 @@ public class BattleTests
         Assert.HasCount(1, battle.Launches);
     }
 
+    [TestMethod]
+    public void Should_FinishPendingBattle_When_WinnerIsParticipant()
+    {
+        var battle = CreateBattle();
+
+        var notification = battle.Resolve(battle.PlayerA.Id, "The opponent did not appear for the battle.", 0, 0);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(BattleStatus.Finished, battle.Status);
+        Assert.AreSame(battle.PlayerA, battle.Winner);
+        Assert.IsNull(battle.CurrentPlayer);
+        Assert.AreEqual(1200, battle.PlayerA.Elo);
+        Assert.AreEqual(1200, battle.PlayerB.Elo);
+    }
+
+    [TestMethod]
+    public void Should_KeepResolutionCommentAndEloChanges_InBattleHistory()
+    {
+        var battle = CreateBattle();
+        Assert.IsNull(battle.Comment);
+        Assert.IsNull(battle.EloChangePlayerA);
+        Assert.IsNull(battle.EloChangePlayerB);
+
+        var notification = battle.Resolve(battle.PlayerA.Id,
+            "  The opponent did not appear for the battle.  ", 16, -16);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual("The opponent did not appear for the battle.", battle.Comment);
+        Assert.AreEqual(16, battle.EloChangePlayerA);
+        Assert.AreEqual(-16, battle.EloChangePlayerB);
+    }
+
+    [TestMethod]
+    public void Should_FinishArbitrationBattle_When_OrganizerChoosesWinner()
+    {
+        var battle = CreateBattle();
+        var skills = Enumerable.Range(1, 4).Select(number => CreateSkill($"SKILL{number}")).ToList();
+        for(var turn = 1; turn <= 8; turn++)
+        {
+            var player = battle.CurrentPlayer!;
+            var skill = skills[(turn - 1) / 2];
+            var declaration = PlayerSkill.Create(player, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+            Assert.IsFalse(battle.LaunchSkill(player.Id, skill, declaration, DateTime.UtcNow)
+                .Notification.HasErrors);
+        }
+
+        var notification = battle.Resolve(battle.PlayerB.Id, "Player B won after arbitration.", 0, 0);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(BattleStatus.Finished, battle.Status);
+        Assert.AreSame(battle.PlayerB, battle.Winner);
+        Assert.IsNull(battle.CurrentPlayer);
+    }
+
+    [TestMethod]
+    public void Should_RejectInvalidResolutionWithoutChangingBattle()
+    {
+        var battle = CreateBattle();
+        var currentPlayer = battle.CurrentPlayer;
+
+        var invalidWinner = battle.Resolve(Guid.NewGuid(), "The opponent did not appear for the battle.", 0, 0);
+        var shortComment = battle.Resolve(battle.PlayerA.Id, "Too short", 0, 0);
+        var longComment = battle.Resolve(battle.PlayerA.Id, new string('a', 501), 0, 0);
+        var blankComment = battle.Resolve(battle.PlayerA.Id, "          ", 0, 0);
+
+        Assert.AreEqual(NotificationErrorKind.Validation, invalidWinner.Errors.Single().Kind);
+        Assert.AreEqual(NotificationErrorKind.Validation, shortComment.Errors.Single().Kind);
+        Assert.AreEqual(NotificationErrorKind.Validation, longComment.Errors.Single().Kind);
+        Assert.AreEqual(NotificationErrorKind.Validation, blankComment.Errors.Single().Kind);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.IsNull(battle.Winner);
+        Assert.AreSame(currentPlayer, battle.CurrentPlayer);
+    }
+
+    [TestMethod]
+    public void Should_RejectResolution_When_BattleIsCancelledOrFinished()
+    {
+        var cancelled = CreateBattle();
+        cancelled.Round.Tournament.Cancel([]);
+        var finished = CreateBattle();
+        finished.Resolve(finished.PlayerA.Id, "The opponent did not appear for the battle.", 0, 0);
+
+        var cancelledResult = cancelled.Resolve(cancelled.PlayerA.Id,
+            "The opponent did not appear for the battle.", 0, 0);
+        var finishedResult = finished.Resolve(finished.PlayerB.Id,
+            "The opponent did not appear for the battle.", 0, 0);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, cancelledResult.Errors.Single().Kind);
+        Assert.AreEqual(NotificationErrorKind.Conflict, finishedResult.Errors.Single().Kind);
+        Assert.AreEqual(BattleStatus.Cancelled, cancelled.Status);
+        Assert.IsNull(cancelled.Winner);
+        Assert.AreEqual(BattleStatus.Finished, finished.Status);
+        Assert.AreSame(finished.PlayerA, finished.Winner);
+    }
+
     private static Battle CreateBattle(params Skill[] requiredSkills)
     {
         var organizer = CreateUser("organizer", Role.Organizer);

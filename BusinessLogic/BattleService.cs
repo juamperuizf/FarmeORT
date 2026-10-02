@@ -1,3 +1,4 @@
+using Domain.Elo;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -6,8 +7,66 @@ using Models;
 namespace BusinessLogic;
 
 public class BattleService(IBattleRepository battleRepository, ISkillRepository skillRepository,
-    IPlayerSkillRepository playerSkillRepository) : IBattleService
+    IPlayerSkillRepository playerSkillRepository, IEnrollmentRepository enrollmentRepository,
+    IEloCalculator eloCalculator) : IBattleService
 {
+    public (ResolveBattleResponse? Response, Notification Notification) ResolveBattle(Guid actorId, Guid battleId,
+        ResolveBattleRequest request)
+    {
+        var notification = new Notification();
+        var battle = battleRepository.GetById(battleId);
+        if(battle is null)
+        {
+            notification.AddError("Battle was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
+        if(battle.Round.Tournament.Organizer.Id != actorId)
+        {
+            notification.AddError("Only the tournament organizer can resolve this battle.",
+                NotificationErrorKind.Forbidden);
+            return (null, notification);
+        }
+
+        notification.Merge(battle.ValidateResolution(request.WinnerPlayerId, request.Comment));
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        var winner = request.WinnerPlayerId == battle.PlayerA.Id ? battle.PlayerA : battle.PlayerB;
+        var loser = winner.Id == battle.PlayerA.Id ? battle.PlayerB : battle.PlayerA;
+        var loserEnrollment = enrollmentRepository.GetAcceptedByTournamentId(battle.Round.Tournament.Id)
+            .SingleOrDefault(enrollment => enrollment.Player.Id == loser.Id);
+        if(loserEnrollment is null)
+        {
+            notification.AddError("The losing player has no accepted enrollment in this tournament.",
+                NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
+        var playerAOldElo = battle.PlayerA.Elo;
+        var playerBOldElo = battle.PlayerB.Elo;
+        var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser);
+        var playerANewElo = winner.Id == battle.PlayerA.Id ? winnerElo : loserElo;
+        var playerBNewElo = winner.Id == battle.PlayerB.Id ? winnerElo : loserElo;
+        var playerAChange = playerANewElo - playerAOldElo;
+        var playerBChange = playerBNewElo - playerBOldElo;
+        notification.Merge(battle.Resolve(request.WinnerPlayerId, request.Comment, playerAChange, playerBChange));
+        notification.Merge(winner.UpdateElo(winnerElo));
+        notification.Merge(loser.UpdateElo(loserElo));
+        notification.Merge(loserEnrollment.Eliminate());
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        battleRepository.SaveResolution();
+        return (new ResolveBattleResponse(battle.Status.ToString(), winner.Nickname,
+            battle.EloChangePlayerA!.Value, battle.EloChangePlayerB!.Value,
+            battle.PlayerA.Elo, battle.PlayerB.Elo), notification);
+    }
+
     public (LaunchSkillResponse? Response, Notification Notification) LaunchSkill(Guid actorId, Guid battleId,
         LaunchSkillRequest request)
     {

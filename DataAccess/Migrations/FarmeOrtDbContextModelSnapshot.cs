@@ -28,8 +28,18 @@ namespace DataAccess.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<Guid?>("CurrentPlayerId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("EloChangePlayerA")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EloChangePlayerB")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("PlayerAId")
                         .HasColumnType("uniqueidentifier");

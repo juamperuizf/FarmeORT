@@ -14,6 +14,51 @@ namespace TestDataAccess;
 public class BattleRepositoryTests
 {
     [TestMethod]
+    public void Should_PersistBattleEloAndElimination_When_ResolutionIsSaved()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var (battleId, _, _) = SeedBattle(context);
+        var battles = new BattleRepository(context);
+        var enrollments = new EnrollmentRepository(context);
+
+        var battle = battles.GetById(battleId)!;
+        var loserEnrollment = enrollments.GetAcceptedByTournamentId(battle.Round.Tournament.Id)
+            .Single(enrollment => enrollment.Player.Id == battle.PlayerB.Id);
+        Assert.IsFalse(battle.Resolve(battle.PlayerA.Id,
+            "The opponent did not appear for the battle.", 16, -16).HasErrors);
+        Assert.IsFalse(battle.PlayerA.UpdateElo(1216).HasErrors);
+        Assert.IsFalse(battle.PlayerB.UpdateElo(1184).HasErrors);
+        Assert.IsFalse(loserEnrollment.Eliminate().HasErrors);
+
+        battles.SaveResolution();
+        context.ChangeTracker.Clear();
+        var saved = battles.GetById(battleId)!;
+        var savedEnrollment = enrollments.GetById(loserEnrollment.Id)!;
+
+        Assert.AreEqual(BattleStatus.Finished, saved.Status);
+        Assert.AreEqual(saved.PlayerA.Id, saved.Winner!.Id);
+        Assert.AreEqual("The opponent did not appear for the battle.", saved.Comment);
+        Assert.AreEqual(16, saved.EloChangePlayerA);
+        Assert.AreEqual(-16, saved.EloChangePlayerB);
+        Assert.IsNull(saved.CurrentPlayer);
+        Assert.AreEqual(1216, saved.PlayerA.Elo);
+        Assert.AreEqual(1184, saved.PlayerB.Elo);
+        Assert.AreEqual(EnrollmentStatus.Eliminated, savedEnrollment.Status);
+
+        Assert.IsFalse(saved.PlayerA.UpdateElo(1300).HasErrors);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        var historicalBattle = battles.GetById(battleId)!;
+        Assert.AreEqual(1300, historicalBattle.PlayerA.Elo);
+        Assert.AreEqual(16, historicalBattle.EloChangePlayerA);
+        Assert.AreEqual(-16, historicalBattle.EloChangePlayerB);
+    }
+
+    [TestMethod]
     public void Should_PersistSkillLaunchAndNextTurn_When_BattleIsSaved()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");
@@ -117,8 +162,10 @@ public class BattleRepositoryTests
             DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
         var skill = Skill.Create("SKILL1", "Skill One", "Skill description longer than twenty characters",
             "Meme", 3).Skill!;
-        Assert.IsFalse(tournament.AddRequiredSkill(skill, []).HasErrors);
         var players = Enumerable.Range(1, 4).Select(number => CreateUser($"player{number}", Role.Player)).ToList();
+        var enrollments = players.Select(player => Enrollment.Create(player, tournament, DateTime.UtcNow,
+            false, tournament.Enrollments.Count, []).Enrollment!).ToList();
+        Assert.IsFalse(tournament.AddRequiredSkill(skill, []).HasErrors);
         var selector = new Mock<IRandomPlayerSelector>();
         selector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>()))
             .Returns((User first, User _) => first);
@@ -128,6 +175,7 @@ public class BattleRepositoryTests
         var declaration = PlayerSkill.Create(round.Battles[0].CurrentPlayer!, skill, 2,
             new DateOnly(2026, 10, 2)).PlayerSkill!;
         context.Rounds.Add(round);
+        context.Enrollments.AddRange(enrollments);
         context.PlayerSkills.Add(declaration);
         context.SaveChanges();
         context.ChangeTracker.Clear();

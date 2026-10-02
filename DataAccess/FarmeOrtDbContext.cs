@@ -107,6 +107,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             battle.HasOne(b => b.StartingPlayer).WithMany().OnDelete(DeleteBehavior.Restrict);
             battle.HasOne(b => b.CurrentPlayer).WithMany().IsRequired(false).OnDelete(DeleteBehavior.Restrict);
             battle.HasOne(b => b.Winner).WithMany().OnDelete(DeleteBehavior.Restrict);
+            battle.Property(b => b.Comment).HasMaxLength(500);
         });
     }
 

@@ -24,4 +24,18 @@ public class BattlesController(IBattleService battleService) : ControllerBase
 
         return Ok(response);
     }
+
+    [HttpPost("{id:guid}/resolve")]
+    [AuthorizationFilter(Role.Organizer)]
+    public IActionResult ResolveBattle(Guid id, ResolveBattleRequest request)
+    {
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var (response, notification) = battleService.ResolveBattle(actorId, id, request);
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(response);
+    }
 }
