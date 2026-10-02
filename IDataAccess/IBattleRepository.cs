@@ -8,5 +8,5 @@ public interface IBattleRepository
 
     void AddLaunch(SkillLaunch launch);
 
-    void SaveResolution(Battle battle);
+    void SaveResolution();
 }

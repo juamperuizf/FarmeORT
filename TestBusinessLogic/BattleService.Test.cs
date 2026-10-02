@@ -44,7 +44,7 @@ public class BattleServiceTests
         Assert.AreEqual(1216, response.NewEloPlayerA);
         Assert.AreEqual(1184, response.NewEloPlayerB);
         Assert.AreEqual(EnrollmentStatus.Eliminated, loserEnrollment.Status);
-        _battles.Verify(repository => repository.SaveResolution(battle), Times.Once);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Once);
     }
 
     [TestMethod]
@@ -71,7 +71,7 @@ public class BattleServiceTests
         Assert.AreEqual(1216, response.NewEloPlayerB);
         Assert.AreEqual(EnrollmentStatus.Eliminated, loserEnrollment.Status);
         _eloCalculator.VerifyAll();
-        _battles.Verify(repository => repository.SaveResolution(battle), Times.Once);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Once);
     }
 
     [TestMethod]
@@ -90,7 +90,7 @@ public class BattleServiceTests
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
         Assert.AreEqual(1200, battle.PlayerA.Elo);
         Assert.AreEqual(1200, battle.PlayerB.Elo);
-        _battles.Verify(repository => repository.SaveResolution(It.IsAny<Battle>()), Times.Never);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Never);
         _eloCalculator.VerifyNoOtherCalls();
     }
 

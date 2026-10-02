@@ -27,7 +27,7 @@ public class BattleRepository(FarmeOrtDbContext context) : IBattleRepository
         context.SaveChanges();
     }
 
-    public void SaveResolution(Battle battle)
+    public void SaveResolution()
     {
         context.SaveChanges();
     }

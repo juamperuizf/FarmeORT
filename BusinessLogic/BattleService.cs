@@ -61,7 +61,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
-        battleRepository.SaveResolution(battle);
+        battleRepository.SaveResolution();
         return (new ResolveBattleResponse(battle.Status.ToString(), winner.Nickname,
             battle.EloChangePlayerA!.Value, battle.EloChangePlayerB!.Value,
             battle.PlayerA.Elo, battle.PlayerB.Elo), notification);

@@ -79,7 +79,8 @@ public class Battle
             notification.AddError("Winner must participate in the battle.");
         }
 
-        if(string.IsNullOrWhiteSpace(comment) || comment.Trim().Length < 10 || comment.Trim().Length > 500)
+        var trimmedComment = comment?.Trim();
+        if(string.IsNullOrEmpty(trimmedComment) || trimmedComment.Length < 10 || trimmedComment.Length > 500)
         {
             notification.AddError("Comment must contain between 10 and 500 characters.");
         }

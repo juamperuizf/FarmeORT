@@ -34,7 +34,7 @@ public class BattleRepositoryTests
         Assert.IsFalse(battle.PlayerB.UpdateElo(1184).HasErrors);
         Assert.IsFalse(loserEnrollment.Eliminate().HasErrors);
 
-        battles.SaveResolution(battle);
+        battles.SaveResolution();
         context.ChangeTracker.Clear();
         var saved = battles.GetById(battleId)!;
         var savedEnrollment = enrollments.GetById(loserEnrollment.Id)!;
