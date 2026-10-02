@@ -185,6 +185,25 @@ public class BattleTests
         Assert.AreSame(currentPlayer, battle.CurrentPlayer);
     }
 
+    [TestMethod]
+    public void Should_RejectResolution_When_BattleIsCancelledOrFinished()
+    {
+        var cancelled = CreateBattle();
+        cancelled.Round.Tournament.Cancel([]);
+        var finished = CreateBattle();
+        finished.Resolve(finished.PlayerA.Id, "The opponent did not appear for the battle.");
+
+        var cancelledResult = cancelled.Resolve(cancelled.PlayerA.Id, "The opponent did not appear for the battle.");
+        var finishedResult = finished.Resolve(finished.PlayerB.Id, "The opponent did not appear for the battle.");
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, cancelledResult.Errors.Single().Kind);
+        Assert.AreEqual(NotificationErrorKind.Conflict, finishedResult.Errors.Single().Kind);
+        Assert.AreEqual(BattleStatus.Cancelled, cancelled.Status);
+        Assert.IsNull(cancelled.Winner);
+        Assert.AreEqual(BattleStatus.Finished, finished.Status);
+        Assert.AreSame(finished.PlayerA, finished.Winner);
+    }
+
     private static Battle CreateBattle(params Skill[] requiredSkills)
     {
         var organizer = CreateUser("organizer", Role.Organizer);
