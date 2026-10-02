@@ -360,4 +360,20 @@ public class UserServiceTests
         Assert.AreEqual("hashed-value", user.PasswordHash);
         _userRepository.Verify(r => r.Update(user), Times.Once);
     }
+
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_AdministratorUpdatesOwnUser()
+    {
+        var administrator = CreateExistingUser(Role.Administrator, "admin");
+        _userRepository.Setup(r => r.GetById(administrator.Id)).Returns(administrator);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(administrator.Id, administrator.Id,
+            ValidUpdateRequest("Administrator"));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.AreEqual("admin", administrator.Nickname);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
 }
