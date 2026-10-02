@@ -4,6 +4,7 @@ using System.Text.Json;
 using DataAccess.Security;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -124,5 +125,27 @@ public class UsersControllerTests
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         _userService.Verify(service => service.GetUsers(It.Is<GetUsersQuery>(query =>
             query.Name == "an" && query.LastName == "gom" && query.Nickname == "ana")), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnOkWithUser_When_AdministratorGetsExistingUser()
+    {
+        var user = CreateUser("organizer", Role.Organizer);
+        _userService.Setup(service => service.GetUser(user.Id)).Returns((user, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/users/{user.Id}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<UserResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(user.Id, response.Id);
+        Assert.AreEqual("organizer", response.Nickname);
+        Assert.AreEqual("Organizer", response.Role);
     }
 }

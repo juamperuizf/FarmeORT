@@ -49,6 +49,11 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         throw new NotImplementedException();
     }
 
+    public (User? User, Notification Notification) GetUser(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
     private static void ValidatePassword(string password, Notification notification)
     {
         if(string.IsNullOrEmpty(password))
