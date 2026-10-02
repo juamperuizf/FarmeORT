@@ -20,6 +20,20 @@ public class UsersController(IUserService userService) : ControllerBase
         return Ok(users.Select(ToResponse));
     }
 
+    [HttpGet("{id:guid}")]
+    [AuthorizationFilter(Role.Administrator)]
+    public IActionResult GetById(Guid id)
+    {
+        var (user, notification) = userService.GetUser(id);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(ToResponse(user!));
+    }
+
     private static UserResponse ToResponse(User user)
     {
         return new UserResponse(user.Id, user.Name, user.Surname, user.Email, user.Nickname, user.Birthday,

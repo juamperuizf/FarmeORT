@@ -148,4 +148,57 @@ public class UsersControllerTests
         Assert.AreEqual("organizer", response.Nickname);
         Assert.AreEqual("Organizer", response.Role);
     }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundWithError_When_UserDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("User was not found.", NotificationErrorKind.NotFound);
+        _userService.Setup(service => service.GetUser(id)).Returns(((User?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/users/{id}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "User was not found." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public void Should_ReturnForbiddenWithoutCallingService_When_NonAdministratorGetsUserById(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/users/{Guid.NewGuid()}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _userService.Verify(service => service.GetUser(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorizedWithoutCallingService_When_GettingUserByIdWithoutToken()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/users/{Guid.NewGuid()}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _userService.Verify(service => service.GetUser(It.IsAny<Guid>()), Times.Never);
+    }
 }
