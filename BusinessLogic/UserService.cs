@@ -14,34 +14,21 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public (User? User, Notification Notification) RegisterUser(RegisterUserRequest request)
     {
-        var notification = new Notification();
+        return CreateAccount(request.Name, request.Surname, request.Email, request.Nickname, request.Password,
+            request.Birthday, Role.Player);
+    }
 
-        ValidatePassword(request.Password, notification);
-
-        if(userRepository.ExistsByEmail(request.Email))
+    public (User? User, Notification Notification) CreateUser(CreateUserRequest request)
+    {
+        if(!Enum.TryParse<Role>(request.Role, true, out var role) || !Enum.IsDefined(role))
         {
-            notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
-        }
-
-        if(userRepository.ExistsByNickname(request.Nickname))
-        {
-            notification.AddError("Nickname is already registered.", NotificationErrorKind.Conflict);
-        }
-
-        var passwordHash = notification.HasErrors ? string.Empty : passwordHasher.Hash(request.Password);
-        var (user, domainNotification) = User.Create(request.Name, request.Surname, request.Email,
-            request.Nickname, passwordHash, request.Birthday, Role.Player);
-
-        notification.Merge(domainNotification);
-
-        if(notification.HasErrors)
-        {
+            var notification = new Notification();
+            notification.AddError("Role is not valid.");
             return (null, notification);
         }
 
-        userRepository.Add(user!);
-
-        return (user, notification);
+        return CreateAccount(request.Name, request.LastName, request.Email, request.Nickname, request.Password,
+            request.BirthDate, role);
     }
 
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
@@ -59,6 +46,39 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         {
             notification.AddError("User was not found.", NotificationErrorKind.NotFound);
         }
+
+        return (user, notification);
+    }
+
+    private (User? User, Notification Notification) CreateAccount(string name, string surname, string email,
+        string nickname, string password, DateOnly birthday, Role role)
+    {
+        var notification = new Notification();
+
+        ValidatePassword(password, notification);
+
+        if(userRepository.ExistsByEmail(email))
+        {
+            notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+        }
+
+        if(userRepository.ExistsByNickname(nickname))
+        {
+            notification.AddError("Nickname is already registered.", NotificationErrorKind.Conflict);
+        }
+
+        var passwordHash = notification.HasErrors ? string.Empty : passwordHasher.Hash(password);
+        var (user, domainNotification) = User.Create(name, surname, email,
+            nickname, passwordHash, birthday, role);
+
+        notification.Merge(domainNotification);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        userRepository.Add(user!);
 
         return (user, notification);
     }

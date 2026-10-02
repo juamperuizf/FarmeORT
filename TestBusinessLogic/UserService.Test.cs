@@ -26,6 +26,12 @@ public class UserServiceTests
             password, new DateOnly(2005, 3, 15));
     }
 
+    private static CreateUserRequest ValidCreateRequest(string role = "Organizer")
+    {
+        return new CreateUserRequest("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "StrongPassword#123", new DateOnly(2005, 3, 15), role);
+    }
+
     private UserService CreateService()
     {
         return new UserService(_userRepository.Object, _passwordHasher.Object);
@@ -244,5 +250,77 @@ public class UserServiceTests
         Assert.IsNull(found);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
         Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+    }
+
+    [TestMethod]
+    [DataRow("Player", Role.Player)]
+    [DataRow("Organizer", Role.Organizer)]
+    [DataRow("Administrator", Role.Administrator)]
+    public void Should_CreateUserWithRequestedRoleAndHashedPassword_When_DataIsValid(string roleName, Role role)
+    {
+        _passwordHasher.Setup(h => h.Hash("StrongPassword#123")).Returns("hashed-value");
+        var service = CreateService();
+
+        var (user, notification) = service.CreateUser(ValidCreateRequest(roleName));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(user);
+        Assert.AreEqual(role, user.Role);
+        Assert.AreEqual(1200, user.Elo);
+        Assert.AreEqual("Bruno", user.Name);
+        Assert.AreEqual("Perez", user.Surname);
+        Assert.AreEqual("bruno@mail.com", user.Email);
+        Assert.AreEqual("brunop", user.Nickname);
+        Assert.AreEqual(new DateOnly(2005, 3, 15), user.Birthday);
+        Assert.AreEqual("hashed-value", user.PasswordHash);
+        _userRepository.Verify(r => r.Add(user), Times.Once);
+    }
+
+    [TestMethod]
+    [DataRow("Hacker")]
+    [DataRow("")]
+    [DataRow("7")]
+    public void Should_ReturnValidationError_When_RoleIsNotValid(string role)
+    {
+        var service = CreateService();
+
+        var (user, notification) = service.CreateUser(ValidCreateRequest(role));
+
+        Assert.IsNull(user);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        Assert.AreEqual("Role is not valid.", notification.Errors.Single().Message);
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
+        _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithoutHashing_When_EmailAndNicknameAreAlreadyRegistered()
+    {
+        _userRepository.Setup(r => r.ExistsByEmail("bruno@mail.com")).Returns(true);
+        _userRepository.Setup(r => r.ExistsByNickname("brunop")).Returns(true);
+        var service = CreateService();
+
+        var (user, notification) = service.CreateUser(ValidCreateRequest());
+
+        Assert.IsNull(user);
+        Assert.HasCount(2, notification.Errors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
+        _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnValidationErrorsWithoutSaving_When_CreatedUserDataIsInvalid()
+    {
+        var service = CreateService();
+
+        var (user, notification) = service.CreateUser(new CreateUserRequest("Bruno", "Perez", "not-an-email",
+            "brunop", "weak", new DateOnly(2005, 3, 15), "Organizer"));
+
+        Assert.IsNull(user);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Validation));
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
+        _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
     }
 }
