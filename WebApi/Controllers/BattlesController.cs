@@ -24,4 +24,11 @@ public class BattlesController(IBattleService battleService) : ControllerBase
 
         return Ok(response);
     }
+
+    [HttpPost("{id:guid}/resolve")]
+    [AuthorizationFilter(Role.Organizer)]
+    public IActionResult ResolveBattle(Guid id)
+    {
+        return Ok();
+    }
 }
