@@ -32,6 +32,20 @@ public class UserServiceTests
             "StrongPassword#123", new DateOnly(2005, 3, 15), role);
     }
 
+    private static User CreateExistingUser(Role role = Role.Player, string nickname = "oldnick")
+    {
+        var (user, _) = User.Create("Old", "Surname", $"{nickname}@mail.com", nickname, "hashed-value",
+            new DateOnly(1990, 1, 1), role);
+        Assert.IsNotNull(user);
+        typeof(User).GetProperty(nameof(User.Elo))!.SetValue(user, 1450);
+        return user;
+    }
+
+    private static UpdateUserRequest ValidUpdateRequest(string role = "Player")
+    {
+        return new UpdateUserRequest("Bruno", "Perez", "bruno@mail.com", "brunop", new DateOnly(2005, 3, 15), role);
+    }
+
     private UserService CreateService()
     {
         return new UserService(_userRepository.Object, _passwordHasher.Object);
@@ -322,5 +336,28 @@ public class UserServiceTests
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Validation));
         _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
         _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_UpdateUserAndSaveOnce_When_DataIsValidAndRoleIsUnchanged()
+    {
+        var user = CreateExistingUser();
+        var administratorId = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(administratorId, user.Id, ValidUpdateRequest());
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(user, updated);
+        Assert.AreEqual("Bruno", user.Name);
+        Assert.AreEqual("Perez", user.Surname);
+        Assert.AreEqual("bruno@mail.com", user.Email);
+        Assert.AreEqual("brunop", user.Nickname);
+        Assert.AreEqual(new DateOnly(2005, 3, 15), user.Birthday);
+        Assert.AreEqual(Role.Player, user.Role);
+        Assert.AreEqual(1450, user.Elo);
+        Assert.AreEqual("hashed-value", user.PasswordHash);
+        _userRepository.Verify(r => r.Update(user), Times.Once);
     }
 }
