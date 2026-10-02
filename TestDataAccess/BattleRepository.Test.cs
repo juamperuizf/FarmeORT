@@ -1,0 +1,82 @@
+using DataAccess;
+using DataAccess.Repositories;
+using Domain.Battles;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Matchmaking;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+
+namespace TestDataAccess;
+
+[TestClass]
+public class BattleRepositoryTests
+{
+    [TestMethod]
+    public void Should_PersistSkillLaunchAndNextTurn_When_BattleIsSaved()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var (battleId, startingPlayerId, skillId) = SeedBattle(context);
+        var repository = new BattleRepository(context);
+
+        var battle = repository.GetById(battleId);
+        Assert.IsNotNull(battle);
+        Assert.HasCount(1, battle.Round.Tournament.RequiredSkills);
+        var loadedSkill = context.Skills.Single();
+        var loadedDeclaration = context.PlayerSkills.Single();
+        var (launch, notification) = battle.LaunchSkill(startingPlayerId, loadedSkill, loadedDeclaration,
+            new DateTime(2026, 10, 2, 18, 0, 0, DateTimeKind.Utc));
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(launch);
+
+        repository.AddLaunch(launch);
+        context.ChangeTracker.Clear();
+        var saved = repository.GetById(battleId);
+
+        Assert.IsNotNull(saved);
+        Assert.HasCount(1, saved.Launches);
+        Assert.AreEqual(1, saved.Launches[0].TurnNumber);
+        Assert.AreEqual(startingPlayerId, saved.Launches[0].Player.Id);
+        Assert.AreEqual(skillId, saved.Launches[0].Skill.Id);
+        Assert.AreEqual(BattleStatus.Pending, saved.Status);
+        Assert.AreNotEqual(startingPlayerId, saved.CurrentPlayer!.Id);
+        Assert.AreEqual(1, context.SkillLaunches.Count());
+    }
+
+    private static (Guid BattleId, Guid PlayerId, Guid SkillId) SeedBattle(FarmeOrtDbContext context)
+    {
+        var organizer = CreateUser("organizer", Role.Organizer);
+        var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a battle",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+        var skill = Skill.Create("SKILL1", "Skill One", "Skill description longer than twenty characters",
+            "Meme", 3).Skill!;
+        Assert.IsFalse(tournament.AddRequiredSkill(skill, []).HasErrors);
+        var players = Enumerable.Range(1, 4).Select(number => CreateUser($"player{number}", Role.Player)).ToList();
+        var selector = new Mock<IRandomPlayerSelector>();
+        selector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>()))
+            .Returns((User first, User _) => first);
+        var round = tournament.GenerateRound(players, new EloDescendingPairing(), selector.Object).Round!;
+        var battleId = round.Battles[0].Id;
+        var startingPlayerId = round.Battles[0].CurrentPlayer!.Id;
+        var declaration = PlayerSkill.Create(round.Battles[0].CurrentPlayer!, skill, 2,
+            new DateOnly(2026, 10, 2)).PlayerSkill!;
+        context.Rounds.Add(round);
+        context.PlayerSkills.Add(declaration);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        return (battleId, startingPlayerId, skill.Id);
+    }
+
+    private static User CreateUser(string nickname, Role role)
+    {
+        var user = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname,
+            "hashed-value", new DateOnly(1990, 1, 1), role).User;
+        Assert.IsNotNull(user);
+        return user;
+    }
+}
