@@ -126,7 +126,7 @@ public class RoundPersistenceTests
             Assert.AreEqual(battle.PlayerA.Id, loaded.PlayerA.Id);
             Assert.AreEqual(battle.PlayerB.Id, loaded.PlayerB.Id);
             Assert.AreEqual(battle.StartingPlayer.Id, loaded.StartingPlayer.Id);
-            Assert.AreEqual(battle.CurrentPlayer.Id, loaded.CurrentPlayer.Id);
+            Assert.AreEqual(battle.CurrentPlayer!.Id, loaded.CurrentPlayer!.Id);
             Assert.AreEqual(battle.Winner?.Id, loaded.Winner?.Id);
         }
     }
