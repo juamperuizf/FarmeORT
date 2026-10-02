@@ -63,6 +63,22 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Administrator)]
+    public void Should_ReturnForbidden_When_BattleResolutionCallerIsNotOrganizer(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, Guid.NewGuid(), role);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/resolve");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _battleService.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void Should_ReturnLaunchResult_When_PlayerPostsDeclaredSkill()
     {
         var playerId = Guid.NewGuid();
@@ -91,11 +107,11 @@ public class BattlesControllerTests
         _battleService.VerifyAll();
     }
 
-    private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId)
+    private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId, Role role = Role.Player)
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(playerId, Role.Player));
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(playerId, role));
         return client;
     }
 }
