@@ -64,6 +64,18 @@ public class User
         return (user, notification);
     }
 
+    public Notification Update(string name, string surname, string email, string nickname, DateOnly birthday,
+        Role role)
+    {
+        Name = name;
+        Surname = surname;
+        Email = email;
+        Nickname = nickname;
+        Birthday = birthday;
+        Role = role;
+        return new Notification();
+    }
+
     private static void ValidateName(string value, Notification notification)
     {
         if(string.IsNullOrWhiteSpace(value))

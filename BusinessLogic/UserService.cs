@@ -33,7 +33,14 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public (User? User, Notification Notification) UpdateUser(Guid actorId, Guid id, UpdateUserRequest request)
     {
-        throw new NotImplementedException();
+        var user = userRepository.GetById(id)!;
+        var role = Enum.Parse<Role>(request.Role, true);
+
+        var notification = user.Update(request.Name, request.LastName, request.Email, request.Nickname,
+            request.BirthDate, role);
+        userRepository.Update(user);
+
+        return (user, notification);
     }
 
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
