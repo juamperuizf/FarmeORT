@@ -106,6 +106,14 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
     public (BattleDetailResponse? Battle, Notification Notification) GetBattle(Guid actorId, Role actorRole,
         Guid battleId)
     {
+        var notification = new Notification();
+        var battle = battleRepository.GetById(battleId);
+        if(battle is null)
+        {
+            notification.AddError("Battle was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
         throw new NotImplementedException();
     }
 
