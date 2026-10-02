@@ -71,6 +71,13 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
     public (IReadOnlyList<BattleResponse>? Battles, Notification Notification) GetBattles(Guid actorId,
         Role actorRole, GetBattlesQuery query)
     {
+        var notification = new Notification();
+        if(query.TournamentId is null || query.TournamentId == Guid.Empty)
+        {
+            notification.AddError("Tournament id is required.");
+            return (null, notification);
+        }
+
         throw new NotImplementedException();
     }
 
