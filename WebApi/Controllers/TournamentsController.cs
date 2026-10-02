@@ -85,7 +85,16 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     {
         return new TournamentDetailResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,
             tournament.StartDate, tournament.EndDate, tournament.Capacity, tournament.Organizer.Id,
-            tournament.Status.ToString(), tournament.RequiredSkills.Select(ToSkillResponse).ToList());
+            tournament.Status.ToString(), tournament.RequiredSkills.Select(ToSkillResponse).ToList(),
+            tournament.Enrollments.Where(enrollment => enrollment.Status == EnrollmentStatus.Accepted)
+                .Select(enrollment => new PlayerSummaryResponse(enrollment.Player.Nickname, enrollment.Player.Elo)).ToList(),
+            tournament.Rounds.OrderBy(round => round.Number).Select(ToRoundResponse).ToList());
+    }
+
+    private static RoundResponse ToRoundResponse(Round round)
+    {
+        return new RoundResponse(round.Number, round.Battles.Select(battle => new BattleSummaryResponse(battle.Id,
+            battle.PlayerA.Nickname, battle.PlayerB.Nickname, battle.Winner?.Nickname)).ToList());
     }
 
     private static SkillResponse ToSkillResponse(Skill skill)

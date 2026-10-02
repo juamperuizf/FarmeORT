@@ -1,6 +1,8 @@
 using BusinessLogic;
+using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
@@ -397,5 +399,44 @@ public class TournamentServiceTests
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
         Assert.AreEqual(status, tournament.Status);
         _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_CancelUnresolvedBattlesAndPersistOnce_When_TournamentIsInProgress()
+    {
+        var tournament = CreateTournamentWithRound();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
+            .Returns(tournament.Enrollments);
+
+        var (cancelled, notification) = CreateService().CancelTournament(tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, cancelled);
+        Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+        Assert.AreEqual(BattleStatus.Finished, tournament.Rounds[0].Battles[0].Status);
+        Assert.AreEqual(BattleStatus.Cancelled, tournament.Rounds[0].Battles[1].Status);
+        Assert.IsTrue(tournament.Enrollments.All(enrollment => enrollment.Status == EnrollmentStatus.Cancelled));
+        _tournamentRepository.Verify(repository => repository.Update(tournament), Times.Once);
+        _enrollmentRepository.Verify(repository => repository.Update(It.IsAny<Enrollment>()), Times.Never);
+    }
+
+    private static Tournament CreateTournamentWithRound()
+    {
+        var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateOrganizer()).Tournament!;
+        var players = Enumerable.Range(1, 4).Select(number =>
+            User.Create("Ana", "Gomez", $"player{number}@mail.com", $"player{number}",
+                "hashed-value", new DateOnly(1990, 1, 1), Role.Player).User!).ToList();
+        for(var index = 0; index < 4; index++)
+        {
+            Enrollment.Create(players[index], tournament, DateTime.UtcNow, false, index, []);
+        }
+
+        var selector = new Mock<IRandomPlayerSelector>();
+        selector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>())).Returns((User playerA, User _) => playerA);
+        var round = tournament.GenerateRound(players, new EloDescendingPairing(), selector.Object).Round!;
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(round.Battles[0], BattleStatus.Finished);
+        return tournament;
     }
 }

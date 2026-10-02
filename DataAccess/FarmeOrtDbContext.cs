@@ -10,6 +10,8 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<PlayerSkill> PlayerSkills => Set<PlayerSkill>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+    public DbSet<Round> Rounds => Set<Round>();
+    public DbSet<Battle> Battles => Set<Battle>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -18,6 +20,8 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         ConfigureSkill(modelBuilder);
         ConfigurePlayerSkill(modelBuilder);
         ConfigureEnrollment(modelBuilder);
+        ConfigureRound(modelBuilder);
+        ConfigureBattle(modelBuilder);
     }
 
     private static void ConfigureUser(ModelBuilder modelBuilder)
@@ -73,12 +77,34 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
             enrollment.HasOne(e => e.Tournament)
-                .WithMany()
+                .WithMany(t => t.Enrollments)
                 .OnDelete(DeleteBehavior.Restrict);
 
             enrollment.HasIndex("TournamentId", "PlayerId")
                 .IsUnique()
                 .HasFilter("[Status] = 0");
+        });
+    }
+
+    private static void ConfigureRound(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Round>(round =>
+        {
+            round.HasOne(r => r.Tournament).WithMany(t => t.Rounds).HasForeignKey("TournamentId");
+            round.HasIndex("TournamentId", nameof(Round.Number)).IsUnique();
+        });
+    }
+
+    private static void ConfigureBattle(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Battle>(battle =>
+        {
+            battle.HasOne(b => b.Round).WithMany(r => r.Battles).HasForeignKey("RoundId");
+            battle.HasOne(b => b.PlayerA).WithMany().OnDelete(DeleteBehavior.Restrict);
+            battle.HasOne(b => b.PlayerB).WithMany().OnDelete(DeleteBehavior.Restrict);
+            battle.HasOne(b => b.StartingPlayer).WithMany().OnDelete(DeleteBehavior.Restrict);
+            battle.HasOne(b => b.CurrentPlayer).WithMany().OnDelete(DeleteBehavior.Restrict);
+            battle.HasOne(b => b.Winner).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

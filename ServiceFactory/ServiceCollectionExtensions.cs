@@ -1,7 +1,10 @@
 using BusinessLogic;
 using DataAccess;
+using DataAccess.Randomization;
 using DataAccess.Repositories;
 using DataAccess.Security;
+using Domain.Battles;
+using Domain.Matchmaking;
 using IBusinessLogic;
 using IDataAccess;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +25,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenGenerator>(new JwtTokenGenerator(jwtSigningKey));
+        services.AddSingleton<IMatchmakingStrategy, EloDescendingPairing>();
+        services.AddSingleton<IRandomPlayerSelector>(new RandomPlayerSelector(Random.Shared));
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ITournamentService, TournamentService>();
@@ -29,6 +34,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPlayerSkillService, PlayerSkillService>();
         services.AddScoped<IRequiredSkillService, RequiredSkillService>();
         services.AddScoped<IEnrollmentService, EnrollmentService>();
+        services.AddScoped<IRoundService, RoundService>();
 
         return services;
     }

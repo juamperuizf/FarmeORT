@@ -16,6 +16,7 @@ public class Enrollment
         Tournament = tournament;
         RegisteredAt = registeredAt;
         Status = EnrollmentStatus.Accepted;
+        tournament.AddEnrollment(this);
     }
 
     public static (Enrollment? Enrollment, Notification Notification) Create(User player, Tournament tournament,
