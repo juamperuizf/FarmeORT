@@ -106,6 +106,7 @@ public class Battle
         if(Status == BattleStatus.Pending || Status == BattleStatus.Arbitration)
         {
             Status = BattleStatus.Cancelled;
+            CurrentPlayer = null;
         }
     }
 
