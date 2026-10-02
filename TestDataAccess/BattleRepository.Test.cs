@@ -28,7 +28,8 @@ public class BattleRepositoryTests
         var battle = battles.GetById(battleId)!;
         var loserEnrollment = enrollments.GetAcceptedByTournamentId(battle.Round.Tournament.Id)
             .Single(enrollment => enrollment.Player.Id == battle.PlayerB.Id);
-        Assert.IsFalse(battle.Resolve(battle.PlayerA.Id, "The opponent did not appear for the battle.").HasErrors);
+        Assert.IsFalse(battle.Resolve(battle.PlayerA.Id,
+            "The opponent did not appear for the battle.", 16, -16).HasErrors);
         Assert.IsFalse(battle.PlayerA.UpdateElo(1216).HasErrors);
         Assert.IsFalse(battle.PlayerB.UpdateElo(1184).HasErrors);
         Assert.IsFalse(loserEnrollment.Eliminate().HasErrors);
@@ -40,6 +41,9 @@ public class BattleRepositoryTests
 
         Assert.AreEqual(BattleStatus.Finished, saved.Status);
         Assert.AreEqual(saved.PlayerA.Id, saved.Winner!.Id);
+        Assert.AreEqual("The opponent did not appear for the battle.", saved.Comment);
+        Assert.AreEqual(16, saved.EloChangePlayerA);
+        Assert.AreEqual(-16, saved.EloChangePlayerB);
         Assert.IsNull(saved.CurrentPlayer);
         Assert.AreEqual(1216, saved.PlayerA.Elo);
         Assert.AreEqual(1184, saved.PlayerB.Elo);

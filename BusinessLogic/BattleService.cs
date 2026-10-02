@@ -28,13 +28,13 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
-        notification.Merge(battle.Resolve(request.WinnerPlayerId, request.Comment));
+        notification.Merge(battle.ValidateResolution(request.WinnerPlayerId, request.Comment));
         if(notification.HasErrors)
         {
             return (null, notification);
         }
 
-        var winner = battle.Winner!;
+        var winner = request.WinnerPlayerId == battle.PlayerA.Id ? battle.PlayerA : battle.PlayerB;
         var loser = winner.Id == battle.PlayerA.Id ? battle.PlayerB : battle.PlayerA;
         var loserEnrollment = enrollmentRepository.GetAcceptedByTournamentId(battle.Round.Tournament.Id)
             .SingleOrDefault(enrollment => enrollment.Player.Id == loser.Id);
@@ -48,6 +48,11 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         var playerAOldElo = battle.PlayerA.Elo;
         var playerBOldElo = battle.PlayerB.Elo;
         var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser);
+        var playerANewElo = winner.Id == battle.PlayerA.Id ? winnerElo : loserElo;
+        var playerBNewElo = winner.Id == battle.PlayerB.Id ? winnerElo : loserElo;
+        var playerAChange = playerANewElo - playerAOldElo;
+        var playerBChange = playerBNewElo - playerBOldElo;
+        notification.Merge(battle.Resolve(request.WinnerPlayerId, request.Comment, playerAChange, playerBChange));
         notification.Merge(winner.UpdateElo(winnerElo));
         notification.Merge(loser.UpdateElo(loserElo));
         notification.Merge(loserEnrollment.Eliminate());
@@ -58,7 +63,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
 
         battleRepository.SaveResolution(battle);
         return (new ResolveBattleResponse(battle.Status.ToString(), winner.Nickname,
-            battle.PlayerA.Elo - playerAOldElo, battle.PlayerB.Elo - playerBOldElo,
+            battle.EloChangePlayerA!.Value, battle.EloChangePlayerB!.Value,
             battle.PlayerA.Elo, battle.PlayerB.Elo), notification);
     }
 

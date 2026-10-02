@@ -155,7 +155,7 @@ public class BattleTests
     {
         var battle = CreateBattle();
 
-        var notification = battle.Resolve(battle.PlayerA.Id, "The opponent did not appear for the battle.");
+        var notification = battle.Resolve(battle.PlayerA.Id, "The opponent did not appear for the battle.", 0, 0);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreEqual(BattleStatus.Finished, battle.Status);
@@ -196,7 +196,7 @@ public class BattleTests
                 .Notification.HasErrors);
         }
 
-        var notification = battle.Resolve(battle.PlayerB.Id, "Player B won after arbitration.");
+        var notification = battle.Resolve(battle.PlayerB.Id, "Player B won after arbitration.", 0, 0);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreEqual(BattleStatus.Finished, battle.Status);
@@ -210,10 +210,10 @@ public class BattleTests
         var battle = CreateBattle();
         var currentPlayer = battle.CurrentPlayer;
 
-        var invalidWinner = battle.Resolve(Guid.NewGuid(), "The opponent did not appear for the battle.");
-        var shortComment = battle.Resolve(battle.PlayerA.Id, "Too short");
-        var longComment = battle.Resolve(battle.PlayerA.Id, new string('a', 501));
-        var blankComment = battle.Resolve(battle.PlayerA.Id, "          ");
+        var invalidWinner = battle.Resolve(Guid.NewGuid(), "The opponent did not appear for the battle.", 0, 0);
+        var shortComment = battle.Resolve(battle.PlayerA.Id, "Too short", 0, 0);
+        var longComment = battle.Resolve(battle.PlayerA.Id, new string('a', 501), 0, 0);
+        var blankComment = battle.Resolve(battle.PlayerA.Id, "          ", 0, 0);
 
         Assert.AreEqual(NotificationErrorKind.Validation, invalidWinner.Errors.Single().Kind);
         Assert.AreEqual(NotificationErrorKind.Validation, shortComment.Errors.Single().Kind);
@@ -230,10 +230,12 @@ public class BattleTests
         var cancelled = CreateBattle();
         cancelled.Round.Tournament.Cancel([]);
         var finished = CreateBattle();
-        finished.Resolve(finished.PlayerA.Id, "The opponent did not appear for the battle.");
+        finished.Resolve(finished.PlayerA.Id, "The opponent did not appear for the battle.", 0, 0);
 
-        var cancelledResult = cancelled.Resolve(cancelled.PlayerA.Id, "The opponent did not appear for the battle.");
-        var finishedResult = finished.Resolve(finished.PlayerB.Id, "The opponent did not appear for the battle.");
+        var cancelledResult = cancelled.Resolve(cancelled.PlayerA.Id,
+            "The opponent did not appear for the battle.", 0, 0);
+        var finishedResult = finished.Resolve(finished.PlayerB.Id,
+            "The opponent did not appear for the battle.", 0, 0);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, cancelledResult.Errors.Single().Kind);
         Assert.AreEqual(NotificationErrorKind.Conflict, finishedResult.Errors.Single().Kind);

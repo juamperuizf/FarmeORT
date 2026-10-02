@@ -79,7 +79,8 @@ public class BattleServiceTests
     {
         var battle = CreateBattle();
         var organizerId = battle.Round.Tournament.Organizer.Id;
-        Assert.IsFalse(battle.Resolve(battle.PlayerA.Id, "The opponent did not appear for the battle.").HasErrors);
+        Assert.IsFalse(battle.Resolve(battle.PlayerA.Id,
+            "The opponent did not appear for the battle.", 0, 0).HasErrors);
         _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
 
         var (response, notification) = CreateService().ResolveBattle(organizerId, battle.Id,
