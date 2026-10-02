@@ -299,6 +299,31 @@ public class BattlesControllerTests
         _battleService.VerifyAll();
     }
 
+    [TestMethod]
+    [DataRow(NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    public void Should_ReturnExpectedStatus_When_BattleServiceRejectsDetail(NotificationErrorKind kind,
+        HttpStatusCode expected)
+    {
+        var actorId = Guid.NewGuid();
+        var battleId = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Expected battle detail failure.", kind);
+        _battleService.Setup(service => service.GetBattle(actorId, Role.Player, battleId))
+            .Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, actorId);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/battles/{battleId}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(expected, result.StatusCode);
+        using var responseBody = new StreamReader(result.Content.ReadAsStream());
+        StringAssert.Contains(responseBody.ReadToEnd(), "Expected battle detail failure.");
+        _battleService.VerifyAll();
+    }
+
     private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId, Role role = Role.Player)
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
