@@ -66,6 +66,28 @@ public class BattleTests
         Assert.HasCount(8, battle.Launches);
     }
 
+    [TestMethod]
+    public void Should_RejectRepeatedSkillOnlyForSamePlayer()
+    {
+        var battle = CreateBattle();
+        var firstPlayer = battle.CurrentPlayer!;
+        var skill = CreateSkill("SKILL1");
+        var firstDeclaration = PlayerSkill.Create(firstPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill;
+        var first = battle.LaunchSkill(firstPlayer.Id, skill, firstDeclaration, DateTime.UtcNow);
+        Assert.IsFalse(first.Notification.HasErrors);
+        var secondPlayer = battle.CurrentPlayer!;
+        var secondDeclaration = PlayerSkill.Create(secondPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill;
+        var second = battle.LaunchSkill(secondPlayer.Id, skill, secondDeclaration, DateTime.UtcNow);
+        Assert.IsFalse(second.Notification.HasErrors);
+
+        var (repeated, notification) = battle.LaunchSkill(firstPlayer.Id, skill, firstDeclaration, DateTime.UtcNow);
+
+        Assert.IsNull(repeated);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.HasCount(2, battle.Launches);
+        Assert.AreSame(firstPlayer, battle.CurrentPlayer);
+    }
+
     private static Battle CreateBattle()
     {
         var organizer = CreateUser("organizer", Role.Organizer);
