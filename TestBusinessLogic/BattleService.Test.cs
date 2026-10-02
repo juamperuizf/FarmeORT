@@ -269,6 +269,25 @@ public class BattleServiceTests
         Assert.AreEqual(battle.Id, battles!.Single().Id);
     }
 
+    [TestMethod]
+    public void Should_PassFiltersToRepository_When_BattlesQueryHasStatusRoundAndPlayer()
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _battles.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+                filter.TournamentId == tournament.Id && filter.Status == BattleStatus.Pending && filter.Round == 1
+                && filter.PlayerId == battle.PlayerA.Id)))
+            .Returns([battle]);
+
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery(tournament.Id, "Pending", 1, battle.PlayerA.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(battle.Id, battles!.Single().Id);
+        _battles.VerifyAll();
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
