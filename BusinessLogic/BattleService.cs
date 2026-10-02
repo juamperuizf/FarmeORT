@@ -86,6 +86,13 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
+        if(actorRole == Role.Organizer && tournament.Organizer.Id != actorId)
+        {
+            notification.AddError("Only the tournament organizer can consult its battles.",
+                NotificationErrorKind.Forbidden);
+            return (null, notification);
+        }
+
         var battles = battleRepository.GetAll(new BattleFilter(tournament.Id));
         return (battles.Select(ToResponse).ToList(), notification);
     }

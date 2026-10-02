@@ -203,6 +203,22 @@ public class BattleServiceTests
         _battles.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Should_ReturnTournamentBattles_When_OrganizerOwnsTournament()
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _battles.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+            filter.TournamentId == tournament.Id))).Returns([battle]);
+
+        var (battles, notification) = CreateService().GetBattles(tournament.Organizer.Id, Role.Organizer,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(battle.Id, battles!.Single().Id);
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
