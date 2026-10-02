@@ -33,6 +33,6 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 
     public IReadOnlyList<User> GetAll(UserFilter filter)
     {
-        throw new NotImplementedException();
+        return context.Users.OrderBy(user => user.Nickname).ToList();
     }
 }
