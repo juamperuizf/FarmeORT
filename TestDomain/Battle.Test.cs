@@ -165,6 +165,26 @@ public class BattleTests
         Assert.AreEqual(1200, battle.PlayerB.Elo);
     }
 
+    [TestMethod]
+    public void Should_RejectInvalidResolutionWithoutChangingBattle()
+    {
+        var battle = CreateBattle();
+        var currentPlayer = battle.CurrentPlayer;
+
+        var invalidWinner = battle.Resolve(Guid.NewGuid(), "The opponent did not appear for the battle.");
+        var shortComment = battle.Resolve(battle.PlayerA.Id, "Too short");
+        var longComment = battle.Resolve(battle.PlayerA.Id, new string('a', 501));
+        var blankComment = battle.Resolve(battle.PlayerA.Id, "          ");
+
+        Assert.AreEqual(NotificationErrorKind.Validation, invalidWinner.Errors.Single().Kind);
+        Assert.AreEqual(NotificationErrorKind.Validation, shortComment.Errors.Single().Kind);
+        Assert.AreEqual(NotificationErrorKind.Validation, longComment.Errors.Single().Kind);
+        Assert.AreEqual(NotificationErrorKind.Validation, blankComment.Errors.Single().Kind);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.IsNull(battle.Winner);
+        Assert.AreSame(currentPlayer, battle.CurrentPlayer);
+    }
+
     private static Battle CreateBattle(params Skill[] requiredSkills)
     {
         var organizer = CreateUser("organizer", Role.Organizer);
