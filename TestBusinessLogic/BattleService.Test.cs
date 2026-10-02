@@ -48,6 +48,25 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    public void Should_RejectResolutionWithoutSaving_When_BattleIsAlreadyFinished()
+    {
+        var battle = CreateBattle();
+        var organizerId = battle.Round.Tournament.Organizer.Id;
+        Assert.IsFalse(battle.Resolve(battle.PlayerA.Id, "The opponent did not appear for the battle.").HasErrors);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (response, notification) = CreateService().ResolveBattle(organizerId, battle.Id,
+            new ResolveBattleRequest(battle.PlayerB.Id, "Trying to resolve the battle twice."));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(1200, battle.PlayerA.Elo);
+        Assert.AreEqual(1200, battle.PlayerB.Elo);
+        _battles.Verify(repository => repository.SaveResolution(It.IsAny<Battle>()), Times.Never);
+        _eloCalculator.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void Should_SaveLaunchAndReturnNextTurn_When_PlayerUsesDeclaredSkill()
     {
         var battle = CreateBattle();
