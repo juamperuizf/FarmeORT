@@ -36,6 +36,17 @@ public class UserTests
     }
 
     [TestMethod]
+    public void Should_UpdateElo_When_BattleIsResolved()
+    {
+        var user = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "hashedPassword", new DateOnly(2005, 3, 15), Role.Player).User!;
+
+        user.UpdateElo(1216);
+
+        Assert.AreEqual(1216, user.Elo);
+    }
+
+    [TestMethod]
     public void Should_GenerateDifferentIds_When_TwoUsersAreCreated()
     {
         var (user1, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
