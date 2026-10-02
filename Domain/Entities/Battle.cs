@@ -72,7 +72,16 @@ public class Battle
 
         var launch = new SkillLaunch(this, _launches.Count + 1, player, skill, launchedAt);
         _launches.Add(launch);
-        CurrentPlayer = player.Id == PlayerA.Id ? PlayerB : PlayerA;
+        if(_launches.Count == 8)
+        {
+            Status = BattleStatus.Arbitration;
+            CurrentPlayer = null;
+        }
+        else
+        {
+            CurrentPlayer = player.Id == PlayerA.Id ? PlayerB : PlayerA;
+        }
+
         return (launch, notification);
     }
 
