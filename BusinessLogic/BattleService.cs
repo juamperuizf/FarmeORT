@@ -1,4 +1,5 @@
 using Domain.Elo;
+using Domain.Entities;
 using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
@@ -85,7 +86,8 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
-        throw new NotImplementedException();
+        var battles = battleRepository.GetAll(new BattleFilter(tournament.Id));
+        return (battles.Select(ToResponse).ToList(), notification);
     }
 
     public (BattleDetailResponse? Battle, Notification Notification) GetBattle(Guid actorId, Role actorRole,
@@ -129,5 +131,17 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         battleRepository.AddLaunch(launch!);
         return (new LaunchSkillResponse(launch!.TurnNumber, battle.Status.ToString(),
             battle.CurrentPlayer?.Nickname), notification);
+    }
+
+    private static BattleResponse ToResponse(Battle battle)
+    {
+        return new BattleResponse(battle.Id, battle.Round.Number, ToSummary(battle.PlayerA),
+            ToSummary(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
+            battle.Winner?.Nickname);
+    }
+
+    private static PlayerSummaryResponse ToSummary(User player)
+    {
+        return new PlayerSummaryResponse(player.Nickname, player.Elo);
     }
 }
