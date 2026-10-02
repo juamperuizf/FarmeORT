@@ -30,4 +30,9 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
         context.Users.Add(user);
         context.SaveChanges();
     }
+
+    public IReadOnlyList<User> GetAll(UserFilter filter)
+    {
+        throw new NotImplementedException();
+    }
 }
