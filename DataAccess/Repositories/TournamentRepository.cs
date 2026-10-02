@@ -67,7 +67,9 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
 
     public IReadOnlyList<Tournament> GetByOrganizerId(Guid organizerId)
     {
-        throw new NotImplementedException();
+        return context.Tournaments.AsNoTracking()
+            .Where(tournament => tournament.Organizer.Id == organizerId)
+            .ToList();
     }
 
     public void Update(Tournament tournament)
