@@ -230,4 +230,18 @@ public class UserServiceTests
         Assert.IsFalse(notification.HasErrors);
         Assert.AreSame(user, found);
     }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_UserDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(id)).Returns((User?)null);
+        var service = CreateService();
+
+        var (found, notification) = service.GetUser(id);
+
+        Assert.IsNull(found);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+    }
 }
