@@ -219,6 +219,33 @@ public class BattleServiceTests
         Assert.AreEqual(battle.Id, battles!.Single().Id);
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Should_ReturnForbidden_When_PlayerHasNoActiveEnrollmentInBattlesTournament(bool hasCancelledEnrollment)
+    {
+        var tournament = CreateBattle().Round.Tournament;
+        var player = tournament.Enrollments[0].Player;
+        var enrollments = new List<Enrollment>();
+        if(hasCancelledEnrollment)
+        {
+            var cancelled = tournament.Enrollments[0];
+            typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(cancelled, EnrollmentStatus.Cancelled);
+            enrollments.Add(cancelled);
+        }
+
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollments.Setup(repository => repository.GetAll(It.Is<EnrollmentFilter>(filter =>
+            filter.PlayerId == player.Id && filter.TournamentId == tournament.Id))).Returns(enrollments);
+
+        var (battles, notification) = CreateService().GetBattles(player.Id, Role.Player,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        _battles.VerifyNoOtherCalls();
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
