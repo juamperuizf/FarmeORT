@@ -40,7 +40,7 @@ public class UsersControllerTests
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
-        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(AuthController).Assembly);
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(UsersController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(_userService.Object);
 
