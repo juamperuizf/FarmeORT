@@ -253,6 +253,52 @@ public class BattlesControllerTests
         _battleService.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public void Should_ReturnBattleDetail_When_AuthenticatedUserConsultsBattle(Role role)
+    {
+        var actorId = Guid.NewGuid();
+        var skillId = Guid.NewGuid();
+        var launchedAt = new DateTime(2026, 10, 2, 18, 30, 0, DateTimeKind.Utc);
+        var detail = new BattleDetailResponse(Guid.NewGuid(), 2, new PlayerSummaryResponse("alpha", 1216),
+            new PlayerSummaryResponse("beta", 1184), "Finished", null, "alpha", "Alpha landed the better skills.",
+            16, -16, [new SkillLaunchResponse(1, "alpha", skillId, "Six-Seven", launchedAt)]);
+        _battleService.Setup(service => service.GetBattle(actorId, role, detail.Id))
+            .Returns((detail, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, actorId, role);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/battles/{detail.Id}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<BattleDetailResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(detail.Id, response.Id);
+        Assert.AreEqual(2, response.Round);
+        Assert.AreEqual("alpha", response.PlayerA.Nickname);
+        Assert.AreEqual(1216, response.PlayerA.Elo);
+        Assert.AreEqual("beta", response.PlayerB.Nickname);
+        Assert.AreEqual(1184, response.PlayerB.Elo);
+        Assert.AreEqual("Finished", response.Status);
+        Assert.IsNull(response.CurrentPlayerNickname);
+        Assert.AreEqual("alpha", response.WinnerNickname);
+        Assert.AreEqual("Alpha landed the better skills.", response.Comment);
+        Assert.AreEqual(16, response.EloChangePlayerA);
+        Assert.AreEqual(-16, response.EloChangePlayerB);
+        var launch = response.Launches.Single();
+        Assert.AreEqual(1, launch.TurnNumber);
+        Assert.AreEqual("alpha", launch.PlayerNickname);
+        Assert.AreEqual(skillId, launch.SkillId);
+        Assert.AreEqual("Six-Seven", launch.SkillName);
+        Assert.AreEqual(launchedAt, launch.LaunchedAt);
+        _battleService.VerifyAll();
+    }
+
     private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId, Role role = Role.Player)
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };

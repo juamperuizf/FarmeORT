@@ -74,6 +74,12 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         throw new NotImplementedException();
     }
 
+    public (BattleDetailResponse? Battle, Notification Notification) GetBattle(Guid actorId, Role actorRole,
+        Guid battleId)
+    {
+        throw new NotImplementedException();
+    }
+
     public (LaunchSkillResponse? Response, Notification Notification) LaunchSkill(Guid actorId, Guid battleId,
         LaunchSkillRequest request)
     {
