@@ -11,6 +11,20 @@ namespace WebApi.Controllers;
 [Route("api/users")]
 public class UsersController(IUserService userService) : ControllerBase
 {
+    [HttpPost]
+    [AuthorizationFilter(Role.Administrator)]
+    public IActionResult Create(CreateUserRequest request)
+    {
+        var (user, notification) = userService.CreateUser(request);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Created($"/api/users/{user!.Id}", ToResponse(user));
+    }
+
     [HttpGet]
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult GetAll(string? name, string? lastName, string? nickname)
