@@ -2,6 +2,7 @@ using DataAccess;
 using DataAccess.Repositories;
 using Domain.Entities;
 using Domain.Enums;
+using IDataAccess;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,6 +36,14 @@ public class UserRepositoryTests
     private static User CreateUser(string email = "bruno@mail.com", string nickname = "brunop")
     {
         var (user, _) = User.Create("Bruno", "Perez", email, nickname, "hashed-value",
+            new DateOnly(2005, 3, 15), Role.Player);
+        Assert.IsNotNull(user);
+        return user;
+    }
+
+    private static User CreateNamedUser(string name, string surname, string nickname)
+    {
+        var (user, _) = User.Create(name, surname, $"{nickname}@mail.com", nickname, "hashed-value",
             new DateOnly(2005, 3, 15), Role.Player);
         Assert.IsNotNull(user);
         return user;
@@ -154,5 +163,17 @@ public class UserRepositoryTests
         var found = _repository.GetById(Guid.NewGuid());
 
         Assert.IsNull(found);
+    }
+
+    [TestMethod]
+    public void Should_ReturnAllUsersOrderedByNickname_When_NoFiltersAreGiven()
+    {
+        _repository.Add(CreateNamedUser("Zoe", "Diaz", "zoe"));
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "ana"));
+        _repository.Add(CreateNamedUser("Mia", "Lopez", "mia"));
+
+        var users = _repository.GetAll(new UserFilter(null, null, null));
+
+        CollectionAssert.AreEqual(new[] { "ana", "mia", "zoe" }, users.Select(user => user.Nickname).ToArray());
     }
 }
