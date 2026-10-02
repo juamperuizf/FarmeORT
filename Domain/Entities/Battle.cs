@@ -41,6 +41,37 @@ public class Battle
 
     public IReadOnlyList<SkillLaunch> Launches => _launches;
 
+    public Notification Resolve(Guid winnerPlayerId, string? comment)
+    {
+        var notification = new Notification();
+        if(Status != BattleStatus.Pending && Status != BattleStatus.Arbitration)
+        {
+            notification.AddError("Only a pending or arbitration battle can be resolved.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        if(winnerPlayerId != PlayerA.Id && winnerPlayerId != PlayerB.Id)
+        {
+            notification.AddError("Winner must participate in the battle.");
+        }
+
+        if(string.IsNullOrWhiteSpace(comment) || comment.Trim().Length < 10 || comment.Trim().Length > 500)
+        {
+            notification.AddError("Comment must contain between 10 and 500 characters.");
+        }
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
+        Winner = winnerPlayerId == PlayerA.Id ? PlayerA : PlayerB;
+        Status = BattleStatus.Finished;
+        CurrentPlayer = null;
+        return notification;
+    }
+
     public (SkillLaunch? Launch, Notification Notification) LaunchSkill(Guid actorId, Skill skill,
         PlayerSkill? declaration, DateTime launchedAt)
     {
