@@ -150,6 +150,21 @@ public class BattleTests
         Assert.HasCount(1, battle.Launches);
     }
 
+    [TestMethod]
+    public void Should_FinishPendingBattle_When_WinnerIsParticipant()
+    {
+        var battle = CreateBattle();
+
+        var notification = battle.Resolve(battle.PlayerA.Id, "The opponent did not appear for the battle.");
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(BattleStatus.Finished, battle.Status);
+        Assert.AreSame(battle.PlayerA, battle.Winner);
+        Assert.IsNull(battle.CurrentPlayer);
+        Assert.AreEqual(1200, battle.PlayerA.Elo);
+        Assert.AreEqual(1200, battle.PlayerB.Elo);
+    }
+
     private static Battle CreateBattle(params Skill[] requiredSkills)
     {
         var organizer = CreateUser("organizer", Role.Organizer);
