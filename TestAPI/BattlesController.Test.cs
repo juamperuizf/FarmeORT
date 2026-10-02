@@ -1,9 +1,18 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using DataAccess.Security;
+using Domain.Enums;
+using Domain.Shared.Validation;
+using IBusinessLogic;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Models;
+using Moq;
 using WebApi;
 using WebApi.Controllers;
 
@@ -12,16 +21,25 @@ namespace TestAPI;
 [TestClass]
 public class BattlesControllerTests
 {
-    [TestMethod]
-    public void Should_ReturnUnauthorized_When_SkillLaunchTokenIsMissing()
+    private readonly Mock<IBattleService> _battleService = new();
+
+    private WebApplication CreateApplication()
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
-        using var app = builder.Build();
+        builder.Services.AddSingleton(_battleService.Object);
+        var app = builder.Build();
         app.MapControllers();
+        return app;
+    }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_SkillLaunchTokenIsMissing()
+    {
+        using var app = CreateApplication();
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/skills");
@@ -29,5 +47,42 @@ public class BattlesControllerTests
         using var result = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+    }
+
+    [TestMethod]
+    public void Should_ReturnLaunchResult_When_PlayerPostsDeclaredSkill()
+    {
+        var playerId = Guid.NewGuid();
+        var battleId = Guid.NewGuid();
+        var skillId = Guid.NewGuid();
+        _battleService.Setup(service => service.LaunchSkill(playerId, battleId,
+                It.Is<LaunchSkillRequest>(request => request.SkillId == skillId)))
+            .Returns((new LaunchSkillResponse(1, "Pending", "secondPlayer"), new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, playerId);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/skills")
+        {
+            Content = JsonContent.Create(new LaunchSkillRequest(skillId))
+        };
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<LaunchSkillResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(1, response.TurnNumber);
+        Assert.AreEqual("Pending", response.BattleStatus);
+        Assert.AreEqual("secondPlayer", response.NextPlayerNickname);
+        _battleService.VerifyAll();
+    }
+
+    private static HttpClient CreateAuthenticatedClient(WebApplication app, Guid playerId)
+    {
+        var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(playerId, Role.Player));
+        return client;
     }
 }
