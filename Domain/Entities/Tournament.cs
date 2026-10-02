@@ -79,7 +79,14 @@ public class Tournament
 
     public Notification ValidateOrganizerRoleChange()
     {
-        throw new NotImplementedException();
+        var notification = new Notification();
+        if(Status != TournamentStatus.Finished && Status != TournamentStatus.Cancelled)
+        {
+            notification.AddError($"The user is the organizer of tournament '{Name}'.",
+                NotificationErrorKind.Conflict);
+        }
+
+        return notification;
     }
 
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
