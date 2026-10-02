@@ -159,6 +159,36 @@ public class BattleServiceTests
         _battles.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Should_ReturnTournamentBattles_When_AdministratorConsults()
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        Assert.IsFalse(battle.PlayerA.UpdateElo(1250).HasErrors);
+        Assert.IsFalse(battle.PlayerB.UpdateElo(1180).HasErrors);
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _battles.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+                filter.TournamentId == tournament.Id && filter.Status == null && filter.Round == null
+                && filter.PlayerId == null)))
+            .Returns([battle]);
+
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(battles);
+        var response = battles.Single();
+        Assert.AreEqual(battle.Id, response.Id);
+        Assert.AreEqual(1, response.Round);
+        Assert.AreEqual(battle.PlayerA.Nickname, response.PlayerA.Nickname);
+        Assert.AreEqual(1250, response.PlayerA.Elo);
+        Assert.AreEqual(battle.PlayerB.Nickname, response.PlayerB.Nickname);
+        Assert.AreEqual(1180, response.PlayerB.Elo);
+        Assert.AreEqual("Pending", response.Status);
+        Assert.AreEqual(battle.CurrentPlayer!.Nickname, response.CurrentPlayerNickname);
+        Assert.IsNull(response.WinnerNickname);
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,

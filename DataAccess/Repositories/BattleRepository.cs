@@ -21,6 +21,11 @@ public class BattleRepository(FarmeOrtDbContext context) : IBattleRepository
             .FirstOrDefault(battle => battle.Id == id);
     }
 
+    public IReadOnlyList<Battle> GetAll(BattleFilter filter)
+    {
+        throw new NotImplementedException();
+    }
+
     public void AddLaunch(SkillLaunch launch)
     {
         context.SkillLaunches.Add(launch);
