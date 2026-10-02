@@ -8,6 +8,12 @@ namespace BusinessLogic;
 public class BattleService(IBattleRepository battleRepository, ISkillRepository skillRepository,
     IPlayerSkillRepository playerSkillRepository) : IBattleService
 {
+    public (ResolveBattleResponse? Response, Notification Notification) ResolveBattle(Guid actorId, Guid battleId,
+        ResolveBattleRequest request)
+    {
+        throw new NotImplementedException();
+    }
+
     public (LaunchSkillResponse? Response, Notification Notification) LaunchSkill(Guid actorId, Guid battleId,
         LaunchSkillRequest request)
     {
