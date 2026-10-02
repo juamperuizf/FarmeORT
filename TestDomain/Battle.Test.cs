@@ -13,7 +13,7 @@ public class BattleTests
     public void Should_RecordLaunchAndSwitchTurn_When_CurrentPlayerUsesDeclaredSkill()
     {
         var battle = CreateBattle();
-        var player = battle.CurrentPlayer;
+        var player = battle.CurrentPlayer!;
         var skill = CreateSkill("SKILL1");
         var declaration = PlayerSkill.Create(player, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
         var launchedAt = new DateTime(2026, 10, 2, 18, 0, 0, DateTimeKind.Utc);

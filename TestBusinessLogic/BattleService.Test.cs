@@ -20,7 +20,7 @@ public class BattleServiceTests
     public void Should_SaveLaunchAndReturnNextTurn_When_PlayerUsesDeclaredSkill()
     {
         var battle = CreateBattle();
-        var player = battle.CurrentPlayer;
+        var player = battle.CurrentPlayer!;
         var skill = CreateSkill();
         var declaration = PlayerSkill.Create(player, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
         _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);

@@ -6,6 +6,16 @@ public class SkillLaunch
     {
     }
 
+    internal SkillLaunch(Battle battle, int turnNumber, User player, Skill skill, DateTime launchedAt)
+    {
+        Id = Guid.NewGuid();
+        Battle = battle;
+        TurnNumber = turnNumber;
+        Player = player;
+        Skill = skill;
+        LaunchedAt = launchedAt;
+    }
+
     public Guid Id { get; private set; }
 
     public Battle Battle { get; private set; } = null!;
