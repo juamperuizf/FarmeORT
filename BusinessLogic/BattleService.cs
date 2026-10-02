@@ -93,7 +93,8 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
-        var battles = battleRepository.GetAll(new BattleFilter(tournament.Id));
+        BattleStatus? status = query.Status is null ? null : Enum.Parse<BattleStatus>(query.Status, true);
+        var battles = battleRepository.GetAll(new BattleFilter(tournament.Id, status, query.Round, query.PlayerId));
         return (battles.Select(ToResponse).ToList(), notification);
     }
 
