@@ -410,4 +410,22 @@ public class UserServiceTests
         Assert.AreEqual("oldnick", user.Nickname);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnConflictsWithoutSaving_When_EmailAndNicknameBelongToAnotherUser()
+    {
+        var user = CreateExistingUser();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        _userRepository.Setup(r => r.ExistsByEmail("bruno@mail.com", user.Id)).Returns(true);
+        _userRepository.Setup(r => r.ExistsByNickname("brunop", user.Id)).Returns(true);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), user.Id, ValidUpdateRequest());
+
+        Assert.IsNull(updated);
+        Assert.HasCount(2, notification.Errors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        Assert.AreEqual("oldnick", user.Nickname);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
 }
