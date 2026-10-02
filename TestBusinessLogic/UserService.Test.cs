@@ -13,6 +13,8 @@ public class UserServiceTests
 {
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IPasswordHasher> _passwordHasher = new();
+    private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<ITournamentRepository> _tournamentRepository = new();
 
     private static RegisterUserRequest ValidRequest()
     {
@@ -41,6 +43,28 @@ public class UserServiceTests
         return user;
     }
 
+    private static Tournament CreateTournament(User organizer)
+    {
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+        Assert.IsNotNull(tournament);
+        return tournament;
+    }
+
+    private static void SetTournamentStatus(Tournament tournament, TournamentStatus status)
+    {
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+    }
+
+    private static Enrollment CreateEnrollment(User player, Tournament tournament,
+        EnrollmentStatus status = EnrollmentStatus.Accepted)
+    {
+        var (enrollment, _) = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []);
+        Assert.IsNotNull(enrollment);
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+        return enrollment;
+    }
+
     private static UpdateUserRequest ValidUpdateRequest(string role = "Player")
     {
         return new UpdateUserRequest("Bruno", "Perez", "bruno@mail.com", "brunop", new DateOnly(2005, 3, 15), role);
@@ -48,7 +72,8 @@ public class UserServiceTests
 
     private UserService CreateService()
     {
-        return new UserService(_userRepository.Object, _passwordHasher.Object);
+        return new UserService(_userRepository.Object, _passwordHasher.Object, _enrollmentRepository.Object,
+            _tournamentRepository.Object);
     }
 
     [TestMethod]
@@ -443,6 +468,30 @@ public class UserServiceTests
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Validation));
         Assert.AreEqual("Old", user.Name);
         Assert.AreEqual("oldnick@mail.com", user.Email);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_ReturnConflictWithoutSaving_When_RoleChangesAndPlayerHasAcceptedEnrollmentInActiveTournament(
+        TournamentStatus status)
+    {
+        var player = CreateExistingUser();
+        var tournament = CreateTournament(CreateExistingUser(Role.Organizer, "organizer"));
+        var enrollment = CreateEnrollment(player, tournament);
+        SetTournamentStatus(tournament, status);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(player.Id)).Returns([enrollment]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(player.Id)).Returns([]);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), player.Id, ValidUpdateRequest("Organizer"));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(Role.Player, player.Role);
+        Assert.AreEqual("oldnick", player.Nickname);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
 }

@@ -12,6 +12,8 @@ public interface ITournamentRepository
 
     Tournament? GetById(Guid id);
 
+    IReadOnlyList<Tournament> GetByOrganizerId(Guid organizerId);
+
     void Update(Tournament tournament);
 
     void AddRound(Round round);

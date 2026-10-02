@@ -7,7 +7,8 @@ using Models;
 
 namespace BusinessLogic;
 
-public class UserService(IUserRepository userRepository, IPasswordHasher passwordHasher) : IUserService
+public class UserService(IUserRepository userRepository, IPasswordHasher passwordHasher,
+    IEnrollmentRepository enrollmentRepository, ITournamentRepository tournamentRepository) : IUserService
 {
     private const int MinimumPasswordLength = 15;
     private const int MaximumPasswordLength = 25;
@@ -65,6 +66,13 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         if(conflicts.HasErrors)
         {
             return (null, conflicts);
+        }
+
+        if(role != user.Role)
+        {
+            var enrollments = enrollmentRepository.GetByPlayerId(id);
+            var organizedTournaments = tournamentRepository.GetByOrganizerId(id);
+            _ = (enrollments, organizedTournaments);
         }
 
         var notification = user.Update(request.Name, request.LastName, request.Email, request.Nickname,
