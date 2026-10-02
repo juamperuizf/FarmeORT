@@ -20,7 +20,12 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public (User? User, Notification Notification) CreateUser(CreateUserRequest request)
     {
-        var role = Enum.Parse<Role>(request.Role, true);
+        if(!Enum.TryParse<Role>(request.Role, true, out var role) || !Enum.IsDefined(role))
+        {
+            var notification = new Notification();
+            notification.AddError("Role is not valid.");
+            return (null, notification);
+        }
 
         return CreateAccount(request.Name, request.LastName, request.Email, request.Nickname, request.Password,
             request.BirthDate, role);
