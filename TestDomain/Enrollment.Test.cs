@@ -226,4 +226,37 @@ public class EnrollmentTest
 
         Assert.IsFalse(notification.HasErrors);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_RejectRoleChange_When_EnrollmentIsAcceptedInActiveTournament(TournamentStatus tournamentStatus)
+    {
+        var enrollment = CreateEnrollment();
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament, tournamentStatus);
+
+        var notification = enrollment.ValidateRoleChange();
+
+        Assert.AreEqual(Domain.Shared.Validation.NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
+    }
+
+    [TestMethod]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Finished)]
+    [DataRow(EnrollmentStatus.Accepted, TournamentStatus.Cancelled)]
+    [DataRow(EnrollmentStatus.Eliminated, TournamentStatus.Open)]
+    [DataRow(EnrollmentStatus.Eliminated, TournamentStatus.InProgress)]
+    [DataRow(EnrollmentStatus.Cancelled, TournamentStatus.Open)]
+    [DataRow(EnrollmentStatus.Cancelled, TournamentStatus.InProgress)]
+    public void Should_AllowRoleChange_When_EnrollmentIsResolvedOrTournamentIsClosed(EnrollmentStatus status,
+        TournamentStatus tournamentStatus)
+    {
+        var enrollment = CreateEnrollment();
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament, tournamentStatus);
+
+        var notification = enrollment.ValidateRoleChange();
+
+        Assert.IsFalse(notification.HasErrors);
+    }
 }

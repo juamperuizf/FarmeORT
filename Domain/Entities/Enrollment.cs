@@ -75,6 +75,11 @@ public class Enrollment
         return notification;
     }
 
+    public Notification ValidateRoleChange()
+    {
+        throw new NotImplementedException();
+    }
+
     private static void ValidateAcceptedStatus(EnrollmentStatus status, Notification notification)
     {
         if(status != EnrollmentStatus.Accepted)
