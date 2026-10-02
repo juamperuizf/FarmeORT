@@ -166,6 +166,23 @@ public class BattleTests
     }
 
     [TestMethod]
+    public void Should_KeepResolutionCommentAndEloChanges_InBattleHistory()
+    {
+        var battle = CreateBattle();
+        Assert.IsNull(battle.Comment);
+        Assert.IsNull(battle.EloChangePlayerA);
+        Assert.IsNull(battle.EloChangePlayerB);
+
+        var notification = battle.Resolve(battle.PlayerA.Id,
+            "  The opponent did not appear for the battle.  ", 16, -16);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual("The opponent did not appear for the battle.", battle.Comment);
+        Assert.AreEqual(16, battle.EloChangePlayerA);
+        Assert.AreEqual(-16, battle.EloChangePlayerB);
+    }
+
+    [TestMethod]
     public void Should_FinishArbitrationBattle_When_OrganizerChoosesWinner()
     {
         var battle = CreateBattle();
