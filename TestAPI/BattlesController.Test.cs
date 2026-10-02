@@ -50,6 +50,19 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
+    public void Should_ReturnUnauthorized_When_BattleResolutionTokenIsMissing()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/resolve");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+    }
+
+    [TestMethod]
     public void Should_ReturnLaunchResult_When_PlayerPostsDeclaredSkill()
     {
         var playerId = Guid.NewGuid();
