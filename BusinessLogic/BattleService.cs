@@ -86,9 +86,9 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
-        if(actorRole == Role.Organizer && tournament.Organizer.Id != actorId)
+        if(!CanConsultBattles(actorId, actorRole, tournament))
         {
-            notification.AddError("Only the tournament organizer can consult its battles.",
+            notification.AddError("The user cannot consult the battles of this tournament.",
                 NotificationErrorKind.Forbidden);
             return (null, notification);
         }
@@ -138,6 +138,17 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         battleRepository.AddLaunch(launch!);
         return (new LaunchSkillResponse(launch!.TurnNumber, battle.Status.ToString(),
             battle.CurrentPlayer?.Nickname), notification);
+    }
+
+    private bool CanConsultBattles(Guid actorId, Role actorRole, Tournament tournament)
+    {
+        return actorRole switch
+        {
+            Role.Administrator => true,
+            Role.Organizer => tournament.Organizer.Id == actorId,
+            _ => enrollmentRepository.GetAll(new EnrollmentFilter(playerId: actorId, tournamentId: tournament.Id))
+                .Any(enrollment => enrollment.Status is EnrollmentStatus.Accepted or EnrollmentStatus.Eliminated)
+        };
     }
 
     private static BattleResponse ToResponse(Battle battle)
