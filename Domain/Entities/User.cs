@@ -64,6 +64,19 @@ public class User
         return (user, notification);
     }
 
+    public Notification UpdateElo(int newElo)
+    {
+        var notification = new Notification();
+        if(newElo < 100)
+        {
+            notification.AddError("Elo cannot be below 100.");
+            return notification;
+        }
+
+        Elo = newElo;
+        return notification;
+    }
+
     private static void ValidateName(string value, Notification notification)
     {
         if(string.IsNullOrWhiteSpace(value))
