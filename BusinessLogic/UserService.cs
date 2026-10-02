@@ -33,6 +33,13 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public (User? User, Notification Notification) UpdateUser(Guid actorId, Guid id, UpdateUserRequest request)
     {
+        if(actorId == id)
+        {
+            var forbidden = new Notification();
+            forbidden.AddError("An administrator cannot modify their own user.", NotificationErrorKind.Forbidden);
+            return (null, forbidden);
+        }
+
         var user = userRepository.GetById(id)!;
         var role = Enum.Parse<Role>(request.Role, true);
 
