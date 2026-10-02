@@ -212,4 +212,27 @@ public class UserRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "brunog" }, users.Select(user => user.Nickname).ToArray());
     }
+
+    [TestMethod]
+    public void Should_CombineFiltersWithAnd_When_SeveralFiltersAreGiven()
+    {
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "anag"));
+        _repository.Add(CreateNamedUser("Mariana", "Diaz", "mari"));
+        _repository.Add(CreateNamedUser("Bruno", "Gomes", "brunog"));
+
+        var users = _repository.GetAll(new UserFilter("ana", "gom", null));
+
+        CollectionAssert.AreEqual(new[] { "anag" }, users.Select(user => user.Nickname).ToArray());
+    }
+
+    [TestMethod]
+    public void Should_IgnoreBlankFilters_When_FiltersAreWhitespace()
+    {
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "anag"));
+        _repository.Add(CreateNamedUser("Bruno", "Gomes", "brunog"));
+
+        var users = _repository.GetAll(new UserFilter(" ", string.Empty, "  "));
+
+        Assert.HasCount(2, users);
+    }
 }
