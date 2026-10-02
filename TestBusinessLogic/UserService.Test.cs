@@ -292,4 +292,35 @@ public class UserServiceTests
         _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
         _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithoutHashing_When_EmailAndNicknameAreAlreadyRegistered()
+    {
+        _userRepository.Setup(r => r.ExistsByEmail("bruno@mail.com")).Returns(true);
+        _userRepository.Setup(r => r.ExistsByNickname("brunop")).Returns(true);
+        var service = CreateService();
+
+        var (user, notification) = service.CreateUser(ValidCreateRequest());
+
+        Assert.IsNull(user);
+        Assert.HasCount(2, notification.Errors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
+        _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnValidationErrorsWithoutSaving_When_CreatedUserDataIsInvalid()
+    {
+        var service = CreateService();
+
+        var (user, notification) = service.CreateUser(new CreateUserRequest("Bruno", "Perez", "not-an-email",
+            "brunop", "weak", new DateOnly(2005, 3, 15), "Organizer"));
+
+        Assert.IsNull(user);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Validation));
+        _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
+        _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
+    }
 }
