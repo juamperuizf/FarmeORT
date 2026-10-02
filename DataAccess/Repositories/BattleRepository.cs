@@ -23,7 +23,16 @@ public class BattleRepository(FarmeOrtDbContext context) : IBattleRepository
 
     public IReadOnlyList<Battle> GetAll(BattleFilter filter)
     {
-        throw new NotImplementedException();
+        return context.Battles.AsNoTracking()
+            .Include(battle => battle.PlayerA)
+            .Include(battle => battle.PlayerB)
+            .Include(battle => battle.CurrentPlayer)
+            .Include(battle => battle.Winner)
+            .Include(battle => battle.Round)
+            .Where(battle => battle.Round.Tournament.Id == filter.TournamentId)
+            .OrderBy(battle => battle.Round.Number)
+            .ThenBy(battle => battle.Id)
+            .ToList();
     }
 
     public void AddLaunch(SkillLaunch launch)
