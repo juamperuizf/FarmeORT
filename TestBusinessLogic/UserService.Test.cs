@@ -376,4 +376,19 @@ public class UserServiceTests
         Assert.AreEqual("admin", administrator.Nickname);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundWithoutSaving_When_UserToUpdateDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(id)).Returns((User?)null);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), id, ValidUpdateRequest());
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
 }
