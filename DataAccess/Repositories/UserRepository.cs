@@ -33,6 +33,14 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 
     public IReadOnlyList<User> GetAll(UserFilter filter)
     {
-        return context.Users.OrderBy(user => user.Nickname).ToList();
+        var users = context.Users.AsQueryable();
+
+        if(!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            var name = filter.Name.ToUpperInvariant();
+            users = users.Where(user => user.Name.ToUpper().Contains(name));
+        }
+
+        return users.OrderBy(user => user.Nickname).ToList();
     }
 }
