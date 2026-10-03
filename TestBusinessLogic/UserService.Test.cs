@@ -15,6 +15,7 @@ public class UserServiceTests
     private readonly Mock<IPasswordHasher> _passwordHasher = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
+    private readonly Mock<IBattleRepository> _battleRepository = new();
 
     private static RegisterUserRequest ValidRequest()
     {
@@ -73,7 +74,7 @@ public class UserServiceTests
     private UserService CreateService()
     {
         return new UserService(_userRepository.Object, _passwordHasher.Object, _enrollmentRepository.Object,
-            _tournamentRepository.Object);
+            _tournamentRepository.Object, _battleRepository.Object);
     }
 
     [TestMethod]
@@ -561,5 +562,26 @@ public class UserServiceTests
         _enrollmentRepository.Verify(r => r.GetByPlayerId(It.IsAny<Guid>()), Times.Never);
         _tournamentRepository.Verify(r => r.GetByOrganizerId(It.IsAny<Guid>()), Times.Never);
         _userRepository.Verify(r => r.Update(player), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_DeactivateUserAndSaveOnce_When_UserHasNoActiveCommitments()
+    {
+        var user = CreateExistingUser();
+        var administratorId = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(user.Id)).Returns([]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(user.Id)).Returns([]);
+        _battleRepository.Setup(r => r.GetUnresolvedByPlayerId(user.Id)).Returns([]);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(administratorId, user.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsFalse(user.IsActive);
+        Assert.AreEqual("oldnick", user.Nickname);
+        Assert.AreEqual("oldnick@mail.com", user.Email);
+        Assert.AreEqual(1450, user.Elo);
+        _userRepository.Verify(r => r.Update(user), Times.Once);
     }
 }

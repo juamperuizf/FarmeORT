@@ -50,6 +50,11 @@ public class BattleRepository(FarmeOrtDbContext context) : IBattleRepository
         return battles.OrderBy(battle => battle.Round.Number).ThenBy(battle => battle.Id).ToList();
     }
 
+    public IReadOnlyList<Battle> GetUnresolvedByPlayerId(Guid playerId)
+    {
+        throw new NotImplementedException();
+    }
+
     public void AddLaunch(SkillLaunch launch)
     {
         context.SkillLaunches.Add(launch);

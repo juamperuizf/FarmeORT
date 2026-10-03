@@ -8,7 +8,8 @@ using Models;
 namespace BusinessLogic;
 
 public class UserService(IUserRepository userRepository, IPasswordHasher passwordHasher,
-    IEnrollmentRepository enrollmentRepository, ITournamentRepository tournamentRepository) : IUserService
+    IEnrollmentRepository enrollmentRepository, ITournamentRepository tournamentRepository,
+    IBattleRepository battleRepository) : IUserService
 {
     private const int MinimumPasswordLength = 15;
     private const int MaximumPasswordLength = 25;
@@ -101,6 +102,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public Notification DeleteUser(Guid actorId, Guid id)
     {
+        _ = battleRepository;
         throw new NotImplementedException();
     }
 

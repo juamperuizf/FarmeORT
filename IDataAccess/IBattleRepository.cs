@@ -8,6 +8,8 @@ public interface IBattleRepository
 
     IReadOnlyList<Battle> GetAll(BattleFilter filter);
 
+    IReadOnlyList<Battle> GetUnresolvedByPlayerId(Guid playerId);
+
     void AddLaunch(SkillLaunch launch);
 
     void SaveResolution();
