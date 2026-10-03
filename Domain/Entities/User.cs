@@ -48,7 +48,7 @@ public class User
 
     public void Deactivate()
     {
-        throw new NotImplementedException();
+        IsActive = false;
     }
 
     public static (User? User, Notification Notification) Create(string name, string surname, string email,

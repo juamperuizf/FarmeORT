@@ -102,8 +102,13 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public Notification DeleteUser(Guid actorId, Guid id)
     {
+        var user = userRepository.GetById(id)!;
         _ = battleRepository;
-        throw new NotImplementedException();
+
+        user.Deactivate();
+        userRepository.Update(user);
+
+        return new Notification();
     }
 
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
