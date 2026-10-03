@@ -150,7 +150,14 @@ public class Battle
 
     public Notification ValidateActiveCommitment()
     {
-        throw new NotImplementedException();
+        var notification = new Notification();
+        if(Status == BattleStatus.Pending || Status == BattleStatus.Arbitration)
+        {
+            notification.AddError($"The user has an unresolved battle in tournament '{Round.Tournament.Name}'.",
+                NotificationErrorKind.Conflict);
+        }
+
+        return notification;
     }
 
     internal void CancelByTournament()

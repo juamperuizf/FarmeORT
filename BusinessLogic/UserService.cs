@@ -107,9 +107,12 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
             return notFound;
         }
 
-        _ = battleRepository;
-
         var commitments = ValidateActiveCommitments(id);
+        foreach(var battle in battleRepository.GetUnresolvedByPlayerId(id))
+        {
+            commitments.Merge(battle.ValidateActiveCommitment());
+        }
+
         if(commitments.HasErrors)
         {
             return commitments;
