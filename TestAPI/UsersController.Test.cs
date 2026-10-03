@@ -597,4 +597,24 @@ public class UsersControllerTests
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         _userRepository.Verify(repository => repository.Update(It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnNoContent_When_AdministratorDeletesUser()
+    {
+        var administratorId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        _userService.Setup(service => service.DeleteUser(administratorId, userId)).Returns(new Notification());
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TokenFor(administratorId, Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Delete, $"/api/users/{userId}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, result.StatusCode);
+        Assert.AreEqual(0, result.Content.ReadAsStream().Length);
+        _userService.Verify(service => service.DeleteUser(administratorId, userId), Times.Once);
+    }
 }

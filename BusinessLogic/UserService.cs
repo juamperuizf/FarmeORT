@@ -99,6 +99,11 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         return (user, notification);
     }
 
+    public Notification DeleteUser(Guid actorId, Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
     {
         var filter = new UserFilter(query.Name, query.LastName, query.Nickname);

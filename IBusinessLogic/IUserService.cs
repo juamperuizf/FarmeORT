@@ -12,6 +12,8 @@ public interface IUserService
 
     (User? User, Notification Notification) UpdateUser(Guid actorId, Guid id, UpdateUserRequest request);
 
+    Notification DeleteUser(Guid actorId, Guid id);
+
     IReadOnlyList<User> GetUsers(GetUsersQuery query);
 
     (User? User, Notification Notification) GetUser(Guid id);
