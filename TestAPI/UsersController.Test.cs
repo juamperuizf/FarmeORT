@@ -3,8 +3,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DataAccess.Security;
+using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -28,6 +30,7 @@ public class UsersControllerTests
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
+    private readonly Mock<IBattleRepository> _battleRepository = new();
 
     private static User CreateUser(string nickname = "ana", Role role = Role.Player)
     {
@@ -81,6 +84,7 @@ public class UsersControllerTests
             builder.Services.AddSingleton(_userRepository.Object);
             builder.Services.AddSingleton(_enrollmentRepository.Object);
             builder.Services.AddSingleton(_tournamentRepository.Object);
+            builder.Services.AddSingleton(_battleRepository.Object);
         }
         else
         {
@@ -672,5 +676,61 @@ public class UsersControllerTests
             JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "User deletion was rejected." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public void Should_ReturnNoContentAndDeactivateUser_When_DeleteUserDependenciesAreComposed()
+    {
+        var user = CreateUser("player", Role.Player);
+        _userRepository.Setup(repository => repository.GetById(user.Id)).Returns(user);
+        _enrollmentRepository.Setup(repository => repository.GetByPlayerId(user.Id)).Returns([]);
+        _tournamentRepository.Setup(repository => repository.GetByOrganizerId(user.Id)).Returns([]);
+        _battleRepository.Setup(repository => repository.GetUnresolvedByPlayerId(user.Id)).Returns([]);
+        using var app = CreateApplication(true);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Delete, $"/api/users/{user.Id}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, result.StatusCode);
+        Assert.IsFalse(user.IsActive);
+        _userRepository.Verify(repository => repository.Update(user), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictAndKeepUserActive_When_ComposedDeletionHasUnresolvedBattle()
+    {
+        var player = CreateUser("player", Role.Player);
+        var battle = CreateBattleOf(player);
+        _userRepository.Setup(repository => repository.GetById(player.Id)).Returns(player);
+        _enrollmentRepository.Setup(repository => repository.GetByPlayerId(player.Id)).Returns([]);
+        _tournamentRepository.Setup(repository => repository.GetByOrganizerId(player.Id)).Returns([]);
+        _battleRepository.Setup(repository => repository.GetUnresolvedByPlayerId(player.Id)).Returns([battle]);
+        using var app = CreateApplication(true);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Delete, $"/api/users/{player.Id}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
+        Assert.IsTrue(player.IsActive);
+        _userRepository.Verify(repository => repository.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    private static Battle CreateBattleOf(User player)
+    {
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateUser("organizer", Role.Organizer));
+        var players = new List<User> { player };
+        players.AddRange(new[] { "second", "third", "fourth" }.Select(nickname => CreateUser(nickname, Role.Player)));
+        var random = new Mock<IRandomPlayerSelector>();
+        random.Setup(selector => selector.Select(It.IsAny<User>(), It.IsAny<User>()))
+            .Returns((User first, User _) => first);
+        var round = tournament!.GenerateRound(players, new EloDescendingPairing(), random.Object).Round!;
+        return round.Battles.Single(battle => battle.PlayerA.Id == player.Id || battle.PlayerB.Id == player.Id);
     }
 }

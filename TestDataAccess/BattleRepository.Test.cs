@@ -287,11 +287,15 @@ public class BattleRepositoryTests
 
         var battles = repository.GetUnresolvedByPlayerId(participantId);
 
-        Assert.AreEqual(expected ? 1 : 0, battles.Count);
         if(expected)
         {
+            Assert.HasCount(1, battles);
             Assert.AreEqual(battleId, battles.Single().Id);
             Assert.AreEqual("Copa FarmeORT", battles.Single().Round.Tournament.Name);
+        }
+        else
+        {
+            Assert.IsEmpty(battles);
         }
 
         Assert.IsEmpty(repository.GetUnresolvedByPlayerId(outsiderId));
