@@ -1,4 +1,6 @@
 using Domain.Elo;
+using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -8,7 +10,7 @@ namespace BusinessLogic;
 
 public class BattleService(IBattleRepository battleRepository, ISkillRepository skillRepository,
     IPlayerSkillRepository playerSkillRepository, IEnrollmentRepository enrollmentRepository,
-    IEloCalculator eloCalculator) : IBattleService
+    ITournamentRepository tournamentRepository, IEloCalculator eloCalculator) : IBattleService
 {
     public (ResolveBattleResponse? Response, Notification Notification) ResolveBattle(Guid actorId, Guid battleId,
         ResolveBattleRequest request)
@@ -67,6 +69,57 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             battle.PlayerA.Elo, battle.PlayerB.Elo), notification);
     }
 
+    public (IReadOnlyList<BattleResponse>? Battles, Notification Notification) GetBattles(Guid actorId,
+        Role actorRole, GetBattlesQuery query)
+    {
+        var notification = new Notification();
+        if(query.TournamentId is null || query.TournamentId == Guid.Empty)
+        {
+            notification.AddError("Tournament id is required.");
+            return (null, notification);
+        }
+
+        var (status, filterNotification) = ValidateFilters(query);
+        if(filterNotification.HasErrors)
+        {
+            return (null, filterNotification);
+        }
+
+        var tournament = tournamentRepository.GetById(query.TournamentId.Value);
+        if(tournament is null)
+        {
+            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
+        if(!CanConsultBattles(actorId, actorRole, tournament))
+        {
+            return (null, CannotConsultBattles());
+        }
+
+        var battles = battleRepository.GetAll(new BattleFilter(tournament.Id, status, query.Round, query.PlayerId));
+        return (battles.Select(ToResponse).ToList(), notification);
+    }
+
+    public (BattleDetailResponse? Battle, Notification Notification) GetBattle(Guid actorId, Role actorRole,
+        Guid battleId)
+    {
+        var notification = new Notification();
+        var battle = battleRepository.GetById(battleId);
+        if(battle is null)
+        {
+            notification.AddError("Battle was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
+        if(!CanConsultBattles(actorId, actorRole, battle.Round.Tournament))
+        {
+            return (null, CannotConsultBattles());
+        }
+
+        return (ToDetailResponse(battle), notification);
+    }
+
     public (LaunchSkillResponse? Response, Notification Notification) LaunchSkill(Guid actorId, Guid battleId,
         LaunchSkillRequest request)
     {
@@ -102,5 +155,74 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         battleRepository.AddLaunch(launch!);
         return (new LaunchSkillResponse(launch!.TurnNumber, battle.Status.ToString(),
             battle.CurrentPlayer?.Nickname), notification);
+    }
+
+    private static (BattleStatus? Status, Notification Notification) ValidateFilters(GetBattlesQuery query)
+    {
+        var notification = new Notification();
+        BattleStatus? status = null;
+        if(query.Status is not null)
+        {
+            if(Enum.TryParse<BattleStatus>(query.Status, true, out var parsed) && Enum.IsDefined(parsed))
+            {
+                status = parsed;
+            }
+            else
+            {
+                notification.AddError("Battle status is invalid.");
+            }
+        }
+
+        if(query.Round < 1)
+        {
+            notification.AddError("Round must be at least 1.");
+        }
+
+        return (status, notification);
+    }
+
+    private bool CanConsultBattles(Guid actorId, Role actorRole, Tournament tournament)
+    {
+        return actorRole switch
+        {
+            Role.Administrator => true,
+            Role.Organizer => tournament.Organizer.Id == actorId,
+            _ => enrollmentRepository.GetAll(new EnrollmentFilter(playerId: actorId, tournamentId: tournament.Id))
+                .Any(enrollment => enrollment.Status is EnrollmentStatus.Accepted or EnrollmentStatus.Eliminated)
+        };
+    }
+
+    private static Notification CannotConsultBattles()
+    {
+        var notification = new Notification();
+        notification.AddError("The user cannot consult the battles of this tournament.",
+            NotificationErrorKind.Forbidden);
+        return notification;
+    }
+
+    private static BattleDetailResponse ToDetailResponse(Battle battle)
+    {
+        var launches = battle.Launches.OrderBy(launch => launch.TurnNumber).Select(ToLaunchResponse).ToList();
+        return new BattleDetailResponse(battle.Id, battle.Round.Number, ToSummary(battle.PlayerA),
+            ToSummary(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
+            battle.Winner?.Nickname, battle.Comment, battle.EloChangePlayerA, battle.EloChangePlayerB, launches);
+    }
+
+    private static SkillLaunchResponse ToLaunchResponse(SkillLaunch launch)
+    {
+        return new SkillLaunchResponse(launch.TurnNumber, launch.Player.Nickname, launch.Skill.Id,
+            launch.Skill.Name, launch.LaunchedAt);
+    }
+
+    private static BattleResponse ToResponse(Battle battle)
+    {
+        return new BattleResponse(battle.Id, battle.Round.Number, ToSummary(battle.PlayerA),
+            ToSummary(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
+            battle.Winner?.Nickname);
+    }
+
+    private static PlayerSummaryResponse ToSummary(User player)
+    {
+        return new PlayerSummaryResponse(player.Nickname, player.Elo);
     }
 }

@@ -1,3 +1,4 @@
+using Domain.Enums;
 using Domain.Shared.Validation;
 using Models;
 
@@ -10,4 +11,10 @@ public interface IBattleService
 
     (ResolveBattleResponse? Response, Notification Notification) ResolveBattle(Guid actorId, Guid battleId,
         ResolveBattleRequest request);
+
+    (IReadOnlyList<BattleResponse>? Battles, Notification Notification) GetBattles(Guid actorId, Role actorRole,
+        GetBattlesQuery query);
+
+    (BattleDetailResponse? Battle, Notification Notification) GetBattle(Guid actorId, Role actorRole,
+        Guid battleId);
 }

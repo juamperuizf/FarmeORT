@@ -4,6 +4,7 @@ using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Matchmaking;
+using IDataAccess;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -125,6 +126,111 @@ public class BattleRepositoryTests
         Assert.AreEqual(BattleStatus.Arbitration, saved.Status);
         Assert.IsNull(saved.CurrentPlayer);
         Assert.HasCount(8, saved.Launches);
+    }
+
+    [TestMethod]
+    public void Should_ReturnOnlyBattlesOfTournament_When_RepositoryFiltersByTournament()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var first = SeedTwoRoundTournament(context, "TORNEO1", "first");
+        SeedTwoRoundTournament(context, "TORNEO2", "second");
+        var repository = new BattleRepository(context);
+
+        var battles = repository.GetAll(new BattleFilter(first.TournamentId));
+
+        CollectionAssert.AreEquivalent(first.BattleIds.ToList(), battles.Select(battle => battle.Id).ToList());
+        CollectionAssert.AreEqual(new[] { 1, 1, 2 }, battles.Select(battle => battle.Round.Number).ToArray());
+        Assert.IsTrue(battles.All(battle => battle.PlayerA.Nickname.StartsWith("first")
+            && battle.PlayerB.Nickname.StartsWith("first")));
+    }
+
+    [TestMethod]
+    public void Should_FilterBattlesByStatusRoundAndPlayer_When_FiltersAreGiven()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var seeded = SeedTwoRoundTournament(context, "TORNEO1", "first");
+        var repository = new BattleRepository(context);
+        var winnerId = seeded.FirstRoundWinnerIds[0];
+
+        var pending = repository.GetAll(new BattleFilter(seeded.TournamentId, BattleStatus.Pending));
+        var finished = repository.GetAll(new BattleFilter(seeded.TournamentId, BattleStatus.Finished));
+        var secondRound = repository.GetAll(new BattleFilter(seeded.TournamentId, round: 2));
+        var ofPlayer = repository.GetAll(new BattleFilter(seeded.TournamentId, playerId: winnerId));
+        var combined = repository.GetAll(new BattleFilter(seeded.TournamentId, BattleStatus.Finished, 1, winnerId));
+        var none = repository.GetAll(new BattleFilter(seeded.TournamentId, BattleStatus.Cancelled));
+
+        CollectionAssert.AreEqual(new[] { seeded.SecondRoundBattleId }, pending.Select(battle => battle.Id).ToArray());
+        CollectionAssert.AreEquivalent(seeded.FirstRoundBattleIds.ToList(), finished.Select(battle => battle.Id).ToList());
+        CollectionAssert.AreEqual(new[] { seeded.SecondRoundBattleId }, secondRound.Select(battle => battle.Id).ToArray());
+        Assert.HasCount(2, ofPlayer);
+        Assert.IsTrue(ofPlayer.All(battle => battle.PlayerA.Id == winnerId || battle.PlayerB.Id == winnerId));
+        Assert.HasCount(1, combined);
+        Assert.AreEqual(1, combined.Single().Round.Number);
+        Assert.IsEmpty(none);
+    }
+
+    [TestMethod]
+    public void Should_LoadWinnerCommentAndCurrentPlayer_When_BattlesAreReadWithoutTracking()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var seeded = SeedTwoRoundTournament(context, "TORNEO1", "first");
+        var repository = new BattleRepository(context);
+
+        var battles = repository.GetAll(new BattleFilter(seeded.TournamentId));
+
+        var finished = battles.Where(battle => battle.Status == BattleStatus.Finished).ToList();
+        Assert.HasCount(2, finished);
+        Assert.IsTrue(finished.All(battle => battle.Winner!.Id == battle.PlayerA.Id));
+        Assert.IsTrue(finished.All(battle => battle.CurrentPlayer is null));
+        var pending = battles.Single(battle => battle.Status == BattleStatus.Pending);
+        Assert.IsNull(pending.Winner);
+        Assert.IsNotNull(pending.CurrentPlayer);
+        Assert.AreEqual(0, context.ChangeTracker.Entries().Count());
+    }
+
+    private sealed record SeededTournament(Guid TournamentId, IReadOnlyList<Guid> BattleIds,
+        IReadOnlyList<Guid> FirstRoundBattleIds, Guid SecondRoundBattleId, IReadOnlyList<Guid> FirstRoundWinnerIds);
+
+    private static SeededTournament SeedTwoRoundTournament(FarmeOrtDbContext context, string code, string prefix)
+    {
+        var organizer = CreateUser($"{prefix}organizer", Role.Organizer);
+        var tournament = Tournament.Create(code, "Copa FarmeORT", "Tournament description for a battle",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+        var players = Enumerable.Range(1, 4).Select(number => CreateUser($"{prefix}player{number}", Role.Player))
+            .ToList();
+        var enrollments = players.Select(player => Enrollment.Create(player, tournament, DateTime.UtcNow,
+            false, tournament.Enrollments.Count, []).Enrollment!).ToList();
+        var selector = new Mock<IRandomPlayerSelector>();
+        selector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>()))
+            .Returns((User firstPlayer, User _) => firstPlayer);
+        var firstRound = tournament.GenerateRound(players, new EloDescendingPairing(), selector.Object).Round!;
+        foreach(var battle in firstRound.Battles)
+        {
+            Assert.IsFalse(battle.Resolve(battle.PlayerA.Id, "The opponent did not appear for the battle.",
+                16, -16).HasErrors);
+        }
+
+        var winners = firstRound.Battles.Select(battle => battle.PlayerA).ToList();
+        var secondRound = tournament.GenerateRound(winners, new EloDescendingPairing(), selector.Object).Round!;
+        context.Rounds.AddRange(firstRound, secondRound);
+        context.Enrollments.AddRange(enrollments);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        var firstRoundIds = firstRound.Battles.Select(battle => battle.Id).ToList();
+        return new SeededTournament(tournament.Id, [.. firstRoundIds, secondRound.Battles[0].Id], firstRoundIds,
+            secondRound.Battles[0].Id, winners.Select(winner => winner.Id).ToList());
     }
 
     private static List<Skill> SeedDeclaredSkillsForBothPlayers(FarmeOrtDbContext context, Battle battle)

@@ -25,6 +25,37 @@ public class BattlesController(IBattleService battleService) : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet]
+    [AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]
+    public IActionResult GetAll(Guid? tournamentId, BattleStatus? status, int? round, Guid? playerId)
+    {
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var role = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+        var query = new GetBattlesQuery(tournamentId, status?.ToString(), round, playerId);
+        var (battles, notification) = battleService.GetBattles(actorId, role, query);
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(battles);
+    }
+
+    [HttpGet("{id:guid}")]
+    [AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]
+    public IActionResult GetById(Guid id)
+    {
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var role = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+        var (battle, notification) = battleService.GetBattle(actorId, role, id);
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(battle);
+    }
+
     [HttpPost("{id:guid}/resolve")]
     [AuthorizationFilter(Role.Organizer)]
     public IActionResult ResolveBattle(Guid id, ResolveBattleRequest request)

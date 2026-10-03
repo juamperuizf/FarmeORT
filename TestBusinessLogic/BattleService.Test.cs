@@ -18,6 +18,7 @@ public class BattleServiceTests
     private readonly Mock<ISkillRepository> _skills = new();
     private readonly Mock<IPlayerSkillRepository> _declaredSkills = new();
     private readonly Mock<IEnrollmentRepository> _enrollments = new();
+    private readonly Mock<ITournamentRepository> _tournaments = new();
     private readonly Mock<IEloCalculator> _eloCalculator = new();
 
     [TestMethod]
@@ -133,10 +134,281 @@ public class BattleServiceTests
         _battles.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Should_ReturnValidationError_When_BattlesQueryHasNoTournamentId()
+    {
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery());
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        _battles.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_BattlesTournamentDoesNotExist()
+    {
+        var tournamentId = Guid.NewGuid();
+        _tournaments.Setup(repository => repository.GetById(tournamentId)).Returns((Tournament?)null);
+
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery(tournamentId));
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _battles.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Should_ReturnTournamentBattles_When_AdministratorConsults()
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        Assert.IsFalse(battle.PlayerA.UpdateElo(1250).HasErrors);
+        Assert.IsFalse(battle.PlayerB.UpdateElo(1180).HasErrors);
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _battles.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+                filter.TournamentId == tournament.Id && filter.Status == null && filter.Round == null
+                && filter.PlayerId == null)))
+            .Returns([battle]);
+
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(battles);
+        var response = battles.Single();
+        Assert.AreEqual(battle.Id, response.Id);
+        Assert.AreEqual(1, response.Round);
+        Assert.AreEqual(battle.PlayerA.Nickname, response.PlayerA.Nickname);
+        Assert.AreEqual(1250, response.PlayerA.Elo);
+        Assert.AreEqual(battle.PlayerB.Nickname, response.PlayerB.Nickname);
+        Assert.AreEqual(1180, response.PlayerB.Elo);
+        Assert.AreEqual("Pending", response.Status);
+        Assert.AreEqual(battle.CurrentPlayer!.Nickname, response.CurrentPlayerNickname);
+        Assert.IsNull(response.WinnerNickname);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbidden_When_OrganizerDoesNotOwnBattlesTournament()
+    {
+        var tournament = CreateBattle().Round.Tournament;
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Organizer,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        _battles.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Should_ReturnTournamentBattles_When_OrganizerOwnsTournament()
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _battles.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+            filter.TournamentId == tournament.Id))).Returns([battle]);
+
+        var (battles, notification) = CreateService().GetBattles(tournament.Organizer.Id, Role.Organizer,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(battle.Id, battles!.Single().Id);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Should_ReturnForbidden_When_PlayerHasNoActiveEnrollmentInBattlesTournament(bool hasCancelledEnrollment)
+    {
+        var tournament = CreateBattle().Round.Tournament;
+        var player = tournament.Enrollments[0].Player;
+        var enrollments = new List<Enrollment>();
+        if(hasCancelledEnrollment)
+        {
+            var cancelled = tournament.Enrollments[0];
+            typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(cancelled, EnrollmentStatus.Cancelled);
+            enrollments.Add(cancelled);
+        }
+
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollments.Setup(repository => repository.GetAll(It.Is<EnrollmentFilter>(filter =>
+            filter.PlayerId == player.Id && filter.TournamentId == tournament.Id))).Returns(enrollments);
+
+        var (battles, notification) = CreateService().GetBattles(player.Id, Role.Player,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        _battles.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(EnrollmentStatus.Accepted)]
+    [DataRow(EnrollmentStatus.Eliminated)]
+    public void Should_ReturnTournamentBattles_When_PlayerIsAcceptedOrEliminatedInTournament(
+        EnrollmentStatus status)
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        var enrollment = tournament.Enrollments.Single(item => item.Player.Id == battle.PlayerA.Id);
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollments.Setup(repository => repository.GetAll(It.Is<EnrollmentFilter>(filter =>
+            filter.PlayerId == battle.PlayerA.Id && filter.TournamentId == tournament.Id))).Returns([enrollment]);
+        _battles.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+            filter.TournamentId == tournament.Id))).Returns([battle]);
+
+        var (battles, notification) = CreateService().GetBattles(battle.PlayerA.Id, Role.Player,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(battle.Id, battles!.Single().Id);
+    }
+
+    [TestMethod]
+    public void Should_PassFiltersToRepository_When_BattlesQueryHasStatusRoundAndPlayer()
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _battles.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+                filter.TournamentId == tournament.Id && filter.Status == BattleStatus.Pending && filter.Round == 1
+                && filter.PlayerId == battle.PlayerA.Id)))
+            .Returns([battle]);
+
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery(tournament.Id, "Pending", 1, battle.PlayerA.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(battle.Id, battles!.Single().Id);
+        _battles.VerifyAll();
+    }
+
+    [TestMethod]
+    [DataRow("unknown", null)]
+    [DataRow("999", null)]
+    [DataRow(null, 0)]
+    [DataRow(null, -1)]
+    public void Should_ReturnValidationError_When_BattlesQueryFiltersAreInvalid(string? status, int? round)
+    {
+        var (battles, notification) = CreateService().GetBattles(Guid.NewGuid(), Role.Administrator,
+            new GetBattlesQuery(Guid.NewGuid(), status, round));
+
+        Assert.IsNull(battles);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        _tournaments.VerifyNoOtherCalls();
+        _battles.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_BattleDetailDoesNotExist()
+    {
+        var battleId = Guid.NewGuid();
+        _battles.Setup(repository => repository.GetById(battleId)).Returns((Battle?)null);
+
+        var (detail, notification) = CreateService().GetBattle(Guid.NewGuid(), Role.Administrator, battleId);
+
+        Assert.IsNull(detail);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbidden_When_OrganizerDoesNotOwnBattleDetailTournament()
+    {
+        var battle = CreateBattle();
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (detail, notification) = CreateService().GetBattle(Guid.NewGuid(), Role.Organizer, battle.Id);
+
+        Assert.IsNull(detail);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbidden_When_PlayerDoesNotParticipateInBattleDetailTournament()
+    {
+        var battle = CreateBattle();
+        var outsiderId = Guid.NewGuid();
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _enrollments.Setup(repository => repository.GetAll(It.Is<EnrollmentFilter>(filter =>
+            filter.PlayerId == outsiderId && filter.TournamentId == battle.Round.Tournament.Id))).Returns([]);
+
+        var (detail, notification) = CreateService().GetBattle(outsiderId, Role.Player, battle.Id);
+
+        Assert.IsNull(detail);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+    }
+
+    [TestMethod]
+    public void Should_ReturnBattleDetailWithLaunchesInTurnOrder_When_ActorCanConsultBattle()
+    {
+        var battle = CreateBattle();
+        var firstPlayer = battle.CurrentPlayer!;
+        var secondPlayer = battle.PlayerA.Id == firstPlayer.Id ? battle.PlayerB : battle.PlayerA;
+        var skill = CreateSkill();
+        var firstLaunchAt = new DateTime(2026, 10, 2, 18, 0, 0, DateTimeKind.Utc);
+        var secondLaunchAt = firstLaunchAt.AddMinutes(1);
+        var firstDeclaration = PlayerSkill.Create(firstPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill;
+        var secondDeclaration = PlayerSkill.Create(secondPlayer, skill, 3, new DateOnly(2026, 10, 2)).PlayerSkill;
+        Assert.IsFalse(battle.LaunchSkill(firstPlayer.Id, skill, firstDeclaration, firstLaunchAt).Notification.HasErrors);
+        Assert.IsFalse(battle.LaunchSkill(secondPlayer.Id, skill, secondDeclaration, secondLaunchAt).Notification.HasErrors);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (detail, notification) = CreateService().GetBattle(Guid.NewGuid(), Role.Administrator, battle.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(detail);
+        Assert.AreEqual(battle.Id, detail.Id);
+        Assert.AreEqual(1, detail.Round);
+        Assert.AreEqual(battle.PlayerA.Nickname, detail.PlayerA.Nickname);
+        Assert.AreEqual(battle.PlayerB.Nickname, detail.PlayerB.Nickname);
+        Assert.AreEqual("Pending", detail.Status);
+        Assert.AreEqual(firstPlayer.Nickname, detail.CurrentPlayerNickname);
+        Assert.IsNull(detail.WinnerNickname);
+        Assert.IsNull(detail.Comment);
+        Assert.IsNull(detail.EloChangePlayerA);
+        Assert.IsNull(detail.EloChangePlayerB);
+        Assert.HasCount(2, detail.Launches);
+        Assert.AreEqual(1, detail.Launches[0].TurnNumber);
+        Assert.AreEqual(firstPlayer.Nickname, detail.Launches[0].PlayerNickname);
+        Assert.AreEqual(skill.Id, detail.Launches[0].SkillId);
+        Assert.AreEqual(skill.Name, detail.Launches[0].SkillName);
+        Assert.AreEqual(firstLaunchAt, detail.Launches[0].LaunchedAt);
+        Assert.AreEqual(2, detail.Launches[1].TurnNumber);
+        Assert.AreEqual(secondPlayer.Nickname, detail.Launches[1].PlayerNickname);
+        Assert.AreEqual(secondLaunchAt, detail.Launches[1].LaunchedAt);
+    }
+
+    [TestMethod]
+    public void Should_ReturnResolutionData_When_BattleDetailIsFinished()
+    {
+        var battle = CreateBattle();
+        const string comment = "The opponent did not appear for the battle.";
+        Assert.IsFalse(battle.Resolve(battle.PlayerA.Id, comment, 16, -16).HasErrors);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (detail, notification) = CreateService().GetBattle(battle.Round.Tournament.Organizer.Id,
+            Role.Organizer, battle.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(detail);
+        Assert.AreEqual("Finished", detail.Status);
+        Assert.IsNull(detail.CurrentPlayerNickname);
+        Assert.AreEqual(battle.PlayerA.Nickname, detail.WinnerNickname);
+        Assert.AreEqual(comment, detail.Comment);
+        Assert.AreEqual(16, detail.EloChangePlayerA);
+        Assert.AreEqual(-16, detail.EloChangePlayerB);
+        Assert.IsEmpty(detail.Launches);
+    }
+
     private BattleService CreateService()
     {
         return new BattleService(_battles.Object, _skills.Object, _declaredSkills.Object,
-            _enrollments.Object, _eloCalculator.Object);
+            _enrollments.Object, _tournaments.Object, _eloCalculator.Object);
     }
 
     private static Battle CreateBattle()
