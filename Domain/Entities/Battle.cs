@@ -148,6 +148,11 @@ public class Battle
         return (launch, notification);
     }
 
+    public Notification ValidateActiveCommitment()
+    {
+        throw new NotImplementedException();
+    }
+
     internal void CancelByTournament()
     {
         if(Status == BattleStatus.Pending || Status == BattleStatus.Arbitration)

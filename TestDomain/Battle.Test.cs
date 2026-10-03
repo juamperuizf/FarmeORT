@@ -245,6 +245,33 @@ public class BattleTests
         Assert.AreSame(finished.PlayerA, finished.Winner);
     }
 
+    [TestMethod]
+    [DataRow(BattleStatus.Pending)]
+    [DataRow(BattleStatus.Arbitration)]
+    public void Should_ReportActiveCommitment_When_BattleIsUnresolved(BattleStatus status)
+    {
+        var battle = CreateBattle();
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, status);
+
+        var notification = battle.ValidateActiveCommitment();
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(status, battle.Status);
+    }
+
+    [TestMethod]
+    [DataRow(BattleStatus.Finished)]
+    [DataRow(BattleStatus.Cancelled)]
+    public void Should_ReportNoCommitment_When_BattleIsResolvedOrCancelled(BattleStatus status)
+    {
+        var battle = CreateBattle();
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, status);
+
+        var notification = battle.ValidateActiveCommitment();
+
+        Assert.IsFalse(notification.HasErrors);
+    }
+
     private static Battle CreateBattle(params Skill[] requiredSkills)
     {
         var organizer = CreateUser("organizer", Role.Organizer);
