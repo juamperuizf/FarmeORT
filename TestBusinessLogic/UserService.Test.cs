@@ -584,4 +584,18 @@ public class UserServiceTests
         Assert.AreEqual(1450, user.Elo);
         _userRepository.Verify(r => r.Update(user), Times.Once);
     }
+
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_AdministratorDeletesOwnUser()
+    {
+        var administrator = CreateExistingUser(Role.Administrator, "admin");
+        _userRepository.Setup(r => r.GetById(administrator.Id)).Returns(administrator);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(administrator.Id, administrator.Id);
+
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.IsTrue(administrator.IsActive);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
 }
