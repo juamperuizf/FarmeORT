@@ -71,17 +71,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
         if(role != user.Role)
         {
-            var commitments = new Notification();
-            foreach(var enrollment in enrollmentRepository.GetByPlayerId(id))
-            {
-                commitments.Merge(enrollment.ValidateActiveCommitment());
-            }
-
-            foreach(var tournament in tournamentRepository.GetByOrganizerId(id))
-            {
-                commitments.Merge(tournament.ValidateActiveOrganizerCommitment());
-            }
-
+            var commitments = ValidateActiveCommitments(id);
             if(commitments.HasErrors)
             {
                 return (null, commitments);
@@ -119,6 +109,12 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
         _ = battleRepository;
 
+        var commitments = ValidateActiveCommitments(id);
+        if(commitments.HasErrors)
+        {
+            return commitments;
+        }
+
         user.Deactivate();
         userRepository.Update(user);
 
@@ -142,6 +138,22 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         }
 
         return (user, notification);
+    }
+
+    private Notification ValidateActiveCommitments(Guid userId)
+    {
+        var commitments = new Notification();
+        foreach(var enrollment in enrollmentRepository.GetByPlayerId(userId))
+        {
+            commitments.Merge(enrollment.ValidateActiveCommitment());
+        }
+
+        foreach(var tournament in tournamentRepository.GetByOrganizerId(userId))
+        {
+            commitments.Merge(tournament.ValidateActiveOrganizerCommitment());
+        }
+
+        return commitments;
     }
 
     private static bool TryParseRole(string value, out Role role)
