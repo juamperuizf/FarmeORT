@@ -308,4 +308,16 @@ public class UserRepositoryTests
         Assert.IsTrue(_repository.ExistsByNickname("anag", Guid.NewGuid()));
         Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(CreateNamedUser("Otra", "Persona", "anag")));
     }
+
+    [TestMethod]
+    public void Should_ReturnNull_When_UserIsInactive()
+    {
+        var user = CreateNamedUser("Ana", "Gomez", "anag");
+        user.Deactivate();
+        _repository.Add(user);
+        _context.ChangeTracker.Clear();
+
+        Assert.IsNull(_repository.GetById(user.Id));
+        Assert.IsNull(_repository.GetByEmail("anag@mail.com"));
+    }
 }
