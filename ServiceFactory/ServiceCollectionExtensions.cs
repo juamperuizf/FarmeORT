@@ -4,6 +4,7 @@ using DataAccess.Randomization;
 using DataAccess.Repositories;
 using DataAccess.Security;
 using Domain.Battles;
+using Domain.Elo;
 using Domain.Matchmaking;
 using IBusinessLogic;
 using IDataAccess;
@@ -23,9 +24,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISkillRepository, SkillRepository>();
         services.AddScoped<IPlayerSkillRepository, PlayerSkillRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
+        services.AddScoped<IBattleRepository, BattleRepository>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenGenerator>(new JwtTokenGenerator(jwtSigningKey));
         services.AddSingleton<IMatchmakingStrategy, EloDescendingPairing>();
+        services.AddSingleton<IEloCalculator, StandardEloCalculator>();
         services.AddSingleton<IRandomPlayerSelector>(new RandomPlayerSelector(Random.Shared));
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();
@@ -35,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRequiredSkillService, RequiredSkillService>();
         services.AddScoped<IEnrollmentService, EnrollmentService>();
         services.AddScoped<IRoundService, RoundService>();
+        services.AddScoped<IBattleService, BattleService>();
 
         return services;
     }

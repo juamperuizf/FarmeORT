@@ -90,6 +90,7 @@ public class EnrollmentRepository(FarmeOrtDbContext context) : IEnrollmentReposi
     public IReadOnlyList<Enrollment> GetAcceptedByTournamentId(Guid tournamentId)
     {
         return context.Enrollments.Include(enrollment => enrollment.Player)
+            .Include(enrollment => enrollment.Tournament)
             .Where(enrollment => enrollment.Tournament.Id == tournamentId
                 && enrollment.Status == EnrollmentStatus.Accepted)
             .ToList();

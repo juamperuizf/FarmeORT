@@ -76,6 +76,19 @@ public class User
         return notification;
     }
 
+    public Notification UpdateElo(int newElo)
+    {
+        var notification = new Notification();
+        if(newElo < 100)
+        {
+            notification.AddError("Elo cannot be below 100.");
+            return notification;
+        }
+
+        Elo = newElo;
+        return notification;
+    }
+
     private static Notification ValidateData(string name, string surname, string email, string nickname,
         DateOnly birthday)
     {

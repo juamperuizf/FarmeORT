@@ -28,8 +28,18 @@ namespace DataAccess.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("CurrentPlayerId")
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("CurrentPlayerId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("EloChangePlayerA")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EloChangePlayerB")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("PlayerAId")
                         .HasColumnType("uniqueidentifier");
@@ -172,6 +182,39 @@ namespace DataAccess.Migrations
                     b.ToTable("Skills");
                 });
 
+            modelBuilder.Entity("Domain.Entities.SkillLaunch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BattleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("LaunchedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SkillId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TurnNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("SkillId");
+
+                    b.HasIndex("BattleId", "TurnNumber")
+                        .IsUnique();
+
+                    b.ToTable("SkillLaunches");
+                });
+
             modelBuilder.Entity("Domain.Entities.Tournament", b =>
                 {
                     b.Property<Guid>("Id")
@@ -281,8 +324,7 @@ namespace DataAccess.Migrations
                     b.HasOne("Domain.Entities.User", "CurrentPlayer")
                         .WithMany()
                         .HasForeignKey("CurrentPlayerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Entities.User", "PlayerA")
                         .WithMany()
@@ -375,6 +417,33 @@ namespace DataAccess.Migrations
                     b.Navigation("Tournament");
                 });
 
+            modelBuilder.Entity("Domain.Entities.SkillLaunch", b =>
+                {
+                    b.HasOne("Domain.Entities.Battle", "Battle")
+                        .WithMany("Launches")
+                        .HasForeignKey("BattleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Skill", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Battle");
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Skill");
+                });
+
             modelBuilder.Entity("Domain.Entities.Tournament", b =>
                 {
                     b.HasOne("Domain.Entities.User", "Organizer")
@@ -399,6 +468,11 @@ namespace DataAccess.Migrations
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.Battle", b =>
+                {
+                    b.Navigation("Launches");
                 });
 
             modelBuilder.Entity("Domain.Entities.Round", b =>
