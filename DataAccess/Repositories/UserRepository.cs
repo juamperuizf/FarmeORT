@@ -33,12 +33,12 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 
     public User? GetByEmail(string email)
     {
-        return context.Users.SingleOrDefault(user => user.Email == email);
+        return context.Users.SingleOrDefault(user => user.Email == email && user.IsActive);
     }
 
     public User? GetById(Guid id)
     {
-        return context.Users.SingleOrDefault(user => user.Id == id);
+        return context.Users.SingleOrDefault(user => user.Id == id && user.IsActive);
     }
 
     public void Add(User user)
