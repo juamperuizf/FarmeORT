@@ -320,4 +320,20 @@ public class UserRepositoryTests
         Assert.IsNull(_repository.GetById(user.Id));
         Assert.IsNull(_repository.GetByEmail("anag@mail.com"));
     }
+
+    [TestMethod]
+    public void Should_ExcludeInactiveUsers_When_UsersAreListed()
+    {
+        var active = CreateNamedUser("Ana", "Gomez", "anag");
+        var inactive = CreateNamedUser("Bruno", "Perez", "brunop");
+        inactive.Deactivate();
+        _repository.Add(active);
+        _repository.Add(inactive);
+
+        var users = _repository.GetAll(new UserFilter(null, null, null));
+        var filtered = _repository.GetAll(new UserFilter("Bruno", null, null));
+
+        CollectionAssert.AreEqual(new[] { "anag" }, users.Select(user => user.Nickname).ToArray());
+        Assert.IsEmpty(filtered);
+    }
 }
