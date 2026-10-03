@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using IDataAccess;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,6 +49,15 @@ public class BattleRepository(FarmeOrtDbContext context) : IBattleRepository
         }
 
         return battles.OrderBy(battle => battle.Round.Number).ThenBy(battle => battle.Id).ToList();
+    }
+
+    public IReadOnlyList<Battle> GetUnresolvedByPlayerId(Guid playerId)
+    {
+        return context.Battles.AsNoTracking()
+            .Include(battle => battle.Round).ThenInclude(round => round.Tournament)
+            .Where(battle => (battle.PlayerA.Id == playerId || battle.PlayerB.Id == playerId)
+                && (battle.Status == BattleStatus.Pending || battle.Status == BattleStatus.Arbitration))
+            .ToList();
     }
 
     public void AddLaunch(SkillLaunch launch)

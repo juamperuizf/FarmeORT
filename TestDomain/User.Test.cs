@@ -280,4 +280,30 @@ public class UserTests
         Assert.AreEqual(new DateOnly(2005, 3, 15), user.Birthday);
         Assert.AreEqual(Role.Player, user.Role);
     }
+
+    [TestMethod]
+    public void Should_BeActiveByDefault_When_UserIsCreated()
+    {
+        var user = CreateUser();
+
+        Assert.IsTrue(user.IsActive);
+    }
+
+    [TestMethod]
+    public void Should_BecomeInactiveKeepingItsData_When_UserIsDeactivated()
+    {
+        var user = CreateUser(Role.Organizer);
+        var id = user.Id;
+
+        user.Deactivate();
+
+        Assert.IsFalse(user.IsActive);
+        Assert.AreEqual(id, user.Id);
+        Assert.AreEqual("Bruno", user.Name);
+        Assert.AreEqual("bruno@mail.com", user.Email);
+        Assert.AreEqual("brunop", user.Nickname);
+        Assert.AreEqual(Role.Organizer, user.Role);
+        Assert.AreEqual(1450, user.Elo);
+        Assert.AreEqual("hashedPassword", user.PasswordHash);
+    }
 }

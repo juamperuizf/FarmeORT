@@ -261,6 +261,46 @@ public class BattleRepositoryTests
         return skills;
     }
 
+    [TestMethod]
+    [DataRow(BattleStatus.Pending, true)]
+    [DataRow(BattleStatus.Arbitration, true)]
+    [DataRow(BattleStatus.Finished, false)]
+    [DataRow(BattleStatus.Cancelled, false)]
+    public void Should_ReturnOnlyUnresolvedBattlesOfPlayer_When_PlayerIdIsGiven(BattleStatus status, bool expected)
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var (battleId, _, _) = SeedBattle(context);
+        var repository = new BattleRepository(context);
+        var tracked = context.Battles.Include(battle => battle.PlayerA).Include(battle => battle.PlayerB)
+            .Single(battle => battle.Id == battleId);
+        var otherBattle = context.Battles.Single(battle => battle.Id != battleId);
+        var participantId = tracked.PlayerA.Id;
+        var outsiderId = context.Users.Where(user => user.Role == Role.Organizer).Select(user => user.Id).Single();
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(tracked, status);
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(otherBattle, BattleStatus.Finished);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+
+        var battles = repository.GetUnresolvedByPlayerId(participantId);
+
+        if(expected)
+        {
+            Assert.HasCount(1, battles);
+            Assert.AreEqual(battleId, battles.Single().Id);
+            Assert.AreEqual("Copa FarmeORT", battles.Single().Round.Tournament.Name);
+        }
+        else
+        {
+            Assert.IsEmpty(battles);
+        }
+
+        Assert.IsEmpty(repository.GetUnresolvedByPlayerId(outsiderId));
+    }
+
     private static (Guid BattleId, Guid PlayerId, Guid SkillId) SeedBattle(FarmeOrtDbContext context)
     {
         var organizer = CreateUser("organizer", Role.Organizer);

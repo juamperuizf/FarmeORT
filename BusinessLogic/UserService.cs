@@ -8,7 +8,8 @@ using Models;
 namespace BusinessLogic;
 
 public class UserService(IUserRepository userRepository, IPasswordHasher passwordHasher,
-    IEnrollmentRepository enrollmentRepository, ITournamentRepository tournamentRepository) : IUserService
+    IEnrollmentRepository enrollmentRepository, ITournamentRepository tournamentRepository,
+    IBattleRepository battleRepository) : IUserService
 {
     private const int MinimumPasswordLength = 15;
     private const int MaximumPasswordLength = 25;
@@ -70,17 +71,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
         if(role != user.Role)
         {
-            var commitments = new Notification();
-            foreach(var enrollment in enrollmentRepository.GetByPlayerId(id))
-            {
-                commitments.Merge(enrollment.ValidateRoleChange());
-            }
-
-            foreach(var tournament in tournamentRepository.GetByOrganizerId(id))
-            {
-                commitments.Merge(tournament.ValidateOrganizerRoleChange());
-            }
-
+            var commitments = ValidateActiveCommitments(id);
             if(commitments.HasErrors)
             {
                 return (null, commitments);
@@ -97,6 +88,40 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         userRepository.Update(user);
 
         return (user, notification);
+    }
+
+    public Notification DeleteUser(Guid actorId, Guid id)
+    {
+        if(actorId == id)
+        {
+            var forbidden = new Notification();
+            forbidden.AddError("An administrator cannot delete their own user.", NotificationErrorKind.Forbidden);
+            return forbidden;
+        }
+
+        var user = userRepository.GetById(id);
+        if(user is null)
+        {
+            var notFound = new Notification();
+            notFound.AddError("User was not found.", NotificationErrorKind.NotFound);
+            return notFound;
+        }
+
+        var commitments = ValidateActiveCommitments(id);
+        foreach(var battle in battleRepository.GetUnresolvedByPlayerId(id))
+        {
+            commitments.Merge(battle.ValidateActiveCommitment());
+        }
+
+        if(commitments.HasErrors)
+        {
+            return commitments;
+        }
+
+        user.Deactivate();
+        userRepository.Update(user);
+
+        return new Notification();
     }
 
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
@@ -116,6 +141,22 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         }
 
         return (user, notification);
+    }
+
+    private Notification ValidateActiveCommitments(Guid userId)
+    {
+        var commitments = new Notification();
+        foreach(var enrollment in enrollmentRepository.GetByPlayerId(userId))
+        {
+            commitments.Merge(enrollment.ValidateActiveCommitment());
+        }
+
+        foreach(var tournament in tournamentRepository.GetByOrganizerId(userId))
+        {
+            commitments.Merge(tournament.ValidateActiveOrganizerCommitment());
+        }
+
+        return commitments;
     }
 
     private static bool TryParseRole(string value, out Role role)

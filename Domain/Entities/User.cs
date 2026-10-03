@@ -44,6 +44,13 @@ public class User
 
     public int Elo { get; private set; }
 
+    public bool IsActive { get; private set; } = true;
+
+    public void Deactivate()
+    {
+        IsActive = false;
+    }
+
     public static (User? User, Notification Notification) Create(string name, string surname, string email,
         string nickname, string passwordHash, DateOnly birthday, Role role)
     {

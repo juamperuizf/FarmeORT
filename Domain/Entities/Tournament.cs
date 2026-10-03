@@ -77,7 +77,7 @@ public class Tournament
         return (round, notification);
     }
 
-    public Notification ValidateOrganizerRoleChange()
+    public Notification ValidateActiveOrganizerCommitment()
     {
         var notification = new Notification();
         if(Status != TournamentStatus.Finished && Status != TournamentStatus.Cancelled)

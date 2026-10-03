@@ -596,12 +596,12 @@ public class TournamentTest
     [TestMethod]
     [DataRow(TournamentStatus.Open)]
     [DataRow(TournamentStatus.InProgress)]
-    public void Should_RejectOrganizerRoleChange_When_TournamentIsActive(TournamentStatus status)
+    public void Should_ReportActiveOrganizerCommitment_When_TournamentIsActive(TournamentStatus status)
     {
         var tournament = CreateOpenTournament(CreateOrganizer());
         typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
 
-        var notification = tournament.ValidateOrganizerRoleChange();
+        var notification = tournament.ValidateActiveOrganizerCommitment();
 
         Assert.AreEqual(Domain.Shared.Validation.NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
         Assert.AreEqual(status, tournament.Status);
@@ -610,12 +610,12 @@ public class TournamentTest
     [TestMethod]
     [DataRow(TournamentStatus.Finished)]
     [DataRow(TournamentStatus.Cancelled)]
-    public void Should_AllowOrganizerRoleChange_When_TournamentIsClosed(TournamentStatus status)
+    public void Should_ReportNoOrganizerCommitment_When_TournamentIsClosed(TournamentStatus status)
     {
         var tournament = CreateOpenTournament(CreateOrganizer());
         typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
 
-        var notification = tournament.ValidateOrganizerRoleChange();
+        var notification = tournament.ValidateActiveOrganizerCommitment();
 
         Assert.IsFalse(notification.HasErrors);
     }

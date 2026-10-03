@@ -1,6 +1,8 @@
 using BusinessLogic;
+using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
@@ -15,6 +17,7 @@ public class UserServiceTests
     private readonly Mock<IPasswordHasher> _passwordHasher = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
+    private readonly Mock<IBattleRepository> _battleRepository = new();
 
     private static RegisterUserRequest ValidRequest()
     {
@@ -65,6 +68,21 @@ public class UserServiceTests
         return enrollment;
     }
 
+    private static Battle CreateBattleOf(User player)
+    {
+        var organizer = CreateExistingUser(Role.Organizer, "organizer");
+        var tournament = CreateTournament(organizer);
+        var opponents = new[] { "second", "third", "fourth" }
+            .Select(nickname => CreateExistingUser(Role.Player, nickname)).ToList();
+        var players = new List<User> { player };
+        players.AddRange(opponents);
+        var random = new Mock<IRandomPlayerSelector>();
+        random.Setup(selector => selector.Select(It.IsAny<User>(), It.IsAny<User>()))
+            .Returns((User first, User _) => first);
+        var round = tournament.GenerateRound(players, new EloDescendingPairing(), random.Object).Round!;
+        return round.Battles.Single(battle => battle.PlayerA.Id == player.Id || battle.PlayerB.Id == player.Id);
+    }
+
     private static UpdateUserRequest ValidUpdateRequest(string role = "Player")
     {
         return new UpdateUserRequest("Bruno", "Perez", "bruno@mail.com", "brunop", new DateOnly(2005, 3, 15), role);
@@ -73,7 +91,7 @@ public class UserServiceTests
     private UserService CreateService()
     {
         return new UserService(_userRepository.Object, _passwordHasher.Object, _enrollmentRepository.Object,
-            _tournamentRepository.Object);
+            _tournamentRepository.Object, _battleRepository.Object);
     }
 
     [TestMethod]
@@ -561,5 +579,161 @@ public class UserServiceTests
         _enrollmentRepository.Verify(r => r.GetByPlayerId(It.IsAny<Guid>()), Times.Never);
         _tournamentRepository.Verify(r => r.GetByOrganizerId(It.IsAny<Guid>()), Times.Never);
         _userRepository.Verify(r => r.Update(player), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_DeactivateUserAndSaveOnce_When_UserHasNoActiveCommitments()
+    {
+        var user = CreateExistingUser();
+        var administratorId = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(user.Id)).Returns([]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(user.Id)).Returns([]);
+        _battleRepository.Setup(r => r.GetUnresolvedByPlayerId(user.Id)).Returns([]);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(administratorId, user.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsFalse(user.IsActive);
+        Assert.AreEqual("oldnick", user.Nickname);
+        Assert.AreEqual("oldnick@mail.com", user.Email);
+        Assert.AreEqual(1450, user.Elo);
+        _userRepository.Verify(r => r.Update(user), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_AdministratorDeletesOwnUser()
+    {
+        var administrator = CreateExistingUser(Role.Administrator, "admin");
+        _userRepository.Setup(r => r.GetById(administrator.Id)).Returns(administrator);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(administrator.Id, administrator.Id);
+
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.IsTrue(administrator.IsActive);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundWithoutSaving_When_UserToDeleteDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(id)).Returns((User?)null);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(Guid.NewGuid(), id);
+
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_ReturnConflictWithoutSaving_When_DeletedPlayerHasAcceptedEnrollmentInActiveTournament(
+        TournamentStatus status)
+    {
+        var player = CreateExistingUser();
+        var tournament = CreateTournament(CreateExistingUser(Role.Organizer, "organizer"));
+        var enrollment = CreateEnrollment(player, tournament);
+        SetTournamentStatus(tournament, status);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(player.Id)).Returns([enrollment]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(player.Id)).Returns([]);
+        _battleRepository.Setup(r => r.GetUnresolvedByPlayerId(player.Id)).Returns([]);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(Guid.NewGuid(), player.Id);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.IsTrue(player.IsActive);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithoutSaving_When_DeletedPlayerHasUnresolvedBattle()
+    {
+        var player = CreateExistingUser();
+        var battle = CreateBattleOf(player);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(player.Id)).Returns([]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(player.Id)).Returns([]);
+        _battleRepository.Setup(r => r.GetUnresolvedByPlayerId(player.Id)).Returns([battle]);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(Guid.NewGuid(), player.Id);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.IsTrue(player.IsActive);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithoutSaving_When_DeletedUserOrganizesActiveTournament()
+    {
+        var organizer = CreateExistingUser(Role.Organizer, "organizer");
+        var tournament = CreateTournament(organizer);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(organizer.Id)).Returns([]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(organizer.Id)).Returns([tournament]);
+        _battleRepository.Setup(r => r.GetUnresolvedByPlayerId(organizer.Id)).Returns([]);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(Guid.NewGuid(), organizer.Id);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.IsTrue(organizer.IsActive);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_DeactivateUser_When_OnlyResolvedHistoryExists()
+    {
+        var user = CreateExistingUser();
+        var organizer = CreateExistingUser(Role.Organizer, "organizer");
+        var finished = CreateTournament(organizer);
+        var cancelled = CreateTournament(organizer);
+        var open = CreateTournament(organizer);
+        var acceptedInFinished = CreateEnrollment(user, finished);
+        var acceptedInCancelled = CreateEnrollment(user, cancelled);
+        var eliminated = CreateEnrollment(user, open, EnrollmentStatus.Eliminated);
+        var cancelledEnrollment = CreateEnrollment(user, open, EnrollmentStatus.Cancelled);
+        SetTournamentStatus(finished, TournamentStatus.Finished);
+        SetTournamentStatus(cancelled, TournamentStatus.Cancelled);
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(user.Id))
+            .Returns([acceptedInFinished, acceptedInCancelled, eliminated, cancelledEnrollment]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(user.Id)).Returns([finished, cancelled]);
+        _battleRepository.Setup(r => r.GetUnresolvedByPlayerId(user.Id)).Returns([]);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(Guid.NewGuid(), user.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsFalse(user.IsActive);
+        _userRepository.Verify(r => r.Update(user), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReportEveryActiveCommitment_When_DeletedUserHasSeveral()
+    {
+        var player = CreateExistingUser();
+        var battle = CreateBattleOf(player);
+        var tournament = CreateTournament(CreateExistingUser(Role.Organizer, "organizer"));
+        var enrollment = CreateEnrollment(player, tournament);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(player.Id)).Returns([enrollment]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(player.Id)).Returns([]);
+        _battleRepository.Setup(r => r.GetUnresolvedByPlayerId(player.Id)).Returns([battle]);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(Guid.NewGuid(), player.Id);
+
+        Assert.HasCount(2, notification.Errors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
 }

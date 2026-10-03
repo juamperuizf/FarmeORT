@@ -276,4 +276,64 @@ public class UserRepositoryTests
         Assert.IsTrue(_repository.ExistsByNickname("anag", bruno.Id));
         Assert.IsFalse(_repository.ExistsByNickname("other", bruno.Id));
     }
+
+    [TestMethod]
+    public void Should_PersistInactiveState_When_UserIsDeactivated()
+    {
+        var user = CreateNamedUser("Ana", "Gomez", "anag");
+        _repository.Add(user);
+        var stored = _context.Users.Single();
+
+        stored.Deactivate();
+        _repository.Update(stored);
+        _context.ChangeTracker.Clear();
+
+        var reloaded = _context.Users.Single();
+        Assert.AreEqual(user.Id, reloaded.Id);
+        Assert.IsFalse(reloaded.IsActive);
+        Assert.AreEqual("anag", reloaded.Nickname);
+        Assert.AreEqual("anag@mail.com", reloaded.Email);
+    }
+
+    [TestMethod]
+    public void Should_KeepEmailAndNicknameReserved_When_UserIsInactive()
+    {
+        var user = CreateNamedUser("Ana", "Gomez", "anag");
+        user.Deactivate();
+        _repository.Add(user);
+
+        Assert.IsTrue(_repository.ExistsByEmail("anag@mail.com"));
+        Assert.IsTrue(_repository.ExistsByNickname("anag"));
+        Assert.IsTrue(_repository.ExistsByEmail("anag@mail.com", Guid.NewGuid()));
+        Assert.IsTrue(_repository.ExistsByNickname("anag", Guid.NewGuid()));
+        Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(CreateNamedUser("Otra", "Persona", "anag")));
+    }
+
+    [TestMethod]
+    public void Should_ReturnNull_When_UserIsInactive()
+    {
+        var user = CreateNamedUser("Ana", "Gomez", "anag");
+        user.Deactivate();
+        _repository.Add(user);
+        _context.ChangeTracker.Clear();
+
+        Assert.IsNull(_repository.GetById(user.Id));
+        Assert.IsNull(_repository.GetByEmail("anag@mail.com"));
+    }
+
+    [TestMethod]
+    public void Should_ExcludeInactiveUsers_When_UsersAreListed()
+    {
+        var active = CreateNamedUser("Ana", "Gomez", "anag");
+        var inactive = CreateNamedUser("Bruno", "Perez", "brunop");
+        inactive.Deactivate();
+        _repository.Add(active);
+        _repository.Add(inactive);
+
+        var users = _repository.GetAll(new UserFilter(null, null, null));
+        var filtered = _repository.GetAll(new UserFilter("Bruno", null, null));
+
+        CollectionAssert.AreEqual(new[] { "anag" }, users.Select(user => user.Nickname).ToArray());
+        Assert.IsEmpty(filtered);
+    }
 }

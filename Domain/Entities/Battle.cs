@@ -148,6 +148,18 @@ public class Battle
         return (launch, notification);
     }
 
+    public Notification ValidateActiveCommitment()
+    {
+        var notification = new Notification();
+        if(Status == BattleStatus.Pending || Status == BattleStatus.Arbitration)
+        {
+            notification.AddError($"The user has an unresolved battle in tournament '{Round.Tournament.Name}'.",
+                NotificationErrorKind.Conflict);
+        }
+
+        return notification;
+    }
+
     internal void CancelByTournament()
     {
         if(Status == BattleStatus.Pending || Status == BattleStatus.Arbitration)
