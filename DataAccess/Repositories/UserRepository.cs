@@ -49,7 +49,7 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 
     public IReadOnlyList<User> GetAll(UserFilter filter)
     {
-        var users = context.Users.AsQueryable();
+        var users = context.Users.Where(user => user.IsActive);
 
         if(!string.IsNullOrWhiteSpace(filter.Name))
         {
