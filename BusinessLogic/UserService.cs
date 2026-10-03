@@ -109,7 +109,14 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
             return forbidden;
         }
 
-        var user = userRepository.GetById(id)!;
+        var user = userRepository.GetById(id);
+        if(user is null)
+        {
+            var notFound = new Notification();
+            notFound.AddError("User was not found.", NotificationErrorKind.NotFound);
+            return notFound;
+        }
+
         _ = battleRepository;
 
         user.Deactivate();
