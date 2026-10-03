@@ -598,4 +598,18 @@ public class UserServiceTests
         Assert.IsTrue(administrator.IsActive);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundWithoutSaving_When_UserToDeleteDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(id)).Returns((User?)null);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(Guid.NewGuid(), id);
+
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
 }
