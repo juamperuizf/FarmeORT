@@ -64,6 +64,21 @@ public class UsersController(IUserService userService) : ControllerBase
         return Ok(ToResponse(user!));
     }
 
+    [HttpDelete("{id:guid}")]
+    [AuthorizationFilter(Role.Administrator)]
+    public IActionResult Delete(Guid id)
+    {
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var notification = userService.DeleteUser(actorId, id);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return NoContent();
+    }
+
     private static UserResponse ToResponse(User user)
     {
         return new UserResponse(user.Id, user.Name, user.Surname, user.Email, user.Nickname, user.Birthday,

@@ -617,4 +617,60 @@ public class UsersControllerTests
         Assert.AreEqual(0, result.Content.ReadAsStream().Length);
         _userService.Verify(service => service.DeleteUser(administratorId, userId), Times.Once);
     }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorizedWithoutCallingService_When_DeletingUserWithoutToken()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Delete, $"/api/users/{Guid.NewGuid()}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _userService.Verify(service => service.DeleteUser(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    public void Should_ReturnForbiddenWithoutCallingService_When_NonAdministratorDeletesUser(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Delete, $"/api/users/{Guid.NewGuid()}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _userService.Verify(service => service.DeleteUser(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public void Should_ReturnExpectedError_When_UserServiceRejectsDeletion(NotificationErrorKind kind,
+        HttpStatusCode status)
+    {
+        var notification = new Notification();
+        notification.AddError("User deletion was rejected.", kind);
+        _userService.Setup(service => service.DeleteUser(It.IsAny<Guid>(), It.IsAny<Guid>())).Returns(notification);
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Delete, $"/api/users/{Guid.NewGuid()}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(status, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "User deletion was rejected." }, response.Errors.ToArray());
+    }
 }
