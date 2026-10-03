@@ -261,12 +261,12 @@ public class EnrollmentTest
     [TestMethod]
     [DataRow(TournamentStatus.Open)]
     [DataRow(TournamentStatus.InProgress)]
-    public void Should_RejectRoleChange_When_EnrollmentIsAcceptedInActiveTournament(TournamentStatus tournamentStatus)
+    public void Should_ReportActiveCommitment_When_EnrollmentIsAcceptedInActiveTournament(TournamentStatus tournamentStatus)
     {
         var enrollment = CreateEnrollment();
         typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament, tournamentStatus);
 
-        var notification = enrollment.ValidateRoleChange();
+        var notification = enrollment.ValidateActiveCommitment();
 
         Assert.AreEqual(Domain.Shared.Validation.NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
@@ -279,14 +279,14 @@ public class EnrollmentTest
     [DataRow(EnrollmentStatus.Eliminated, TournamentStatus.InProgress)]
     [DataRow(EnrollmentStatus.Cancelled, TournamentStatus.Open)]
     [DataRow(EnrollmentStatus.Cancelled, TournamentStatus.InProgress)]
-    public void Should_AllowRoleChange_When_EnrollmentIsResolvedOrTournamentIsClosed(EnrollmentStatus status,
+    public void Should_ReportNoCommitment_When_EnrollmentIsResolvedOrTournamentIsClosed(EnrollmentStatus status,
         TournamentStatus tournamentStatus)
     {
         var enrollment = CreateEnrollment();
         typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
         typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(enrollment.Tournament, tournamentStatus);
 
-        var notification = enrollment.ValidateRoleChange();
+        var notification = enrollment.ValidateActiveCommitment();
 
         Assert.IsFalse(notification.HasErrors);
     }

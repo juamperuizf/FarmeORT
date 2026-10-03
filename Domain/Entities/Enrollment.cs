@@ -89,7 +89,7 @@ public class Enrollment
         return notification;
     }
 
-    public Notification ValidateRoleChange()
+    public Notification ValidateActiveCommitment()
     {
         var notification = new Notification();
         if(Status == EnrollmentStatus.Accepted

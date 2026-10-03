@@ -74,12 +74,12 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
             var commitments = new Notification();
             foreach(var enrollment in enrollmentRepository.GetByPlayerId(id))
             {
-                commitments.Merge(enrollment.ValidateRoleChange());
+                commitments.Merge(enrollment.ValidateActiveCommitment());
             }
 
             foreach(var tournament in tournamentRepository.GetByOrganizerId(id))
             {
-                commitments.Merge(tournament.ValidateOrganizerRoleChange());
+                commitments.Merge(tournament.ValidateActiveOrganizerCommitment());
             }
 
             if(commitments.HasErrors)
