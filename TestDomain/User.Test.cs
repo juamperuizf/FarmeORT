@@ -227,4 +227,57 @@ public class UserTests
         Assert.AreEqual(1, notification.Errors.Count);
         Assert.AreEqual("Birthday can't be empty.", notification.Errors[0].Message);
     }
+
+    private static User CreateUser(Role role = Role.Player)
+    {
+        var (user, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop", "hashedPassword",
+            new DateOnly(2005, 3, 15), role);
+        Assert.IsNotNull(user);
+        typeof(User).GetProperty(nameof(User.Elo))!.SetValue(user, 1450);
+        return user;
+    }
+
+    [TestMethod]
+    public void Should_UpdateFieldsAndKeepIdentityEloAndPassword_When_UpdateDataIsValid()
+    {
+        var user = CreateUser();
+        var id = user.Id;
+
+        var notification = user.Update("Ana", "Gomez", "ana@mail.com", "anag", new DateOnly(1990, 5, 20),
+            Role.Organizer);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(id, user.Id);
+        Assert.AreEqual("Ana", user.Name);
+        Assert.AreEqual("Gomez", user.Surname);
+        Assert.AreEqual("ana@mail.com", user.Email);
+        Assert.AreEqual("anag", user.Nickname);
+        Assert.AreEqual(new DateOnly(1990, 5, 20), user.Birthday);
+        Assert.AreEqual(Role.Organizer, user.Role);
+        Assert.AreEqual(1450, user.Elo);
+        Assert.AreEqual("hashedPassword", user.PasswordHash);
+    }
+
+    [TestMethod]
+    [DataRow("", "Gomez", "ana@mail.com", "anag", 1990)]
+    [DataRow("Ana", "Go", "ana@mail.com", "anag", 1990)]
+    [DataRow("Ana", "Gomez", "not-an-email", "anag", 1990)]
+    [DataRow("Ana", "Gomez", "ana@mail.com", "an ag", 1990)]
+    [DataRow("Ana", "Gomez", "ana@mail.com", "anag", 2025)]
+    public void Should_RejectUpdateWithoutChangingUser_When_UpdateDataIsInvalid(string name, string surname,
+        string email, string nickname, int birthYear)
+    {
+        var user = CreateUser();
+
+        var notification = user.Update(name, surname, email, nickname, new DateOnly(birthYear, 1, 1), Role.Organizer);
+
+        Assert.IsTrue(notification.HasErrors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == Domain.Shared.Validation.NotificationErrorKind.Validation));
+        Assert.AreEqual("Bruno", user.Name);
+        Assert.AreEqual("Perez", user.Surname);
+        Assert.AreEqual("bruno@mail.com", user.Email);
+        Assert.AreEqual("brunop", user.Nickname);
+        Assert.AreEqual(new DateOnly(2005, 3, 15), user.Birthday);
+        Assert.AreEqual(Role.Player, user.Role);
+    }
 }

@@ -77,6 +77,18 @@ public class Tournament
         return (round, notification);
     }
 
+    public Notification ValidateOrganizerRoleChange()
+    {
+        var notification = new Notification();
+        if(Status != TournamentStatus.Finished && Status != TournamentStatus.Cancelled)
+        {
+            notification.AddError($"The user is the organizer of tournament '{Name}'.",
+                NotificationErrorKind.Conflict);
+        }
+
+        return notification;
+    }
+
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
         string description, DateTime startDate, DateTime endDate, int capacity, User organizer)
     {

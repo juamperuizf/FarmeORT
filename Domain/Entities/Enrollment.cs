@@ -89,6 +89,20 @@ public class Enrollment
         return notification;
     }
 
+    public Notification ValidateRoleChange()
+    {
+        var notification = new Notification();
+        if(Status == EnrollmentStatus.Accepted
+            && Tournament.Status != TournamentStatus.Finished
+            && Tournament.Status != TournamentStatus.Cancelled)
+        {
+            notification.AddError($"The user has an accepted enrollment in tournament '{Tournament.Name}'.",
+                NotificationErrorKind.Conflict);
+        }
+
+        return notification;
+    }
+
     private static void ValidateAcceptedStatus(EnrollmentStatus status, Notification notification)
     {
         if(status != EnrollmentStatus.Accepted)

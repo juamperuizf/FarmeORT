@@ -65,6 +65,13 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
             .SingleOrDefault(tournament => tournament.Id == id);
     }
 
+    public IReadOnlyList<Tournament> GetByOrganizerId(Guid organizerId)
+    {
+        return context.Tournaments.AsNoTracking()
+            .Where(tournament => tournament.Organizer.Id == organizerId)
+            .ToList();
+    }
+
     public void Update(Tournament tournament)
     {
         context.Tournaments.Update(tournament);

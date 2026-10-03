@@ -302,4 +302,25 @@ public class TournamentRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }
+
+    [TestMethod]
+    public void Should_ReturnOnlyTournamentsOrganizedByUser_When_OrganizerIdIsGiven()
+    {
+        var organizer = AddOrganizer();
+        var (other, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop", "hashed-value",
+            new DateOnly(1990, 1, 1), Role.Organizer);
+        _context.Users.Add(other!);
+        _context.SaveChanges();
+        var cancelled = CreateTournament(organizer, "TORNEO2");
+        SetStatus(cancelled, TournamentStatus.Cancelled);
+        _repository.Add(CreateTournament(organizer, "TORNEO1"));
+        _repository.Add(cancelled);
+        _repository.Add(CreateTournament(other!, "TORNEO3"));
+        _context.ChangeTracker.Clear();
+
+        var tournaments = _repository.GetByOrganizerId(organizer.Id);
+
+        CollectionAssert.AreEquivalent(new[] { "TORNEO1", "TORNEO2" }, tournaments.Select(t => t.Code).ToArray());
+        Assert.IsTrue(tournaments.Any(t => t.Status == TournamentStatus.Cancelled));
+    }
 }

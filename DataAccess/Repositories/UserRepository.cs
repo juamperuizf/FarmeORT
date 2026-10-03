@@ -10,6 +10,22 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
         return context.Users.Any(user => user.Email == email);
     }
 
+    public bool ExistsByEmail(string email, Guid excludedUserId)
+    {
+        return context.Users.Any(user => user.Email == email && user.Id != excludedUserId);
+    }
+
+    public bool ExistsByNickname(string nickname, Guid excludedUserId)
+    {
+        return context.Users.Any(user => user.Nickname == nickname && user.Id != excludedUserId);
+    }
+
+    public void Update(User user)
+    {
+        context.Users.Update(user);
+        context.SaveChanges();
+    }
+
     public bool ExistsByNickname(string nickname)
     {
         return context.Users.Any(user => user.Nickname == nickname);

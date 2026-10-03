@@ -235,4 +235,45 @@ public class UserRepositoryTests
 
         Assert.HasCount(2, users);
     }
+
+    [TestMethod]
+    public void Should_PersistChanges_When_UserIsUpdated()
+    {
+        var user = CreateNamedUser("Ana", "Gomez", "anag");
+        _repository.Add(user);
+        var stored = _repository.GetById(user.Id)!;
+
+        var notification = stored.Update("Mariana", "Diaz", "mari@mail.com", "mari", new DateOnly(1991, 2, 3),
+            Role.Organizer);
+        _repository.Update(stored);
+        _context.ChangeTracker.Clear();
+
+        Assert.IsFalse(notification.HasErrors);
+        var reloaded = _context.Users.Single();
+        Assert.AreEqual(user.Id, reloaded.Id);
+        Assert.AreEqual("Mariana", reloaded.Name);
+        Assert.AreEqual("Diaz", reloaded.Surname);
+        Assert.AreEqual("mari@mail.com", reloaded.Email);
+        Assert.AreEqual("mari", reloaded.Nickname);
+        Assert.AreEqual(new DateOnly(1991, 2, 3), reloaded.Birthday);
+        Assert.AreEqual(Role.Organizer, reloaded.Role);
+        Assert.AreEqual(1200, reloaded.Elo);
+        Assert.AreEqual("hashed-value", reloaded.PasswordHash);
+    }
+
+    [TestMethod]
+    public void Should_IgnoreExcludedUser_When_CheckingEmailAndNicknameUniqueness()
+    {
+        var ana = CreateNamedUser("Ana", "Gomez", "anag");
+        var bruno = CreateNamedUser("Bruno", "Perez", "brunop");
+        _repository.Add(ana);
+        _repository.Add(bruno);
+
+        Assert.IsFalse(_repository.ExistsByEmail("anag@mail.com", ana.Id));
+        Assert.IsTrue(_repository.ExistsByEmail("anag@mail.com", bruno.Id));
+        Assert.IsFalse(_repository.ExistsByEmail("other@mail.com", bruno.Id));
+        Assert.IsFalse(_repository.ExistsByNickname("anag", ana.Id));
+        Assert.IsTrue(_repository.ExistsByNickname("anag", bruno.Id));
+        Assert.IsFalse(_repository.ExistsByNickname("other", bruno.Id));
+    }
 }

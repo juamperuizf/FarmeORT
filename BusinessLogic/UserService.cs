@@ -7,7 +7,8 @@ using Models;
 
 namespace BusinessLogic;
 
-public class UserService(IUserRepository userRepository, IPasswordHasher passwordHasher) : IUserService
+public class UserService(IUserRepository userRepository, IPasswordHasher passwordHasher,
+    IEnrollmentRepository enrollmentRepository, ITournamentRepository tournamentRepository) : IUserService
 {
     private const int MinimumPasswordLength = 15;
     private const int MaximumPasswordLength = 25;
@@ -20,15 +21,82 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public (User? User, Notification Notification) CreateUser(CreateUserRequest request)
     {
-        if(!Enum.TryParse<Role>(request.Role, true, out var role) || !Enum.IsDefined(role))
+        if(!TryParseRole(request.Role, out var role))
         {
-            var notification = new Notification();
-            notification.AddError("Role is not valid.");
-            return (null, notification);
+            return (null, InvalidRole());
         }
 
         return CreateAccount(request.Name, request.LastName, request.Email, request.Nickname, request.Password,
             request.BirthDate, role);
+    }
+
+    public (User? User, Notification Notification) UpdateUser(Guid actorId, Guid id, UpdateUserRequest request)
+    {
+        if(actorId == id)
+        {
+            var forbidden = new Notification();
+            forbidden.AddError("An administrator cannot modify their own user.", NotificationErrorKind.Forbidden);
+            return (null, forbidden);
+        }
+
+        var user = userRepository.GetById(id);
+        if(user is null)
+        {
+            var notFound = new Notification();
+            notFound.AddError("User was not found.", NotificationErrorKind.NotFound);
+            return (null, notFound);
+        }
+
+        if(!TryParseRole(request.Role, out var role))
+        {
+            return (null, InvalidRole());
+        }
+
+        var conflicts = new Notification();
+        if(userRepository.ExistsByEmail(request.Email, id))
+        {
+            conflicts.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+        }
+
+        if(userRepository.ExistsByNickname(request.Nickname, id))
+        {
+            conflicts.AddError("Nickname is already registered.", NotificationErrorKind.Conflict);
+        }
+
+        if(conflicts.HasErrors)
+        {
+            return (null, conflicts);
+        }
+
+        if(role != user.Role)
+        {
+            var commitments = new Notification();
+            foreach(var enrollment in enrollmentRepository.GetByPlayerId(id))
+            {
+                commitments.Merge(enrollment.ValidateRoleChange());
+            }
+
+            foreach(var tournament in tournamentRepository.GetByOrganizerId(id))
+            {
+                commitments.Merge(tournament.ValidateOrganizerRoleChange());
+            }
+
+            if(commitments.HasErrors)
+            {
+                return (null, commitments);
+            }
+        }
+
+        var notification = user.Update(request.Name, request.LastName, request.Email, request.Nickname,
+            request.BirthDate, role);
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        userRepository.Update(user);
+
+        return (user, notification);
     }
 
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
@@ -48,6 +116,18 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         }
 
         return (user, notification);
+    }
+
+    private static bool TryParseRole(string value, out Role role)
+    {
+        return Enum.TryParse(value, true, out role) && Enum.IsDefined(role);
+    }
+
+    private static Notification InvalidRole()
+    {
+        var notification = new Notification();
+        notification.AddError("Role is not valid.");
+        return notification;
     }
 
     private (User? User, Notification Notification) CreateAccount(string name, string surname, string email,

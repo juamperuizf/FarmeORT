@@ -13,6 +13,8 @@ public class UserServiceTests
 {
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IPasswordHasher> _passwordHasher = new();
+    private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<ITournamentRepository> _tournamentRepository = new();
 
     private static RegisterUserRequest ValidRequest()
     {
@@ -32,9 +34,46 @@ public class UserServiceTests
             "StrongPassword#123", new DateOnly(2005, 3, 15), role);
     }
 
+    private static User CreateExistingUser(Role role = Role.Player, string nickname = "oldnick")
+    {
+        var (user, _) = User.Create("Old", "Surname", $"{nickname}@mail.com", nickname, "hashed-value",
+            new DateOnly(1990, 1, 1), role);
+        Assert.IsNotNull(user);
+        typeof(User).GetProperty(nameof(User.Elo))!.SetValue(user, 1450);
+        return user;
+    }
+
+    private static Tournament CreateTournament(User organizer)
+    {
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+        Assert.IsNotNull(tournament);
+        return tournament;
+    }
+
+    private static void SetTournamentStatus(Tournament tournament, TournamentStatus status)
+    {
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+    }
+
+    private static Enrollment CreateEnrollment(User player, Tournament tournament,
+        EnrollmentStatus status = EnrollmentStatus.Accepted)
+    {
+        var (enrollment, _) = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []);
+        Assert.IsNotNull(enrollment);
+        typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(enrollment, status);
+        return enrollment;
+    }
+
+    private static UpdateUserRequest ValidUpdateRequest(string role = "Player")
+    {
+        return new UpdateUserRequest("Bruno", "Perez", "bruno@mail.com", "brunop", new DateOnly(2005, 3, 15), role);
+    }
+
     private UserService CreateService()
     {
-        return new UserService(_userRepository.Object, _passwordHasher.Object);
+        return new UserService(_userRepository.Object, _passwordHasher.Object, _enrollmentRepository.Object,
+            _tournamentRepository.Object);
     }
 
     [TestMethod]
@@ -322,5 +361,205 @@ public class UserServiceTests
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Validation));
         _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
         _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_UpdateUserAndSaveOnce_When_DataIsValidAndRoleIsUnchanged()
+    {
+        var user = CreateExistingUser();
+        var administratorId = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(administratorId, user.Id, ValidUpdateRequest());
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(user, updated);
+        Assert.AreEqual("Bruno", user.Name);
+        Assert.AreEqual("Perez", user.Surname);
+        Assert.AreEqual("bruno@mail.com", user.Email);
+        Assert.AreEqual("brunop", user.Nickname);
+        Assert.AreEqual(new DateOnly(2005, 3, 15), user.Birthday);
+        Assert.AreEqual(Role.Player, user.Role);
+        Assert.AreEqual(1450, user.Elo);
+        Assert.AreEqual("hashed-value", user.PasswordHash);
+        _userRepository.Verify(r => r.Update(user), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_AdministratorUpdatesOwnUser()
+    {
+        var administrator = CreateExistingUser(Role.Administrator, "admin");
+        _userRepository.Setup(r => r.GetById(administrator.Id)).Returns(administrator);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(administrator.Id, administrator.Id,
+            ValidUpdateRequest("Administrator"));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.AreEqual("admin", administrator.Nickname);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundWithoutSaving_When_UserToUpdateDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(id)).Returns((User?)null);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), id, ValidUpdateRequest());
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow("Hacker")]
+    [DataRow("")]
+    [DataRow("7")]
+    public void Should_ReturnValidationErrorWithoutSaving_When_UpdatedRoleIsNotValid(string role)
+    {
+        var user = CreateExistingUser();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), user.Id, ValidUpdateRequest(role));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        Assert.AreEqual("Role is not valid.", notification.Errors.Single().Message);
+        Assert.AreEqual("oldnick", user.Nickname);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictsWithoutSaving_When_EmailAndNicknameBelongToAnotherUser()
+    {
+        var user = CreateExistingUser();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        _userRepository.Setup(r => r.ExistsByEmail("bruno@mail.com", user.Id)).Returns(true);
+        _userRepository.Setup(r => r.ExistsByNickname("brunop", user.Id)).Returns(true);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), user.Id, ValidUpdateRequest());
+
+        Assert.IsNull(updated);
+        Assert.HasCount(2, notification.Errors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        Assert.AreEqual("oldnick", user.Nickname);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnValidationErrorsWithoutSaving_When_UpdatedUserDataIsInvalid()
+    {
+        var user = CreateExistingUser();
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), user.Id,
+            new UpdateUserRequest("Bruno", "Perez", "not-an-email", "brunop", new DateOnly(2005, 3, 15), "Player"));
+
+        Assert.IsNull(updated);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Validation));
+        Assert.AreEqual("Old", user.Name);
+        Assert.AreEqual("oldnick@mail.com", user.Email);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_ReturnConflictWithoutSaving_When_RoleChangesAndPlayerHasAcceptedEnrollmentInActiveTournament(
+        TournamentStatus status)
+    {
+        var player = CreateExistingUser();
+        var tournament = CreateTournament(CreateExistingUser(Role.Organizer, "organizer"));
+        var enrollment = CreateEnrollment(player, tournament);
+        SetTournamentStatus(tournament, status);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(player.Id)).Returns([enrollment]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(player.Id)).Returns([]);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), player.Id, ValidUpdateRequest("Organizer"));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(Role.Player, player.Role);
+        Assert.AreEqual("oldnick", player.Nickname);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_ReturnConflictWithoutSaving_When_RoleChangesAndUserOrganizesActiveTournament(
+        TournamentStatus status)
+    {
+        var organizer = CreateExistingUser(Role.Organizer, "organizer");
+        var tournament = CreateTournament(organizer);
+        SetTournamentStatus(tournament, status);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(organizer.Id)).Returns([]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(organizer.Id)).Returns([tournament]);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), organizer.Id, ValidUpdateRequest("Player"));
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(Role.Organizer, organizer.Role);
+        Assert.AreEqual("organizer", organizer.Nickname);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ChangeRoleKeepingElo_When_OnlyResolvedHistoryExists()
+    {
+        var user = CreateExistingUser();
+        var organizer = CreateExistingUser(Role.Organizer, "organizer");
+        var finished = CreateTournament(organizer);
+        var cancelled = CreateTournament(organizer);
+        var open = CreateTournament(organizer);
+        var acceptedInFinished = CreateEnrollment(user, finished);
+        var acceptedInCancelled = CreateEnrollment(user, cancelled);
+        var eliminated = CreateEnrollment(user, open, EnrollmentStatus.Eliminated);
+        var cancelledEnrollment = CreateEnrollment(user, open, EnrollmentStatus.Cancelled);
+        SetTournamentStatus(finished, TournamentStatus.Finished);
+        SetTournamentStatus(cancelled, TournamentStatus.Cancelled);
+        _userRepository.Setup(r => r.GetById(user.Id)).Returns(user);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(user.Id))
+            .Returns([acceptedInFinished, acceptedInCancelled, eliminated, cancelledEnrollment]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(user.Id)).Returns([finished, cancelled]);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), user.Id, ValidUpdateRequest("Organizer"));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(user, updated);
+        Assert.AreEqual(Role.Organizer, user.Role);
+        Assert.AreEqual(1450, user.Elo);
+        _userRepository.Verify(r => r.Update(user), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_UpdateWithoutCheckingCommitments_When_RoleIsUnchanged()
+    {
+        var player = CreateExistingUser();
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
+        var service = CreateService();
+
+        var (updated, notification) = service.UpdateUser(Guid.NewGuid(), player.Id, ValidUpdateRequest("Player"));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(player, updated);
+        _enrollmentRepository.Verify(r => r.GetByPlayerId(It.IsAny<Guid>()), Times.Never);
+        _tournamentRepository.Verify(r => r.GetByOrganizerId(It.IsAny<Guid>()), Times.Never);
+        _userRepository.Verify(r => r.Update(player), Times.Once);
     }
 }
