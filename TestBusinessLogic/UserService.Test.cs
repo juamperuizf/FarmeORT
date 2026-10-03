@@ -612,4 +612,27 @@ public class UserServiceTests
         Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void Should_ReturnConflictWithoutSaving_When_DeletedPlayerHasAcceptedEnrollmentInActiveTournament(
+        TournamentStatus status)
+    {
+        var player = CreateExistingUser();
+        var tournament = CreateTournament(CreateExistingUser(Role.Organizer, "organizer"));
+        var enrollment = CreateEnrollment(player, tournament);
+        SetTournamentStatus(tournament, status);
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
+        _enrollmentRepository.Setup(r => r.GetByPlayerId(player.Id)).Returns([enrollment]);
+        _tournamentRepository.Setup(r => r.GetByOrganizerId(player.Id)).Returns([]);
+        _battleRepository.Setup(r => r.GetUnresolvedByPlayerId(player.Id)).Returns([]);
+        var service = CreateService();
+
+        var notification = service.DeleteUser(Guid.NewGuid(), player.Id);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.IsTrue(player.IsActive);
+        _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
 }
