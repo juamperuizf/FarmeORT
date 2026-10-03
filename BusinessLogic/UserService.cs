@@ -102,6 +102,13 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public Notification DeleteUser(Guid actorId, Guid id)
     {
+        if(actorId == id)
+        {
+            var forbidden = new Notification();
+            forbidden.AddError("An administrator cannot delete their own user.", NotificationErrorKind.Forbidden);
+            return forbidden;
+        }
+
         var user = userRepository.GetById(id)!;
         _ = battleRepository;
 
