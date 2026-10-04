@@ -86,4 +86,27 @@ public class RankingControllerTests
         Assert.IsEmpty(response);
         _rankingService.VerifyAll();
     }
+
+    [TestMethod]
+    [DataRow(NotificationErrorKind.Validation, HttpStatusCode.BadRequest)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    public void Should_ReturnExpectedStatus_When_RankingServiceRejectsQuery(NotificationErrorKind kind,
+        HttpStatusCode expected)
+    {
+        var notification = new Notification();
+        notification.AddError("Expected ranking failure.", kind);
+        _rankingService.Setup(service => service.GetRanking(It.IsAny<GetRankingQuery>()))
+            .Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/ranking?top=0");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(expected, result.StatusCode);
+        using var responseBody = new StreamReader(result.Content.ReadAsStream());
+        StringAssert.Contains(responseBody.ReadToEnd(), "Expected ranking failure.");
+        _rankingService.VerifyAll();
+    }
 }
