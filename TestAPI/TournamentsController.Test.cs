@@ -542,6 +542,30 @@ public class TournamentsControllerTests
         }
     }
 
+    [TestMethod]
+    public void Should_IncludeChampionNickname_When_FinishedTournamentDetailIsReturned()
+    {
+        var tournament = CreateTournament();
+        var (champion, _) = User.Create("Luis", "Perez", "luis@mail.com", "luisp",
+            "hashed-value", new DateOnly(2000, 1, 1), Role.Player);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.Finished);
+        typeof(Tournament).GetProperty(nameof(Tournament.Champion))!.SetValue(tournament, champion);
+        _tournamentService.Setup(service => service.GetTournament(tournament.Id, false))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/tournaments/{tournament.Id}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual("Finished", response.Status);
+        Assert.AreEqual("luisp", response.ChampionNickname);
+    }
+
     private static Tournament CreateTournamentWithRound()
     {
         var tournament = CreateTournament(4);
