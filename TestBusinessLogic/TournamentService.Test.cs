@@ -475,6 +475,24 @@ public class TournamentServiceTests
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_ActorIsNotTournamentOrganizer()
+    {
+        var (tournament, champion) = CreateTournamentReadyToFinish();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
+            .Returns([champion]);
+
+        var (response, notification) = CreateService().FinishTournament(Guid.NewGuid(), tournament.Id);
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only the tournament organizer can finish this tournament.", notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static (Tournament Tournament, Enrollment Champion) CreateTournamentReadyToFinish()
     {
         var tournament = CreateTournamentWithRound();
