@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Domain.Entities;
 using Domain.Enums;
 using IBusinessLogic;
@@ -79,6 +80,21 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         }
 
         return Ok(ToResponse(tournament!));
+    }
+
+    [HttpPost("{id:guid}/finish")]
+    [AuthorizationFilter(Role.Organizer)]
+    public IActionResult Finish(Guid id)
+    {
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var (response, notification) = tournamentService.FinishTournament(actorId, id);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(response);
     }
 
     private static TournamentDetailResponse ToDetailResponse(Tournament tournament)
