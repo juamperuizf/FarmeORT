@@ -462,6 +462,19 @@ public class TournamentServiceTests
         _enrollmentRepository.Verify(repository => repository.Update(It.IsAny<Enrollment>()), Times.Never);
     }
 
+    [TestMethod]
+    public void Should_ReturnNotFound_When_TournamentToFinishDoesNotExist()
+    {
+        _tournamentRepository.Setup(repository => repository.GetById(It.IsAny<Guid>())).Returns((Tournament?)null);
+
+        var (response, notification) = CreateService().FinishTournament(Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static (Tournament Tournament, Enrollment Champion) CreateTournamentReadyToFinish()
     {
         var tournament = CreateTournamentWithRound();
