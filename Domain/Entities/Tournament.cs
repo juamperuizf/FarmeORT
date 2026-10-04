@@ -51,6 +51,8 @@ public class Tournament
 
     public TournamentStatus Status { get; private set; }
 
+    public User? Champion { get; private set; }
+
     public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
 
     public IReadOnlyList<Round> Rounds => _rounds;
