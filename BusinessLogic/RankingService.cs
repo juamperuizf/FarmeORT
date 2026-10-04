@@ -13,12 +13,17 @@ public class RankingService(IRankingRepository rankingRepository, ITournamentRep
     public (IReadOnlyList<RankingEntryResponse>? Ranking, Notification Notification) GetRanking(
         GetRankingQuery query)
     {
-        _ = tournamentRepository;
         var notification = new Notification();
         var top = query.Top ?? DefaultTop;
         if(top < 1)
         {
             notification.AddError("Top must be at least 1.");
+            return (null, notification);
+        }
+
+        if(query.TournamentId is not null && tournamentRepository.GetById(query.TournamentId.Value) is null)
+        {
+            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
