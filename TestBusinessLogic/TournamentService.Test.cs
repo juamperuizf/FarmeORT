@@ -493,6 +493,22 @@ public class TournamentServiceTests
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void Should_NotPersist_When_TournamentCannotBeFinished()
+    {
+        var tournament = CreateTournament(CreateOrganizer());
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id)).Returns([]);
+
+        var (response, notification) = CreateService().FinishTournament(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.First().Kind);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static (Tournament Tournament, Enrollment Champion) CreateTournamentReadyToFinish()
     {
         var tournament = CreateTournamentWithRound();
