@@ -65,4 +65,25 @@ public class RankingControllerTests
         Assert.AreEqual("beta", response[1].Nickname);
         _rankingService.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_QueryWithoutFilters_When_NoParametersAreGiven()
+    {
+        _rankingService.Setup(service => service.GetRanking(It.Is<GetRankingQuery>(query =>
+                query.Top == null && query.TournamentId == null)))
+            .Returns(([], new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/ranking");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<List<RankingEntryResponse>>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.IsEmpty(response);
+        _rankingService.VerifyAll();
+    }
 }
