@@ -1,0 +1,42 @@
+using BusinessLogic;
+using IDataAccess;
+using Models;
+using Moq;
+
+namespace TestBusinessLogic;
+
+[TestClass]
+public class RankingServiceTests
+{
+    private readonly Mock<IRankingRepository> _rankings = new();
+    private readonly Mock<ITournamentRepository> _tournaments = new();
+
+    [TestMethod]
+    public void Should_ReturnPositionedRankingWithDefaultTop_When_QueryHasNoFilters()
+    {
+        _rankings.Setup(repository => repository.GetStandings(It.Is<RankingFilter>(filter =>
+                filter.Top == 10 && filter.TournamentId == null)))
+            .Returns([
+                new PlayerStanding("alpha", 1250, 3, 1),
+                new PlayerStanding("beta", 1200, 0, 0),
+                new PlayerStanding("gamma", 1150, 1, 3),
+            ]);
+
+        var (ranking, notification) = CreateService().GetRanking(new GetRankingQuery());
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(ranking);
+        Assert.HasCount(3, ranking);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, ranking.Select(entry => entry.Position).ToArray());
+        CollectionAssert.AreEqual(new[] { "alpha", "beta", "gamma" }, ranking.Select(entry => entry.Nickname).ToArray());
+        CollectionAssert.AreEqual(new[] { 1250, 1200, 1150 }, ranking.Select(entry => entry.Elo).ToArray());
+        CollectionAssert.AreEqual(new[] { 3, 0, 1 }, ranking.Select(entry => entry.Wins).ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 0, 3 }, ranking.Select(entry => entry.Losses).ToArray());
+        _rankings.VerifyAll();
+    }
+
+    private RankingService CreateService()
+    {
+        return new RankingService(_rankings.Object, _tournaments.Object);
+    }
+}
