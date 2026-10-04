@@ -14,6 +14,12 @@ public class RankingService(IRankingRepository rankingRepository) : IRankingServ
     {
         var notification = new Notification();
         var top = query.Top ?? DefaultTop;
+        if(top < 1)
+        {
+            notification.AddError("Top must be at least 1.");
+            return (null, notification);
+        }
+
         var standings = rankingRepository.GetStandings(new RankingFilter(top, query.TournamentId));
         var ranking = standings
             .Select((standing, index) => new RankingEntryResponse(index + 1, standing.Nickname, standing.Elo,
