@@ -53,6 +53,27 @@ public class RankingRepositoryTests
         CollectionAssert.AreEqual(new[] { "beta", "alpha" }, standings.Select(standing => standing.Nickname).ToArray());
     }
 
+    [TestMethod]
+    public void Should_ExcludeInactiveUsersAndNonPlayers_When_StandingsAreRead()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var deleted = CreateUser("deleted", 1500);
+        deleted.Deactivate();
+        context.Users.AddRange(CreateUser("alpha", 1200), CreateUser("organizer", 1600, Role.Organizer),
+            CreateUser("admin", 1700, Role.Administrator), deleted);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        var repository = new RankingRepository(context);
+
+        var standings = repository.GetStandings(new RankingFilter(10));
+
+        CollectionAssert.AreEqual(new[] { "alpha" }, standings.Select(standing => standing.Nickname).ToArray());
+    }
+
     private static User CreateUser(string nickname, int elo, Role role = Role.Player)
     {
         var user = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname, "hashed-value",
