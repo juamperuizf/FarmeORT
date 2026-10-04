@@ -681,4 +681,23 @@ public class TournamentTest
         Assert.AreEqual(status, tournament.Status);
         Assert.IsNull(tournament.Champion);
     }
+
+    [TestMethod]
+    [DataRow(BattleStatus.Pending)]
+    [DataRow(BattleStatus.Arbitration)]
+    public void Should_ReturnConflictAndKeepState_When_UnresolvedBattlesRemain(BattleStatus unresolvedStatus)
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+        var battles = tournament.Rounds.SelectMany(round => round.Battles).ToList();
+        SetBattleStatus(battles[0], BattleStatus.Finished);
+        SetBattleStatus(battles[1], unresolvedStatus);
+
+        var notification = tournament.Finish([enrollments[0]]);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("All battles must be resolved before finishing the tournament.",
+            notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+    }
 }
