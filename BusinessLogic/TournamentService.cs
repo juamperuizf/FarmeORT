@@ -132,6 +132,13 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
     public (FinishTournamentResponse? Response, Notification Notification) FinishTournament(Guid actorId, Guid id)
     {
-        throw new NotImplementedException();
+        var tournament = tournamentRepository.GetById(id);
+        var acceptedEnrollments = enrollmentRepository.GetAcceptedByTournamentId(id);
+        var notification = tournament!.Finish(acceptedEnrollments);
+
+        tournamentRepository.Update(tournament);
+
+        return (new FinishTournamentResponse(tournament.Id, tournament.Status.ToString(), tournament.Champion!.Id,
+            tournament.Champion.Nickname), notification);
     }
 }

@@ -231,6 +231,14 @@ public class Tournament
         return notification;
     }
 
+    public Notification Finish(IReadOnlyList<Enrollment> acceptedEnrollments)
+    {
+        Champion = acceptedEnrollments[0].Player;
+        Status = TournamentStatus.Finished;
+
+        return new Notification();
+    }
+
     private Notification ValidateRoundGeneration(IReadOnlyList<User> acceptedPlayers)
     {
         var notification = new Notification();
