@@ -700,4 +700,25 @@ public class TournamentTest
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.Champion);
     }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(2)]
+    [DataRow(3)]
+    public void Should_ReturnConflictAndKeepState_When_NotExactlyOneAcceptedPlayerRemains(int acceptedCount)
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+        foreach(var battle in tournament.Rounds.SelectMany(round => round.Battles))
+        {
+            SetBattleStatus(battle, BattleStatus.Finished);
+        }
+
+        var notification = tournament.Finish(enrollments.Take(acceptedCount).ToList());
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Exactly one non-eliminated player must remain to finish the tournament.",
+            notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+    }
 }
