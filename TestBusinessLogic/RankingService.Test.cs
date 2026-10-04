@@ -1,4 +1,5 @@
 using BusinessLogic;
+using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
 using Moq;
@@ -47,6 +48,18 @@ public class RankingServiceTests
         Assert.IsNotNull(ranking);
         Assert.AreEqual("alpha", ranking.Single().Nickname);
         _rankings.VerifyAll();
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    public void Should_ReturnValidationError_When_TopIsLessThanOne(int top)
+    {
+        var (ranking, notification) = CreateService().GetRanking(new GetRankingQuery(top));
+
+        Assert.IsNull(ranking);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        _rankings.VerifyNoOtherCalls();
     }
 
     private RankingService CreateService()
