@@ -1,5 +1,6 @@
 using BusinessLogic;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
@@ -75,6 +76,26 @@ public class RankingServiceTests
         Assert.IsNull(ranking);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
         _rankings.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Should_PassTournamentToRepository_When_TournamentExists()
+    {
+        var organizer = User.Create("Ana", "Gomez", "organizer@mail.com", "organizer", "hashed-value",
+            new DateOnly(1990, 1, 1), Role.Organizer).User!;
+        var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a ranking",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+        _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _rankings.Setup(repository => repository.GetStandings(It.Is<RankingFilter>(filter =>
+                filter.Top == 4 && filter.TournamentId == tournament.Id)))
+            .Returns([new PlayerStanding("alpha", 1250, 2, 0)]);
+
+        var (ranking, notification) = CreateService().GetRanking(new GetRankingQuery(4, tournament.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(ranking);
+        Assert.AreEqual("alpha", ranking.Single().Nickname);
+        _rankings.VerifyAll();
     }
 
     private RankingService CreateService()
