@@ -47,6 +47,8 @@ public class Battle
 
     public IReadOnlyList<SkillLaunch> Launches => _launches;
 
+    public bool IsUnresolved => Status == BattleStatus.Pending || Status == BattleStatus.Arbitration;
+
     public Notification Resolve(Guid winnerPlayerId, string? comment, int eloChangePlayerA, int eloChangePlayerB)
     {
         var notification = ValidateResolution(winnerPlayerId, comment);
@@ -151,7 +153,7 @@ public class Battle
     public Notification ValidateActiveCommitment()
     {
         var notification = new Notification();
-        if(Status == BattleStatus.Pending || Status == BattleStatus.Arbitration)
+        if(IsUnresolved)
         {
             notification.AddError($"The user has an unresolved battle in tournament '{Round.Tournament.Name}'.",
                 NotificationErrorKind.Conflict);
@@ -162,7 +164,7 @@ public class Battle
 
     internal void CancelByTournament()
     {
-        if(Status == BattleStatus.Pending || Status == BattleStatus.Arbitration)
+        if(IsUnresolved)
         {
             Status = BattleStatus.Cancelled;
             CurrentPlayer = null;

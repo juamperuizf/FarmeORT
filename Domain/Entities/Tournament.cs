@@ -241,8 +241,7 @@ public class Tournament
             return notification;
         }
 
-        if(_rounds.SelectMany(round => round.Battles).Any(battle =>
-               battle.Status != BattleStatus.Finished && battle.Status != BattleStatus.Cancelled))
+        if(HasUnresolvedBattles())
         {
             notification.AddError("All battles must be resolved before finishing the tournament.",
                 NotificationErrorKind.Conflict);
@@ -265,6 +264,11 @@ public class Tournament
         return notification;
     }
 
+    private bool HasUnresolvedBattles()
+    {
+        return _rounds.SelectMany(round => round.Battles).Any(battle => battle.IsUnresolved);
+    }
+
     private Notification ValidateRoundGeneration(IReadOnlyList<User> acceptedPlayers)
     {
         var notification = new Notification();
@@ -282,8 +286,7 @@ public class Tournament
             return notification;
         }
 
-        if(_rounds.SelectMany(previous => previous.Battles).Any(battle =>
-                battle.Status != BattleStatus.Finished && battle.Status != BattleStatus.Cancelled))
+        if(HasUnresolvedBattles())
         {
             notification.AddError("All battles from previous rounds must be resolved before generating another round.",
                 NotificationErrorKind.Conflict);
