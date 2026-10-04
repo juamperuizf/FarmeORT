@@ -10,6 +10,7 @@ public class RankingRepository(FarmeOrtDbContext context) : IRankingRepository
         return context.Users.AsNoTracking()
             .OrderByDescending(user => user.Elo)
             .ThenBy(user => user.Nickname)
+            .Take(filter.Top)
             .Select(user => new PlayerStanding(user.Nickname, user.Elo, 0, 0))
             .ToList();
     }
