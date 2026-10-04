@@ -323,4 +323,38 @@ public class TournamentRepositoryTests
         CollectionAssert.AreEquivalent(new[] { "TORNEO1", "TORNEO2" }, tournaments.Select(t => t.Code).ToArray());
         Assert.IsTrue(tournaments.Any(t => t.Status == TournamentStatus.Cancelled));
     }
+
+    private User AddPlayer(string nickname)
+    {
+        var (player, _) = User.Create("Luis", "Perez", $"{nickname}@mail.com", nickname, "hashed-value",
+            new DateOnly(2000, 1, 1), Role.Player);
+        Assert.IsNotNull(player);
+        _context.Users.Add(player);
+        _context.SaveChanges();
+        return player;
+    }
+
+    [TestMethod]
+    public void Should_PersistChampionAndFinishedStatus_When_TournamentIsFinished()
+    {
+        var organizer = AddOrganizer();
+        var player = AddPlayer("luisp");
+        var tournament = CreateTournament(organizer);
+        Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []);
+        SetStatus(tournament, TournamentStatus.InProgress);
+        _repository.Add(tournament);
+        _context.ChangeTracker.Clear();
+        var stored = _repository.GetById(tournament.Id);
+        Assert.IsNotNull(stored);
+        var notification = stored.Finish(stored.Enrollments.Where(e => e.Status == EnrollmentStatus.Accepted).ToList());
+        Assert.IsFalse(notification.HasErrors);
+
+        _repository.Update(stored);
+
+        _context.ChangeTracker.Clear();
+        var reloaded = _context.Tournaments.Include(t => t.Champion).Single();
+        Assert.AreEqual(TournamentStatus.Finished, reloaded.Status);
+        Assert.IsNotNull(reloaded.Champion);
+        Assert.AreEqual(player.Id, reloaded.Champion.Id);
+    }
 }
