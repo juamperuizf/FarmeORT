@@ -357,4 +357,22 @@ public class TournamentRepositoryTests
         Assert.IsNotNull(reloaded.Champion);
         Assert.AreEqual(player.Id, reloaded.Champion.Id);
     }
+
+    [TestMethod]
+    public void Should_LoadChampion_When_FinishedTournamentIsReadById()
+    {
+        var organizer = AddOrganizer();
+        var player = AddPlayer("luisp");
+        var tournament = CreateTournament(organizer);
+        SetStatus(tournament, TournamentStatus.Finished);
+        typeof(Tournament).GetProperty(nameof(Tournament.Champion))!.SetValue(tournament, player);
+        _repository.Add(tournament);
+        _context.ChangeTracker.Clear();
+
+        var found = _repository.GetById(tournament.Id);
+
+        Assert.IsNotNull(found);
+        Assert.IsNotNull(found.Champion);
+        Assert.AreEqual(player.Id, found.Champion.Id);
+    }
 }
