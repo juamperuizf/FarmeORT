@@ -130,6 +130,34 @@ public class RankingRepositoryTests
         Assert.HasCount(7, global);
     }
 
+    [TestMethod]
+    public void Should_ExcludePlayersWithCancelledEnrollment_When_TournamentIdIsGiven()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var organizer = CreateUser("organizer", 1200, Role.Organizer);
+        var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a ranking",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+        var players = CreatePlayers("player", 1300, 1250, 1200, 1150);
+        var enrollments = players.Select(player => Enrollment.Create(player, tournament, DateTime.UtcNow,
+            false, tournament.Enrollments.Count, []).Enrollment!).ToList();
+        Assert.IsFalse(enrollments[3].Cancel().HasErrors);
+        context.Tournaments.Add(tournament);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        var repository = new RankingRepository(context);
+
+        var scoped = repository.GetStandings(new RankingFilter(10, tournament.Id));
+        var global = repository.GetStandings(new RankingFilter(10));
+
+        CollectionAssert.AreEqual(new[] { "player1", "player2", "player3" },
+            scoped.Select(standing => standing.Nickname).ToArray());
+        Assert.HasCount(4, global);
+    }
+
     private static Guid SeedTournament(FarmeOrtDbContext context, string code, IReadOnlyList<User> players)
     {
         var organizer = CreateUser($"{code.ToLowerInvariant()}organizer", 1200, Role.Organizer);
