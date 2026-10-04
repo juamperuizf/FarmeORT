@@ -109,4 +109,20 @@ public class RankingControllerTests
         StringAssert.Contains(responseBody.ReadToEnd(), "Expected ranking failure.");
         _rankingService.VerifyAll();
     }
+
+    [TestMethod]
+    [DataRow("top=invalid")]
+    [DataRow("tournamentId=invalid")]
+    public void Should_ReturnBadRequestWithoutCallingService_When_RankingQueryCannotBeBound(string query)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/ranking?{query}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        _rankingService.VerifyNoOtherCalls();
+    }
 }
