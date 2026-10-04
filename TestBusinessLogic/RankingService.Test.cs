@@ -1,4 +1,5 @@
 using BusinessLogic;
+using Domain.Entities;
 using Domain.Shared.Validation;
 using IDataAccess;
 using Models;
@@ -10,6 +11,7 @@ namespace TestBusinessLogic;
 public class RankingServiceTests
 {
     private readonly Mock<IRankingRepository> _rankings = new();
+    private readonly Mock<ITournamentRepository> _tournaments = new();
 
     [TestMethod]
     public void Should_ReturnPositionedRankingWithDefaultTop_When_QueryHasNoFilters()
@@ -62,8 +64,21 @@ public class RankingServiceTests
         _rankings.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Should_ReturnNotFound_When_RankingTournamentDoesNotExist()
+    {
+        var tournamentId = Guid.NewGuid();
+        _tournaments.Setup(repository => repository.GetById(tournamentId)).Returns((Tournament?)null);
+
+        var (ranking, notification) = CreateService().GetRanking(new GetRankingQuery(tournamentId: tournamentId));
+
+        Assert.IsNull(ranking);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _rankings.VerifyNoOtherCalls();
+    }
+
     private RankingService CreateService()
     {
-        return new RankingService(_rankings.Object);
+        return new RankingService(_rankings.Object, _tournaments.Object);
     }
 }

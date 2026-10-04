@@ -5,13 +5,15 @@ using Models;
 
 namespace BusinessLogic;
 
-public class RankingService(IRankingRepository rankingRepository) : IRankingService
+public class RankingService(IRankingRepository rankingRepository, ITournamentRepository tournamentRepository)
+    : IRankingService
 {
     private const int DefaultTop = 10;
 
     public (IReadOnlyList<RankingEntryResponse>? Ranking, Notification Notification) GetRanking(
         GetRankingQuery query)
     {
+        _ = tournamentRepository;
         var notification = new Notification();
         var top = query.Top ?? DefaultTop;
         if(top < 1)
