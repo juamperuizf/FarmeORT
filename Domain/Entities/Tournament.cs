@@ -248,6 +248,12 @@ public class Tournament
                 NotificationErrorKind.Conflict);
         }
 
+        if(acceptedEnrollments.Count != 1)
+        {
+            notification.AddError("Exactly one non-eliminated player must remain to finish the tournament.",
+                NotificationErrorKind.Conflict);
+        }
+
         if(notification.HasErrors)
         {
             return notification;
