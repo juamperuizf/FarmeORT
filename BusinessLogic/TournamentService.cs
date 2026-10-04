@@ -133,8 +133,16 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     public (FinishTournamentResponse? Response, Notification Notification) FinishTournament(Guid actorId, Guid id)
     {
         var tournament = tournamentRepository.GetById(id);
+
+        if(tournament is null)
+        {
+            var missingNotification = new Notification();
+            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, missingNotification);
+        }
+
         var acceptedEnrollments = enrollmentRepository.GetAcceptedByTournamentId(id);
-        var notification = tournament!.Finish(acceptedEnrollments);
+        var notification = tournament.Finish(acceptedEnrollments);
 
         tournamentRepository.Update(tournament);
 
