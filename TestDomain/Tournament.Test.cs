@@ -1,6 +1,9 @@
+using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
+using Moq;
 
 namespace TestDomain;
 
@@ -618,5 +621,42 @@ public class TournamentTest
         var notification = tournament.ValidateActiveOrganizerCommitment();
 
         Assert.IsFalse(notification.HasErrors);
+    }
+
+    private static (Tournament Tournament, IReadOnlyList<Enrollment> Enrollments) CreateInProgressTournament()
+    {
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateOrganizer());
+        Assert.IsNotNull(tournament);
+        var enrollments = Enumerable.Range(1, 4)
+            .Select(number => CreateAcceptedEnrollment(tournament, $"player{number}")).ToList();
+        var randomPlayerSelector = new Mock<IRandomPlayerSelector>();
+        randomPlayerSelector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>()))
+            .Returns((User first, User _) => first);
+        tournament.GenerateRound(enrollments.Select(enrollment => enrollment.Player).ToList(),
+            new EloDescendingPairing(), randomPlayerSelector.Object);
+        return (tournament, enrollments);
+    }
+
+    private static void SetBattleStatus(Battle battle, BattleStatus status)
+    {
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, status);
+    }
+
+    [TestMethod]
+    public void Should_FinishAndRegisterChampion_When_OneAcceptedPlayerRemainsAndBattlesAreResolved()
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+        foreach(var battle in tournament.Rounds.SelectMany(round => round.Battles))
+        {
+            SetBattleStatus(battle, BattleStatus.Finished);
+        }
+
+        var notification = tournament.Finish([enrollments[0]]);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(TournamentStatus.Finished, tournament.Status);
+        Assert.AreSame(enrollments[0].Player, tournament.Champion);
+        Assert.AreEqual(EnrollmentStatus.Accepted, enrollments[0].Status);
     }
 }
