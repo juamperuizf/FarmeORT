@@ -241,6 +241,18 @@ public class Tournament
             return notification;
         }
 
+        if(_rounds.SelectMany(round => round.Battles).Any(battle =>
+               battle.Status != BattleStatus.Finished && battle.Status != BattleStatus.Cancelled))
+        {
+            notification.AddError("All battles must be resolved before finishing the tournament.",
+                NotificationErrorKind.Conflict);
+        }
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
         Champion = acceptedEnrollments[0].Player;
         Status = TournamentStatus.Finished;
 
