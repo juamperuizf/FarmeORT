@@ -659,4 +659,26 @@ public class TournamentTest
         Assert.AreSame(enrollments[0].Player, tournament.Champion);
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollments[0].Status);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndKeepState_When_TournamentIsNotInProgress(TournamentStatus status)
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+        foreach(var battle in tournament.Rounds.SelectMany(round => round.Battles))
+        {
+            SetBattleStatus(battle, BattleStatus.Finished);
+        }
+
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.Finish([enrollments[0]]);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only a tournament in progress can be finished.", notification.Errors.Single().Message);
+        Assert.AreEqual(status, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+    }
 }
