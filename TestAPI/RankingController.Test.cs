@@ -1,7 +1,10 @@
 using System.Net;
 using System.Text.Json;
+using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
+using IDataAccess;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,6 +12,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Models;
 using Moq;
+using ServiceFactory;
 using WebApi;
 using WebApi.Controllers;
 
@@ -18,6 +22,8 @@ namespace TestAPI;
 public class RankingControllerTests
 {
     private readonly Mock<IRankingService> _rankingService = new();
+    private readonly Mock<IRankingRepository> _rankingRepository = new();
+    private readonly Mock<ITournamentRepository> _tournamentRepository = new();
 
     private WebApplication CreateApplication()
     {
@@ -30,6 +36,65 @@ public class RankingControllerTests
         var app = builder.Build();
         app.MapControllers();
         return app;
+    }
+
+    private WebApplication CreateComposedApplication()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtServices(
+            "Server=localhost;Database=RankingTests;Integrated Security=True;TrustServerCertificate=True",
+            TestJwt.SigningKey);
+        builder.Services.AddSingleton(_rankingRepository.Object);
+        builder.Services.AddSingleton(_tournamentRepository.Object);
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+
+    private static Tournament CreateTournament()
+    {
+        var organizer = User.Create("Ana", "Gomez", "organizer@mail.com", "organizer", "hashed-value",
+            new DateOnly(1990, 1, 1), Role.Organizer).User!;
+        return Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a ranking",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+    }
+
+    private static HttpResponseMessage Get(HttpClient client, string uri)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        return client.Send(request);
+    }
+
+    [TestMethod]
+    public void Should_ReturnRankingToAnonymousUser_When_RankingDependenciesAreComposed()
+    {
+        var tournament = CreateTournament();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _rankingRepository.Setup(repository => repository.GetStandings(It.Is<RankingFilter>(filter =>
+                filter.Top == 10 && filter.TournamentId == tournament.Id)))
+            .Returns([new PlayerStanding("alpha", 1250, 3, 1), new PlayerStanding("beta", 1150, 1, 3)]);
+        using var app = CreateComposedApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var ranking = Get(client, $"/api/ranking?tournamentId={tournament.Id}");
+        using var invalidTop = Get(client, "/api/ranking?top=0");
+        using var unknownTournament = Get(client, $"/api/ranking?tournamentId={Guid.NewGuid()}");
+
+        Assert.AreEqual(HttpStatusCode.OK, ranking.StatusCode);
+        var entries = JsonSerializer.Deserialize<List<RankingEntryResponse>>(ranking.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(entries);
+        CollectionAssert.AreEqual(new[] { 1, 2 }, entries.Select(entry => entry.Position).ToArray());
+        CollectionAssert.AreEqual(new[] { "alpha", "beta" }, entries.Select(entry => entry.Nickname).ToArray());
+        CollectionAssert.AreEqual(new[] { 3, 1 }, entries.Select(entry => entry.Wins).ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 3 }, entries.Select(entry => entry.Losses).ToArray());
+        Assert.AreEqual(HttpStatusCode.BadRequest, invalidTop.StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, unknownTournament.StatusCode);
     }
 
     [TestMethod]
