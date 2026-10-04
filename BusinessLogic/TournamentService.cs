@@ -152,6 +152,11 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         var acceptedEnrollments = enrollmentRepository.GetAcceptedByTournamentId(id);
         var notification = tournament.Finish(acceptedEnrollments);
 
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
         tournamentRepository.Update(tournament);
 
         return (new FinishTournamentResponse(tournament.Id, tournament.Status.ToString(), tournament.Champion!.Id,

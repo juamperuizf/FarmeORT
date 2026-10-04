@@ -233,10 +233,18 @@ public class Tournament
 
     public Notification Finish(IReadOnlyList<Enrollment> acceptedEnrollments)
     {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.InProgress)
+        {
+            notification.AddError("Only a tournament in progress can be finished.", NotificationErrorKind.Conflict);
+            return notification;
+        }
+
         Champion = acceptedEnrollments[0].Player;
         Status = TournamentStatus.Finished;
 
-        return new Notification();
+        return notification;
     }
 
     private Notification ValidateRoundGeneration(IReadOnlyList<User> acceptedPlayers)
