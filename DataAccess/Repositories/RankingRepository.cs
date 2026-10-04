@@ -8,10 +8,19 @@ public class RankingRepository(FarmeOrtDbContext context) : IRankingRepository
 {
     public IReadOnlyList<PlayerStanding> GetStandings(RankingFilter filter)
     {
+        var players = context.Users.AsNoTracking()
+            .Where(user => user.IsActive && user.Role == Role.Player);
         var finishedBattles = context.Battles.Where(battle => battle.Status == BattleStatus.Finished);
 
-        return context.Users.AsNoTracking()
-            .Where(user => user.IsActive && user.Role == Role.Player)
+        if(filter.TournamentId is not null)
+        {
+            var tournamentId = filter.TournamentId.Value;
+            players = players.Where(user => context.Enrollments.Any(enrollment =>
+                enrollment.Player.Id == user.Id && enrollment.Tournament.Id == tournamentId));
+            finishedBattles = finishedBattles.Where(battle => battle.Round.Tournament.Id == tournamentId);
+        }
+
+        return players
             .OrderByDescending(user => user.Elo)
             .ThenBy(user => user.Nickname)
             .Take(filter.Top)
