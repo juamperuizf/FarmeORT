@@ -51,6 +51,8 @@ public class Tournament
 
     public TournamentStatus Status { get; private set; }
 
+    public User? Champion { get; private set; }
+
     public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
 
     public IReadOnlyList<Round> Rounds => _rounds;
@@ -229,6 +231,44 @@ public class Tournament
         return notification;
     }
 
+    public Notification Finish(IReadOnlyList<Enrollment> acceptedEnrollments)
+    {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.InProgress)
+        {
+            notification.AddError("Only a tournament in progress can be finished.", NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        if(HasUnresolvedBattles())
+        {
+            notification.AddError("All battles must be resolved before finishing the tournament.",
+                NotificationErrorKind.Conflict);
+        }
+
+        if(acceptedEnrollments.Count != 1)
+        {
+            notification.AddError("Exactly one non-eliminated player must remain to finish the tournament.",
+                NotificationErrorKind.Conflict);
+        }
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
+        Champion = acceptedEnrollments[0].Player;
+        Status = TournamentStatus.Finished;
+
+        return notification;
+    }
+
+    private bool HasUnresolvedBattles()
+    {
+        return _rounds.SelectMany(round => round.Battles).Any(battle => battle.IsUnresolved);
+    }
+
     private Notification ValidateRoundGeneration(IReadOnlyList<User> acceptedPlayers)
     {
         var notification = new Notification();
@@ -246,8 +286,7 @@ public class Tournament
             return notification;
         }
 
-        if(_rounds.SelectMany(previous => previous.Battles).Any(battle =>
-                battle.Status != BattleStatus.Finished && battle.Status != BattleStatus.Cancelled))
+        if(HasUnresolvedBattles())
         {
             notification.AddError("All battles from previous rounds must be resolved before generating another round.",
                 NotificationErrorKind.Conflict);

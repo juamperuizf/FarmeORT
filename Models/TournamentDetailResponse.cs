@@ -12,7 +12,8 @@ public class TournamentDetailResponse(
     string status,
     IReadOnlyList<SkillResponse> requiredSkills,
     IReadOnlyList<PlayerSummaryResponse> acceptedPlayers,
-    IReadOnlyList<RoundResponse> rounds)
+    IReadOnlyList<RoundResponse> rounds,
+    string? championNickname)
 {
     public Guid Id { get; } = id;
 
@@ -37,4 +38,6 @@ public class TournamentDetailResponse(
     public IReadOnlyList<PlayerSummaryResponse> AcceptedPlayers { get; } = acceptedPlayers;
 
     public IReadOnlyList<RoundResponse> Rounds { get; } = rounds;
+
+    public string? ChampionNickname { get; } = championNickname;
 }

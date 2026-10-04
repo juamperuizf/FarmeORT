@@ -55,6 +55,7 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
     public Tournament? GetById(Guid id)
     {
         return context.Tournaments.Include(tournament => tournament.Organizer)
+            .Include(tournament => tournament.Champion)
             .Include(tournament => tournament.RequiredSkills)
             .Include(tournament => tournament.Enrollments).ThenInclude(enrollment => enrollment.Player)
             .Include(tournament => tournament.Rounds).ThenInclude(round => round.Battles).ThenInclude(battle => battle.PlayerA)

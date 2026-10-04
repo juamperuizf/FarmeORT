@@ -129,4 +129,37 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         return (tournament, notification);
     }
+
+    public (FinishTournamentResponse? Response, Notification Notification) FinishTournament(Guid actorId, Guid id)
+    {
+        var tournament = tournamentRepository.GetById(id);
+
+        if(tournament is null)
+        {
+            var missingNotification = new Notification();
+            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, missingNotification);
+        }
+
+        if(tournament.Organizer.Id != actorId)
+        {
+            var forbiddenNotification = new Notification();
+            forbiddenNotification.AddError("Only the tournament organizer can finish this tournament.",
+                NotificationErrorKind.Forbidden);
+            return (null, forbiddenNotification);
+        }
+
+        var acceptedEnrollments = enrollmentRepository.GetAcceptedByTournamentId(id);
+        var notification = tournament.Finish(acceptedEnrollments);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        tournamentRepository.Update(tournament);
+
+        return (new FinishTournamentResponse(tournament.Id, tournament.Status.ToString(), tournament.Champion!.Id,
+            tournament.Champion.Nickname), notification);
+    }
 }

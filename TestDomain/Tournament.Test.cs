@@ -1,6 +1,9 @@
+using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Matchmaking;
 using Domain.Shared.Validation;
+using Moq;
 
 namespace TestDomain;
 
@@ -618,5 +621,117 @@ public class TournamentTest
         var notification = tournament.ValidateActiveOrganizerCommitment();
 
         Assert.IsFalse(notification.HasErrors);
+    }
+
+    private static (Tournament Tournament, IReadOnlyList<Enrollment> Enrollments) CreateInProgressTournament()
+    {
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateOrganizer());
+        Assert.IsNotNull(tournament);
+        var enrollments = Enumerable.Range(1, 4)
+            .Select(number => CreateAcceptedEnrollment(tournament, $"player{number}")).ToList();
+        var randomPlayerSelector = new Mock<IRandomPlayerSelector>();
+        randomPlayerSelector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>()))
+            .Returns((User first, User _) => first);
+        tournament.GenerateRound(enrollments.Select(enrollment => enrollment.Player).ToList(),
+            new EloDescendingPairing(), randomPlayerSelector.Object);
+        return (tournament, enrollments);
+    }
+
+    private static void SetBattleStatus(Battle battle, BattleStatus status)
+    {
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, status);
+    }
+
+    [TestMethod]
+    public void Should_FinishAndRegisterChampion_When_OneAcceptedPlayerRemainsAndBattlesAreResolved()
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+        foreach(var battle in tournament.Rounds.SelectMany(round => round.Battles))
+        {
+            SetBattleStatus(battle, BattleStatus.Finished);
+        }
+
+        var notification = tournament.Finish([enrollments[0]]);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(TournamentStatus.Finished, tournament.Status);
+        Assert.AreSame(enrollments[0].Player, tournament.Champion);
+        Assert.AreEqual(EnrollmentStatus.Accepted, enrollments[0].Status);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndKeepState_When_TournamentIsNotInProgress(TournamentStatus status)
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+        foreach(var battle in tournament.Rounds.SelectMany(round => round.Battles))
+        {
+            SetBattleStatus(battle, BattleStatus.Finished);
+        }
+
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.Finish([enrollments[0]]);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only a tournament in progress can be finished.", notification.Errors.Single().Message);
+        Assert.AreEqual(status, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+    }
+
+    [TestMethod]
+    [DataRow(BattleStatus.Pending)]
+    [DataRow(BattleStatus.Arbitration)]
+    public void Should_ReturnConflictAndKeepState_When_UnresolvedBattlesRemain(BattleStatus unresolvedStatus)
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+        var battles = tournament.Rounds.SelectMany(round => round.Battles).ToList();
+        SetBattleStatus(battles[0], BattleStatus.Finished);
+        SetBattleStatus(battles[1], unresolvedStatus);
+
+        var notification = tournament.Finish([enrollments[0]]);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("All battles must be resolved before finishing the tournament.",
+            notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(2)]
+    [DataRow(3)]
+    public void Should_ReturnConflictAndKeepState_When_NotExactlyOneAcceptedPlayerRemains(int acceptedCount)
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+        foreach(var battle in tournament.Rounds.SelectMany(round => round.Battles))
+        {
+            SetBattleStatus(battle, BattleStatus.Finished);
+        }
+
+        var notification = tournament.Finish(enrollments.Take(acceptedCount).ToList());
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Exactly one non-eliminated player must remain to finish the tournament.",
+            notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+    }
+
+    [TestMethod]
+    public void Should_ReportEveryConflict_When_BattlesAreUnresolvedAndSeveralPlayersRemain()
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+
+        var notification = tournament.Finish(enrollments);
+
+        Assert.HasCount(2, notification.Errors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.Champion);
     }
 }

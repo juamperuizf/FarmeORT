@@ -43,6 +43,9 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             tournament.HasOne(t => t.Organizer)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
+            tournament.HasOne(t => t.Champion)
+                .WithMany()
+                .OnDelete(DeleteBehavior.Restrict);
             tournament.HasMany(t => t.RequiredSkills)
                 .WithMany()
                 .UsingEntity("RequiredSkills");

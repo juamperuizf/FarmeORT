@@ -439,4 +439,90 @@ public class TournamentServiceTests
         typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(round.Battles[0], BattleStatus.Finished);
         return tournament;
     }
+
+    [TestMethod]
+    public void Should_FinishTournamentAndPersistOnce_When_OrganizerOwnsTournament()
+    {
+        var (tournament, champion) = CreateTournamentReadyToFinish();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
+            .Returns([champion]);
+
+        var (response, notification) = CreateService().FinishTournament(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(tournament.Id, response.Id);
+        Assert.AreEqual("Finished", response.Status);
+        Assert.AreEqual(champion.Player.Id, response.ChampionId);
+        Assert.AreEqual(champion.Player.Nickname, response.ChampionNickname);
+        Assert.AreEqual(TournamentStatus.Finished, tournament.Status);
+        Assert.AreSame(champion.Player, tournament.Champion);
+        _tournamentRepository.Verify(repository => repository.Update(tournament), Times.Once);
+        _enrollmentRepository.Verify(repository => repository.Update(It.IsAny<Enrollment>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_TournamentToFinishDoesNotExist()
+    {
+        _tournamentRepository.Setup(repository => repository.GetById(It.IsAny<Guid>())).Returns((Tournament?)null);
+
+        var (response, notification) = CreateService().FinishTournament(Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_ActorIsNotTournamentOrganizer()
+    {
+        var (tournament, champion) = CreateTournamentReadyToFinish();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
+            .Returns([champion]);
+
+        var (response, notification) = CreateService().FinishTournament(Guid.NewGuid(), tournament.Id);
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only the tournament organizer can finish this tournament.", notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_NotPersist_When_TournamentCannotBeFinished()
+    {
+        var tournament = CreateTournament(CreateOrganizer());
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id)).Returns([]);
+
+        var (response, notification) = CreateService().FinishTournament(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.First().Kind);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    private static (Tournament Tournament, Enrollment Champion) CreateTournamentReadyToFinish()
+    {
+        var tournament = CreateTournamentWithRound();
+        foreach(var battle in tournament.Rounds.SelectMany(round => round.Battles))
+        {
+            typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Finished);
+        }
+
+        // La eliminación de perdedores llega por Resolve Battle; este fixture representa el estado final.
+        foreach(var eliminated in tournament.Enrollments.Skip(1))
+        {
+            typeof(Enrollment).GetProperty(nameof(Enrollment.Status))!.SetValue(eliminated, EnrollmentStatus.Eliminated);
+        }
+
+        return (tournament, tournament.Enrollments[0]);
+    }
 }
