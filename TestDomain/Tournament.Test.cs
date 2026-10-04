@@ -721,4 +721,17 @@ public class TournamentTest
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.Champion);
     }
+
+    [TestMethod]
+    public void Should_ReportEveryConflict_When_BattlesAreUnresolvedAndSeveralPlayersRemain()
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+
+        var notification = tournament.Finish(enrollments);
+
+        Assert.HasCount(2, notification.Errors);
+        Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+    }
 }
