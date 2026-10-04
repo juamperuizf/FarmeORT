@@ -1,10 +1,13 @@
 using DataAccess;
 using DataAccess.Repositories;
+using Domain.Battles;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Matchmaking;
 using IDataAccess;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Moq;
 
 namespace TestDataAccess;
 
@@ -72,6 +75,58 @@ public class RankingRepositoryTests
         var standings = repository.GetStandings(new RankingFilter(10));
 
         CollectionAssert.AreEqual(new[] { "alpha" }, standings.Select(standing => standing.Nickname).ToArray());
+    }
+
+    [TestMethod]
+    public void Should_CountWinsAndLossesOfFinishedBattles_When_StandingsAreRead()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var players = CreatePlayers("player", 1300, 1250, 1200, 1150);
+        SeedTournament(context, "TORNEO1", players);
+        var repository = new RankingRepository(context);
+
+        var standings = repository.GetStandings(new RankingFilter(10));
+
+        CollectionAssert.AreEqual(new[] { "player1", "player2", "player3", "player4" },
+            standings.Select(standing => standing.Nickname).ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 1, 0, 0 }, standings.Select(standing => standing.Wins).ToArray());
+        CollectionAssert.AreEqual(new[] { 0, 0, 1, 1 }, standings.Select(standing => standing.Losses).ToArray());
+    }
+
+    private static List<User> CreatePlayers(string prefix, params int[] elos)
+    {
+        return elos.Select((elo, index) => CreateUser($"{prefix}{index + 1}", elo)).ToList();
+    }
+
+    private static void SeedTournament(FarmeOrtDbContext context, string code, IReadOnlyList<User> players)
+    {
+        var organizer = CreateUser($"{code.ToLowerInvariant()}organizer", 1200, Role.Organizer);
+        var tournament = Tournament.Create(code, "Copa FarmeORT", "Tournament description for a ranking",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+        var enrollments = players.Select(player => Enrollment.Create(player, tournament, DateTime.UtcNow,
+            false, tournament.Enrollments.Count, []).Enrollment!).ToList();
+        var selector = new Mock<IRandomPlayerSelector>();
+        selector.Setup(random => random.Select(It.IsAny<User>(), It.IsAny<User>()))
+            .Returns((User first, User _) => first);
+        var firstRound = tournament.GenerateRound(players, new EloDescendingPairing(), selector.Object).Round!;
+        foreach(var battle in firstRound.Battles)
+        {
+            Assert.IsFalse(battle.Resolve(battle.PlayerA.Id, "The opponent did not appear for the battle.",
+                16, -16).HasErrors);
+            var loserEnrollment = enrollments.Single(enrollment => enrollment.Player.Id == battle.PlayerB.Id);
+            Assert.IsFalse(loserEnrollment.Eliminate().HasErrors);
+        }
+
+        var winners = firstRound.Battles.Select(battle => battle.PlayerA).ToList();
+        var secondRound = tournament.GenerateRound(winners, new EloDescendingPairing(), selector.Object).Round!;
+        context.Rounds.AddRange(firstRound, secondRound);
+        context.Enrollments.AddRange(enrollments);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
     }
 
     private static User CreateUser(string nickname, int elo, Role role = Role.Player)
