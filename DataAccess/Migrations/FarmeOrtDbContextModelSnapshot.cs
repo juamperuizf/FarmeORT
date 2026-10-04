@@ -224,6 +224,9 @@ namespace DataAccess.Migrations
                     b.Property<int>("Capacity")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("ChampionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -249,6 +252,8 @@ namespace DataAccess.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ChampionId");
 
                     b.HasIndex("Code")
                         .IsUnique();
@@ -449,11 +454,18 @@ namespace DataAccess.Migrations
 
             modelBuilder.Entity("Domain.Entities.Tournament", b =>
                 {
+                    b.HasOne("Domain.Entities.User", "Champion")
+                        .WithMany()
+                        .HasForeignKey("ChampionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.User", "Organizer")
                         .WithMany()
                         .HasForeignKey("OrganizerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Champion");
 
                     b.Navigation("Organizer");
                 });
