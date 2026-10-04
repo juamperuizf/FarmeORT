@@ -5,14 +5,20 @@ using Models;
 
 namespace BusinessLogic;
 
-public class RankingService(IRankingRepository rankingRepository, ITournamentRepository tournamentRepository)
-    : IRankingService
+public class RankingService(IRankingRepository rankingRepository) : IRankingService
 {
+    private const int DefaultTop = 10;
+
     public (IReadOnlyList<RankingEntryResponse>? Ranking, Notification Notification) GetRanking(
         GetRankingQuery query)
     {
-        _ = rankingRepository;
-        _ = tournamentRepository;
-        throw new NotImplementedException();
+        var notification = new Notification();
+        var top = query.Top ?? DefaultTop;
+        var standings = rankingRepository.GetStandings(new RankingFilter(top, query.TournamentId));
+        var ranking = standings
+            .Select((standing, index) => new RankingEntryResponse(index + 1, standing.Nickname, standing.Elo,
+                standing.Wins, standing.Losses))
+            .ToList();
+        return (ranking, notification);
     }
 }

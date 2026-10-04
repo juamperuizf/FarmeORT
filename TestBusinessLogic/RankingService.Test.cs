@@ -9,7 +9,6 @@ namespace TestBusinessLogic;
 public class RankingServiceTests
 {
     private readonly Mock<IRankingRepository> _rankings = new();
-    private readonly Mock<ITournamentRepository> _tournaments = new();
 
     [TestMethod]
     public void Should_ReturnPositionedRankingWithDefaultTop_When_QueryHasNoFilters()
@@ -37,6 +36,6 @@ public class RankingServiceTests
 
     private RankingService CreateService()
     {
-        return new RankingService(_rankings.Object, _tournaments.Object);
+        return new RankingService(_rankings.Object);
     }
 }
