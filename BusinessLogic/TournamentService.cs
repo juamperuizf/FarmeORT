@@ -141,6 +141,14 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, missingNotification);
         }
 
+        if(tournament.Organizer.Id != actorId)
+        {
+            var forbiddenNotification = new Notification();
+            forbiddenNotification.AddError("Only the tournament organizer can finish this tournament.",
+                NotificationErrorKind.Forbidden);
+            return (null, forbiddenNotification);
+        }
+
         var acceptedEnrollments = enrollmentRepository.GetAcceptedByTournamentId(id);
         var notification = tournament.Finish(acceptedEnrollments);
 
