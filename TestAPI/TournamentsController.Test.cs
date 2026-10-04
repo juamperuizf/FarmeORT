@@ -658,4 +658,31 @@ public class TournamentsControllerTests
         CollectionAssert.AreEqual(new[] { "Only an open or in progress tournament can be cancelled." },
             response.Errors.ToArray());
     }
+
+    [TestMethod]
+    public void Should_ReturnOkWithChampion_When_OrganizerFinishesTournament()
+    {
+        var organizerId = Guid.NewGuid();
+        var tournamentId = Guid.NewGuid();
+        var championId = Guid.NewGuid();
+        _tournamentService.Setup(s => s.FinishTournament(organizerId, tournamentId))
+            .Returns((new FinishTournamentResponse(tournamentId, "Finished", championId, "champion"), new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(organizerId, Role.Organizer));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournamentId}/finish");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<FinishTournamentResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(tournamentId, response.Id);
+        Assert.AreEqual("Finished", response.Status);
+        Assert.AreEqual(championId, response.ChampionId);
+        Assert.AreEqual("champion", response.ChampionNickname);
+        _tournamentService.Verify(s => s.FinishTournament(organizerId, tournamentId), Times.Once);
+    }
 }

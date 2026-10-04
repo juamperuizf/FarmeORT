@@ -129,4 +129,9 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         return (tournament, notification);
     }
+
+    public (FinishTournamentResponse? Response, Notification Notification) FinishTournament(Guid actorId, Guid id)
+    {
+        throw new NotImplementedException();
+    }
 }
