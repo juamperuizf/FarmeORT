@@ -34,6 +34,25 @@ public class RankingRepositoryTests
         Assert.IsTrue(standings.All(standing => standing.Wins == 0 && standing.Losses == 0));
     }
 
+    [TestMethod]
+    public void Should_ReturnOnlyTopPlayers_When_TopIsSmallerThanPlayerCount()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        context.Users.AddRange(CreateUser("zeta", 1200), CreateUser("alpha", 1200), CreateUser("beta", 1300),
+            CreateUser("gamma", 1100));
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        var repository = new RankingRepository(context);
+
+        var standings = repository.GetStandings(new RankingFilter(2));
+
+        CollectionAssert.AreEqual(new[] { "beta", "alpha" }, standings.Select(standing => standing.Nickname).ToArray());
+    }
+
     private static User CreateUser(string nickname, int elo, Role role = Role.Player)
     {
         var user = User.Create("Ana", "Gomez", $"{nickname}@mail.com", nickname, "hashed-value",
