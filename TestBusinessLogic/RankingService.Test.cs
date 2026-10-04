@@ -34,6 +34,21 @@ public class RankingServiceTests
         _rankings.VerifyAll();
     }
 
+    [TestMethod]
+    public void Should_PassRequestedTopToRepository_When_QueryHasTop()
+    {
+        _rankings.Setup(repository => repository.GetStandings(It.Is<RankingFilter>(filter =>
+                filter.Top == 3 && filter.TournamentId == null)))
+            .Returns([new PlayerStanding("alpha", 1250, 3, 1)]);
+
+        var (ranking, notification) = CreateService().GetRanking(new GetRankingQuery(3));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(ranking);
+        Assert.AreEqual("alpha", ranking.Single().Nickname);
+        _rankings.VerifyAll();
+    }
+
     private RankingService CreateService()
     {
         return new RankingService(_rankings.Object);
