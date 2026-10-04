@@ -87,6 +87,8 @@ public class RankingRepositoryTests
         context.Database.EnsureCreated();
         var players = CreatePlayers("player", 1300, 1250, 1200, 1150);
         SeedTournament(context, "TORNEO1", players);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
         var repository = new RankingRepository(context);
 
         var standings = repository.GetStandings(new RankingFilter(10));
@@ -102,7 +104,33 @@ public class RankingRepositoryTests
         return elos.Select((elo, index) => CreateUser($"{prefix}{index + 1}", elo)).ToList();
     }
 
-    private static void SeedTournament(FarmeOrtDbContext context, string code, IReadOnlyList<User> players)
+    [TestMethod]
+    public void Should_CountOnlyTournamentBattlesOfEnrolledPlayers_When_TournamentIdIsGiven()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var shared = CreateUser("shared", 1300);
+        var firstTournamentId = SeedTournament(context, "TORNEO1", [shared, .. CreatePlayers("first", 1250, 1200, 1150)]);
+        SeedTournament(context, "TORNEO2", [shared, .. CreatePlayers("second", 1240, 1190, 1140)]);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        var repository = new RankingRepository(context);
+
+        var scoped = repository.GetStandings(new RankingFilter(10, firstTournamentId));
+        var global = repository.GetStandings(new RankingFilter(10));
+
+        CollectionAssert.AreEqual(new[] { "shared", "first1", "first2", "first3" },
+            scoped.Select(standing => standing.Nickname).ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 1, 0, 0 }, scoped.Select(standing => standing.Wins).ToArray());
+        CollectionAssert.AreEqual(new[] { 0, 0, 1, 1 }, scoped.Select(standing => standing.Losses).ToArray());
+        Assert.AreEqual(2, global.Single(standing => standing.Nickname == "shared").Wins);
+        Assert.HasCount(7, global);
+    }
+
+    private static Guid SeedTournament(FarmeOrtDbContext context, string code, IReadOnlyList<User> players)
     {
         var organizer = CreateUser($"{code.ToLowerInvariant()}organizer", 1200, Role.Organizer);
         var tournament = Tournament.Create(code, "Copa FarmeORT", "Tournament description for a ranking",
@@ -125,8 +153,7 @@ public class RankingRepositoryTests
         var secondRound = tournament.GenerateRound(winners, new EloDescendingPairing(), selector.Object).Round!;
         context.Rounds.AddRange(firstRound, secondRound);
         context.Enrollments.AddRange(enrollments);
-        context.SaveChanges();
-        context.ChangeTracker.Clear();
+        return tournament.Id;
     }
 
     private static User CreateUser(string nickname, int elo, Role role = Role.Player)
