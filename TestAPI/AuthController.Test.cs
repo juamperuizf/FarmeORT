@@ -67,7 +67,7 @@ public class AuthControllerTests
     }
 
     [TestMethod]
-    public void Should_ReturnCreated_When_PostingToAuthRegister()
+    public void Should_ReturnCreated_When_PostingToPlayers()
     {
         var player = CreatePlayer();
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
@@ -76,7 +76,7 @@ public class AuthControllerTests
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/players")
         {
             Content = JsonContent.Create(ValidRequest())
         };
