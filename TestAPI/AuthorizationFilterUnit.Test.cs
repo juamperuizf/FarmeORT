@@ -162,11 +162,24 @@ public class AuthorizationFilterUnitTests
         Assert.IsTrue(context.HttpContext.User.Identity!.IsAuthenticated);
     }
 
+    [TestMethod]
+    public void Should_ContinueAnonymously_When_PublicEndpointReceivesFormerRoleToken()
+    {
+        var token = new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), Role.Organizer);
+        var filter = new AuthorizationFilter();
+        var context = CreateContext($"Bearer {token}", allowAnonymous: true, currentUser: false);
+
+        filter.OnAuthorization(context);
+
+        Assert.IsNull(context.Result);
+        Assert.IsFalse(context.HttpContext.User.Identity!.IsAuthenticated);
+    }
+
     private static AuthorizationFilterContext CreateContext(string? authorizationHeader = null,
-        bool allowAnonymous = false)
+        bool allowAnonymous = false, bool currentUser = true)
     {
         var authService = new Mock<IAuthService>();
-        authService.Setup(service => service.IsCurrentUser(It.IsAny<Guid>(), It.IsAny<Role>())).Returns(true);
+        authService.Setup(service => service.IsCurrentUser(It.IsAny<Guid>(), It.IsAny<Role>())).Returns(currentUser);
         var httpContext = new DefaultHttpContext
         {
             RequestServices = new ServiceCollection()
