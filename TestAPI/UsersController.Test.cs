@@ -67,7 +67,7 @@ public class UsersControllerTests
 
     private static string TokenFor(Guid userId, Role role)
     {
-        return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role);
+        return new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(userId, role);
     }
 
     private WebApplication CreateApplication(bool realServices = false)
@@ -76,11 +76,11 @@ public class UsersControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(UsersController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         if(realServices)
         {
             builder.Services.AddFarmeOrtServices("Server=localhost;Database=UserTests;Integrated Security=True;TrustServerCertificate=True",
-                TestJwt.SigningKey);
+                JwtTestHelper.SigningKey);
             builder.Services.AddSingleton(_userRepository.Object);
             builder.Services.AddSingleton(_enrollmentRepository.Object);
             builder.Services.AddSingleton(_tournamentRepository.Object);
@@ -91,7 +91,7 @@ public class UsersControllerTests
             builder.Services.AddSingleton(_userService.Object);
         }
 
-        TestJwt.AllowCurrentUsers(builder.Services);
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

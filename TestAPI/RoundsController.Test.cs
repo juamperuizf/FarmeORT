@@ -33,11 +33,11 @@ public class RoundsControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         if(realServices)
         {
             builder.Services.AddFarmeOrtServices("Server=localhost;Database=RoundTests;Integrated Security=True;TrustServerCertificate=True",
-                TestJwt.SigningKey);
+                JwtTestHelper.SigningKey);
             builder.Services.AddSingleton(_tournamentRepository.Object);
             builder.Services.AddSingleton(_enrollmentRepository.Object);
         }
@@ -46,7 +46,7 @@ public class RoundsControllerTests
             builder.Services.AddSingleton(_roundService.Object);
         }
 
-        TestJwt.AllowCurrentUsers(builder.Services);
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -79,7 +79,7 @@ public class RoundsControllerTests
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(organizerId, Role.Organizer));
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(organizerId, Role.Organizer));
         using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournamentId}/rounds");
 
         using var result = client.Send(request);
@@ -105,7 +105,7 @@ public class RoundsControllerTests
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role));
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(Guid.NewGuid(), role));
         using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/rounds");
 
         using var result = client.Send(request);
@@ -129,7 +129,7 @@ public class RoundsControllerTests
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(organizerId, Role.Organizer));
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(organizerId, Role.Organizer));
         using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournamentId}/rounds");
 
         using var result = client.Send(request);
@@ -190,7 +190,7 @@ public class RoundsControllerTests
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role));
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(userId, role));
         return client;
     }
 }

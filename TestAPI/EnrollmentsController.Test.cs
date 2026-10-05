@@ -47,9 +47,9 @@ public class EnrollmentsControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(AuthController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_service.Object);
-        TestJwt.AllowCurrentUsers(builder.Services);
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -58,7 +58,7 @@ public class EnrollmentsControllerTests
     private static void Authenticate(HttpClient client, Guid userId, Role role)
     {
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role));
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(userId, role));
     }
 
     [TestMethod]

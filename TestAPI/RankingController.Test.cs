@@ -31,9 +31,9 @@ public class RankingControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_rankingService.Object);
-        TestJwt.AllowCurrentUsers(builder.Services);
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -45,13 +45,13 @@ public class RankingControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddFarmeOrtServices(
             "Server=localhost;Database=RankingTests;Integrated Security=True;TrustServerCertificate=True",
-            TestJwt.SigningKey);
+            JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_rankingRepository.Object);
         builder.Services.AddSingleton(_tournamentRepository.Object);
-        TestJwt.AllowCurrentUsers(builder.Services);
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

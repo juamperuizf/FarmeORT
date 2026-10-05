@@ -42,10 +42,10 @@ public class PlayerSkillsControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(PlayerSkillsController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_playerSkillService.Object);
 
-        TestJwt.AllowCurrentUsers(builder.Services);
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -55,7 +55,7 @@ public class PlayerSkillsControllerTests
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role));
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(userId, role));
         return client;
     }
 

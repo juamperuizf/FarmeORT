@@ -8,7 +8,7 @@ using Moq;
 
 namespace TestAPI;
 
-internal static class TestJwt
+internal static class JwtTestHelper
 {
     internal const string SigningKey = "a-test-only-signing-key-with-over-32-bytes";
 

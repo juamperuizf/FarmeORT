@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 namespace TestDataAccess;
 
 [TestClass]
-public class DefaultAdministratorMigrationTests
+public class AddDefaultAdministratorTests
 {
     [TestMethod]
     public void Should_CreateDefaultAdministrator_When_MigrationRunsOnEmptyDatabase()
