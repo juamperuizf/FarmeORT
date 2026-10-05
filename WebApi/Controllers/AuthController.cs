@@ -10,7 +10,7 @@ namespace WebApi.Controllers;
 [Route("api/auth")]
 public class AuthController(IUserService userService, IAuthService authService) : ControllerBase
 {
-    [HttpPost("register")]
+    [HttpPost("/api/players")]
     [AllowAnonymous]
     public IActionResult Register(RegisterUserRequest request)
     {

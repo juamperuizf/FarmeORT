@@ -24,7 +24,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
             return NotificationHttpResult.From(notification);
         }
 
-        return StatusCode(StatusCodes.Status201Created, ToResponse(tournament!));
+        return Created($"/api/tournaments/{tournament!.Id}", ToResponse(tournament));
     }
 
     [HttpGet]
@@ -68,10 +68,38 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         return Ok(ToResponse(tournament!));
     }
 
-    [HttpPost("{id:guid}/cancel")]
-    [AuthorizationFilter(Role.Administrator)]
-    public IActionResult Cancel(Guid id)
+    [HttpPatch("{id:guid}")]
+    [AuthorizationFilter(Role.Administrator, Role.Organizer)]
+    public IActionResult ChangeStatus(Guid id, ChangeTournamentStatusRequest request)
     {
+        var role = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+        if(request.Status == nameof(TournamentStatus.Finished))
+        {
+            if(role != Role.Organizer)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var (response, finishNotification) = tournamentService.FinishTournament(actorId, id);
+            if(finishNotification.HasErrors)
+            {
+                return NotificationHttpResult.From(finishNotification);
+            }
+
+            return Ok(response);
+        }
+
+        if(request.Status != nameof(TournamentStatus.Cancelled))
+        {
+            return BadRequest(new ErrorResponse(["Status must be Cancelled or Finished."]));
+        }
+
+        if(role != Role.Administrator)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
         var (tournament, notification) = tournamentService.CancelTournament(id);
 
         if(notification.HasErrors)
@@ -80,21 +108,6 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         }
 
         return Ok(ToResponse(tournament!));
-    }
-
-    [HttpPost("{id:guid}/finish")]
-    [AuthorizationFilter(Role.Organizer)]
-    public IActionResult Finish(Guid id)
-    {
-        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var (response, notification) = tournamentService.FinishTournament(actorId, id);
-
-        if(notification.HasErrors)
-        {
-            return NotificationHttpResult.From(notification);
-        }
-
-        return Ok(response);
     }
 
     private static TournamentDetailResponse ToDetailResponse(Tournament tournament)

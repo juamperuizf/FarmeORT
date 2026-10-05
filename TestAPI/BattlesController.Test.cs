@@ -94,7 +94,7 @@ public class BattlesControllerTests
         using var app = CreateApplication();
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/skills");
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/launches");
 
         using var result = client.Send(request);
 
@@ -107,7 +107,7 @@ public class BattlesControllerTests
         using var app = CreateApplication();
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/resolve");
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/battles/{Guid.NewGuid()}");
 
         using var result = client.Send(request);
 
@@ -122,7 +122,7 @@ public class BattlesControllerTests
         using var app = CreateApplication();
         app.Start();
         using var client = CreateAuthenticatedClient(app, Guid.NewGuid(), role);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/resolve");
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/battles/{Guid.NewGuid()}");
 
         using var result = client.Send(request);
 
@@ -144,7 +144,7 @@ public class BattlesControllerTests
         using var app = CreateApplication();
         app.Start();
         using var client = CreateAuthenticatedClient(app, organizerId, Role.Organizer);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/resolve")
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/battles/{battleId}")
         {
             Content = JsonContent.Create(new ResolveBattleRequest(winnerId, comment))
         };
@@ -176,7 +176,7 @@ public class BattlesControllerTests
         using var app = CreateApplication();
         app.Start();
         using var client = CreateAuthenticatedClient(app, playerId);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/skills")
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/launches")
         {
             Content = JsonContent.Create(new LaunchSkillRequest(skillId))
         };

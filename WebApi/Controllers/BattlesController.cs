@@ -11,7 +11,7 @@ namespace WebApi.Controllers;
 [Route("api/battles")]
 public class BattlesController(IBattleService battleService) : ControllerBase
 {
-    [HttpPost("{id:guid}/skills")]
+    [HttpPost("{id:guid}/launches")]
     [AuthorizationFilter(Role.Player)]
     public IActionResult LaunchSkill(Guid id, LaunchSkillRequest request)
     {
@@ -56,7 +56,7 @@ public class BattlesController(IBattleService battleService) : ControllerBase
         return Ok(battle);
     }
 
-    [HttpPost("{id:guid}/resolve")]
+    [HttpPatch("{id:guid}")]
     [AuthorizationFilter(Role.Organizer)]
     public IActionResult ResolveBattle(Guid id, ResolveBattleRequest request)
     {

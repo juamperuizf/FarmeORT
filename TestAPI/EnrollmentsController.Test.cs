@@ -86,9 +86,14 @@ public class EnrollmentsControllerTests
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         Authenticate(client, playerId, Role.Player);
-        var path = cancel ? $"/api/enrollments/{resourceId}/cancel" : $"/api/tournaments/{resourceId}/enrollments";
+        var path = cancel ? $"/api/enrollments/{resourceId}" : $"/api/tournaments/{resourceId}/enrollments";
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, path);
+        using var httpMessage = new HttpRequestMessage(cancel ? HttpMethod.Patch : HttpMethod.Post, path);
+        if(cancel)
+        {
+            httpMessage.Content = System.Net.Http.Json.JsonContent.Create(new ChangeEnrollmentStatusRequest("Cancelled"));
+        }
+
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(expected, result.StatusCode);
@@ -134,9 +139,14 @@ public class EnrollmentsControllerTests
         }
 
         var id = Guid.NewGuid();
-        var path = cancel ? $"/api/enrollments/{id}/cancel" : $"/api/tournaments/{id}/enrollments";
+        var path = cancel ? $"/api/enrollments/{id}" : $"/api/tournaments/{id}/enrollments";
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, path);
+        using var httpMessage = new HttpRequestMessage(cancel ? HttpMethod.Patch : HttpMethod.Post, path);
+        if(cancel)
+        {
+            httpMessage.Content = System.Net.Http.Json.JsonContent.Create(new ChangeEnrollmentStatusRequest("Cancelled"));
+        }
+
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(authenticated ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, result.StatusCode);
@@ -185,7 +195,10 @@ public class EnrollmentsControllerTests
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         Authenticate(client, enrollment.Player.Id, Role.Player);
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/enrollments/{enrollment.Id}/cancel");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/enrollments/{enrollment.Id}")
+        {
+            Content = System.Net.Http.Json.JsonContent.Create(new ChangeEnrollmentStatusRequest("Cancelled"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
@@ -195,6 +208,24 @@ public class EnrollmentsControllerTests
         Assert.AreEqual("Cancelled", response.Status);
         Assert.AreEqual(enrollment.RegisteredAt, response.RegisteredAt);
         _service.Verify(s => s.Cancel(enrollment.Player.Id, enrollment.Id), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnBadRequestWithoutCallingService_When_EnrollmentPatchStatusIsUnsupported()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        Authenticate(client, Guid.NewGuid(), Role.Player);
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/enrollments/{Guid.NewGuid()}")
+        {
+            Content = System.Net.Http.Json.JsonContent.Create(new ChangeEnrollmentStatusRequest("Accepted"))
+        };
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        _service.Verify(s => s.Cancel(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [TestMethod]
