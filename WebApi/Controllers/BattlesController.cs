@@ -56,7 +56,7 @@ public class BattlesController(IBattleService battleService) : ControllerBase
         return Ok(battle);
     }
 
-    [HttpPost("{id:guid}/resolve")]
+    [HttpPatch("{id:guid}")]
     [AuthorizationFilter(Role.Organizer)]
     public IActionResult ResolveBattle(Guid id, ResolveBattleRequest request)
     {
