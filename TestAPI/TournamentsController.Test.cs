@@ -616,7 +616,10 @@ public class TournamentsControllerTests
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournament.Id}/cancel");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournament.Id}")
+        {
+            Content = JsonContent.Create(new { status = "Cancelled" })
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
@@ -715,7 +718,10 @@ public class TournamentsControllerTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(organizerId, Role.Organizer));
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournamentId}/finish");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournamentId}")
+        {
+            Content = JsonContent.Create(new { status = "Finished" })
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
