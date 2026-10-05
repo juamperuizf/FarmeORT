@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using DataAccess.Randomization;
 using DataAccess.Security;
@@ -82,7 +83,10 @@ public class FinishTournamentTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(tournament.Organizer.Id, Role.Organizer));
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournament.Id}/finish");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournament.Id}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Finished"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
@@ -114,7 +118,10 @@ public class FinishTournamentTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(actorId, Role.Organizer));
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournament.Id}/finish");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournament.Id}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Finished"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(expectedStatus, result.StatusCode);

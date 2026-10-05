@@ -24,6 +24,7 @@ using WebApi.Controllers;
 namespace TestAPI;
 
 [TestClass]
+#pragma warning disable CA1506 // This controller test class covers all tournament HTTP operations in one file.
 public class TournamentsControllerTests
 {
     private readonly Mock<ITournamentService> _tournamentService = new();
@@ -618,7 +619,7 @@ public class TournamentsControllerTests
 
         using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournament.Id}")
         {
-            Content = JsonContent.Create(new { status = "Cancelled" })
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Cancelled"))
         };
         using var result = client.Send(httpMessage);
 
@@ -637,7 +638,10 @@ public class TournamentsControllerTests
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/cancel");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Cancelled"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
@@ -654,7 +658,10 @@ public class TournamentsControllerTests
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/cancel");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Cancelled"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
@@ -673,7 +680,10 @@ public class TournamentsControllerTests
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/cancel");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Cancelled"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
@@ -694,7 +704,10 @@ public class TournamentsControllerTests
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/cancel");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Cancelled"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
@@ -720,7 +733,7 @@ public class TournamentsControllerTests
 
         using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournamentId}")
         {
-            Content = JsonContent.Create(new { status = "Finished" })
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Finished"))
         };
         using var result = client.Send(httpMessage);
 
@@ -735,13 +748,35 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
+    public void Should_ReturnBadRequestWithoutCallingService_When_TournamentPatchStatusIsUnsupported()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("InProgress"))
+        };
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>()), Times.Never);
+        _tournamentService.Verify(s => s.FinishTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_ReturnUnauthorized_When_TokenIsMissingOnFinish()
     {
         using var app = CreateApplication();
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/finish");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Finished"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
@@ -758,7 +793,10 @@ public class TournamentsControllerTests
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{Guid.NewGuid()}/finish");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Finished"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
@@ -784,7 +822,10 @@ public class TournamentsControllerTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(organizerId, Role.Organizer));
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/tournaments/{tournamentId}/finish");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournamentId}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Finished"))
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(status, result.StatusCode);
@@ -793,3 +834,4 @@ public class TournamentsControllerTests
         CollectionAssert.AreEqual(new[] { "Finish was rejected." }, response.Errors.ToArray());
     }
 }
+#pragma warning restore CA1506
