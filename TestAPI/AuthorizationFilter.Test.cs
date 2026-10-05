@@ -194,6 +194,10 @@ public class AuthorizationFilterTests
         {
             builder.Services.AddSingleton(authService);
         }
+        else
+        {
+            TestJwt.AllowCurrentUsers(builder.Services);
+        }
 
         var app = builder.Build();
         app.MapControllers();

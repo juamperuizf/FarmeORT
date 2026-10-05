@@ -46,6 +46,7 @@ public class RoundsControllerTests
             builder.Services.AddSingleton(_roundService.Object);
         }
 
+        TestJwt.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

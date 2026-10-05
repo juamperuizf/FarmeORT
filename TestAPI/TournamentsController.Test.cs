@@ -73,6 +73,7 @@ public class TournamentsControllerTests
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(_tournamentService.Object);
 
+        TestJwt.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

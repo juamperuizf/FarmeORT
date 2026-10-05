@@ -39,6 +39,7 @@ public class BattlesControllerTests
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(_battleService.Object);
+        TestJwt.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -57,6 +58,7 @@ public class BattlesControllerTests
         builder.Services.AddSingleton(_battleRepository.Object);
         builder.Services.AddSingleton(_tournamentRepository.Object);
         builder.Services.AddSingleton(_enrollmentRepository.Object);
+        TestJwt.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

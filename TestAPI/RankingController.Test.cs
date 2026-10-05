@@ -33,6 +33,7 @@ public class RankingControllerTests
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(_rankingService.Object);
+        TestJwt.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -50,6 +51,7 @@ public class RankingControllerTests
             TestJwt.SigningKey);
         builder.Services.AddSingleton(_rankingRepository.Object);
         builder.Services.AddSingleton(_tournamentRepository.Object);
+        TestJwt.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

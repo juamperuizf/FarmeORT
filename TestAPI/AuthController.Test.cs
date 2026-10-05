@@ -49,6 +49,7 @@ public class AuthControllerTests
 
     private WebApplication CreateApplication(ILogger<ExceptionFilter>? exceptionLogger = null)
     {
+        _authService.Setup(service => service.IsCurrentUser(It.IsAny<Guid>(), It.IsAny<Role>())).Returns(true);
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();

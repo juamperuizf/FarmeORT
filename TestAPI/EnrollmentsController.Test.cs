@@ -49,6 +49,7 @@ public class EnrollmentsControllerTests
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(AuthController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(_service.Object);
+        TestJwt.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

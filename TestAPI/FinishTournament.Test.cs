@@ -39,6 +39,7 @@ public class FinishTournamentTests
             TestJwt.SigningKey);
         builder.Services.AddSingleton(_tournamentRepository.Object);
         builder.Services.AddSingleton(_enrollmentRepository.Object);
+        TestJwt.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

@@ -91,6 +91,7 @@ public class UsersControllerTests
             builder.Services.AddSingleton(_userService.Object);
         }
 
+        TestJwt.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

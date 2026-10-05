@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using DataAccess.Security;
 using Domain.Enums;
+using IBusinessLogic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Moq;
 using WebApi.Filters;
 
 namespace TestAPI;
@@ -163,9 +165,14 @@ public class AuthorizationFilterUnitTests
     private static AuthorizationFilterContext CreateContext(string? authorizationHeader = null,
         bool allowAnonymous = false)
     {
+        var authService = new Mock<IAuthService>();
+        authService.Setup(service => service.IsCurrentUser(It.IsAny<Guid>(), It.IsAny<Role>())).Returns(true);
         var httpContext = new DefaultHttpContext
         {
-            RequestServices = new ServiceCollection().AddSingleton(TestJwt.ValidationParameters).BuildServiceProvider(),
+            RequestServices = new ServiceCollection()
+                .AddSingleton(TestJwt.ValidationParameters)
+                .AddSingleton(authService.Object)
+                .BuildServiceProvider(),
         };
         if(authorizationHeader is not null)
         {
