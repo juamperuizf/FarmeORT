@@ -26,10 +26,15 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
         return StatusCode(StatusCodes.Status201Created, ToResponse(enrollment!));
     }
 
-    [HttpPost("{id:guid}/cancel")]
+    [HttpPatch("{id:guid}")]
     [AuthorizationFilter(Role.Player)]
-    public IActionResult Cancel(Guid id)
+    public IActionResult ChangeStatus(Guid id, ChangeEnrollmentStatusRequest request)
     {
+        if(request.Status != nameof(EnrollmentStatus.Cancelled))
+        {
+            return BadRequest(new ErrorResponse(["Status must be Cancelled."]));
+        }
+
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var (enrollment, notification) = enrollmentService.Cancel(playerId, id);
         if(notification.HasErrors)
