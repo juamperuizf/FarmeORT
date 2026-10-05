@@ -185,7 +185,10 @@ public class EnrollmentsControllerTests
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         Authenticate(client, enrollment.Player.Id, Role.Player);
 
-        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/enrollments/{enrollment.Id}/cancel");
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/enrollments/{enrollment.Id}")
+        {
+            Content = System.Net.Http.Json.JsonContent.Create(new { status = "Cancelled" })
+        };
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
