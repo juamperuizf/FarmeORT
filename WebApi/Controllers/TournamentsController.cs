@@ -24,7 +24,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
             return NotificationHttpResult.From(notification);
         }
 
-        return StatusCode(StatusCodes.Status201Created, ToResponse(tournament!));
+        return Created($"/api/tournaments/{tournament!.Id}", ToResponse(tournament));
     }
 
     [HttpGet]
