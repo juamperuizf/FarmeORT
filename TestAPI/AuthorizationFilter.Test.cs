@@ -3,8 +3,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
+using BusinessLogic;
 using DataAccess.Security;
 using Domain.Enums;
+using IBusinessLogic;
+using IDataAccess;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -119,6 +122,26 @@ public class AuthorizationFilterTests
     }
 
     [TestMethod]
+    public void Should_ReturnUnauthorized_When_TokenUserIsNoLongerActive()
+    {
+        var userId = Guid.NewGuid();
+        var userRepository = new Mock<IUserRepository>();
+        var authService = new AuthService(userRepository.Object, new Mock<IPasswordHasher>().Object,
+            new Mock<ITokenGenerator>().Object);
+        var probe = new Mock<IAuthorizationProbe>();
+        using var app = CreateApplication(probe.Object, authService);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, Role.Organizer));
+
+        using var response = client.GetAsync("/test/authorization/organizer").Result;
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        probe.Verify(p => p.Execute(), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_ReturnUnauthorized_When_TokenSignatureIsInvalid()
     {
         var probe = new Mock<IAuthorizationProbe>();
@@ -160,13 +183,18 @@ public class AuthorizationFilterTests
         probe.Verify(p => p.Execute(), Times.Never);
     }
 
-    private static WebApplication CreateApplication(IAuthorizationProbe probe)
+    private static WebApplication CreateApplication(IAuthorizationProbe probe, IAuthService? authService = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(AuthorizationProbeController).Assembly);
         builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
         builder.Services.AddSingleton(probe);
+        if(authService is not null)
+        {
+            builder.Services.AddSingleton(authService);
+        }
+
         var app = builder.Build();
         app.MapControllers();
         return app;
