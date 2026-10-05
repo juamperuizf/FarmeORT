@@ -11,7 +11,8 @@ public class AuthService(IUserRepository userRepository, IPasswordHasher passwor
 {
     public bool IsCurrentUser(Guid userId, Role role)
     {
-        return userRepository.GetById(userId)?.Role == role;
+        var user = userRepository.GetById(userId);
+        return user is { IsActive: true } && user.Role == role;
     }
 
     public (LoginResponse? Response, Notification Notification) Login(LoginRequest request)
