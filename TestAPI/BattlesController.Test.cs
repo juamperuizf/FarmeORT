@@ -144,7 +144,7 @@ public class BattlesControllerTests
         using var app = CreateApplication();
         app.Start();
         using var client = CreateAuthenticatedClient(app, organizerId, Role.Organizer);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/resolve")
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/battles/{battleId}")
         {
             Content = JsonContent.Create(new ResolveBattleRequest(winnerId, comment))
         };
