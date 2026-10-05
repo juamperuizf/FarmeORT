@@ -176,7 +176,7 @@ public class BattlesControllerTests
         using var app = CreateApplication();
         app.Start();
         using var client = CreateAuthenticatedClient(app, playerId);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/skills")
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/launches")
         {
             Content = JsonContent.Create(new LaunchSkillRequest(skillId))
         };
