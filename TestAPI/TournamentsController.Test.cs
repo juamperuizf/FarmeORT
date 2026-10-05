@@ -96,6 +96,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        Assert.AreEqual($"/api/tournaments/{tournament.Id}", result.Headers.Location?.ToString());
         var response = JsonSerializer.Deserialize<TournamentResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual(tournament.Id, response.Id);
