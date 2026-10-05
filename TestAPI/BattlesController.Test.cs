@@ -94,7 +94,7 @@ public class BattlesControllerTests
         using var app = CreateApplication();
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/skills");
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{Guid.NewGuid()}/launches");
 
         using var result = client.Send(request);
 
