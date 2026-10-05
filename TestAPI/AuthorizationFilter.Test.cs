@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Text;
 using BusinessLogic;
 using DataAccess.Security;
+using Domain.Entities;
 using Domain.Enums;
 using IBusinessLogic;
 using IDataAccess;
@@ -139,6 +140,54 @@ public class AuthorizationFilterTests
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         probe.Verify(p => p.Execute(), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_TokenRoleNoLongerMatchesUser()
+    {
+        var (user, notification) = User.Create("Ana", "Perez", "ana@example.test", "ana",
+            "hashed-value", new DateOnly(1990, 1, 1), Role.Player);
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(user);
+        var userRepository = new Mock<IUserRepository>();
+        userRepository.Setup(repository => repository.GetById(user.Id)).Returns(user);
+        var authService = new AuthService(userRepository.Object, new Mock<IPasswordHasher>().Object,
+            new Mock<ITokenGenerator>().Object);
+        var probe = new Mock<IAuthorizationProbe>();
+        using var app = CreateApplication(probe.Object, authService);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(user.Id, Role.Organizer));
+
+        using var response = client.GetAsync("/test/authorization/organizer").Result;
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        probe.Verify(p => p.Execute(), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_AllowToken_When_UserIsActiveAndRoleIsCurrent()
+    {
+        var (user, notification) = User.Create("Ana", "Perez", "ana@example.test", "ana",
+            "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(user);
+        var userRepository = new Mock<IUserRepository>();
+        userRepository.Setup(repository => repository.GetById(user.Id)).Returns(user);
+        var authService = new AuthService(userRepository.Object, new Mock<IPasswordHasher>().Object,
+            new Mock<ITokenGenerator>().Object);
+        var probe = new Mock<IAuthorizationProbe>();
+        using var app = CreateApplication(probe.Object, authService);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(user.Id, Role.Organizer));
+
+        using var response = client.GetAsync("/test/authorization/organizer").Result;
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        probe.Verify(p => p.Execute(), Times.Once);
     }
 
     [TestMethod]
