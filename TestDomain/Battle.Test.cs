@@ -138,6 +138,23 @@ public class BattleTests
     }
 
     [TestMethod]
+    public void Should_RejectLaunchAsConflict_When_ItIsNotActorsTurn()
+    {
+        var battle = CreateBattle();
+        var startingPlayer = battle.CurrentPlayer!;
+        var waitingPlayer = startingPlayer.Id == battle.PlayerA.Id ? battle.PlayerB : battle.PlayerA;
+        var skill = CreateSkill("SKILL1");
+        var declaration = PlayerSkill.Create(waitingPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+
+        var (launch, notification) = battle.LaunchSkill(waitingPlayer.Id, skill, declaration, DateTime.UtcNow);
+
+        Assert.IsNull(launch);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.IsEmpty(battle.Launches);
+        Assert.AreSame(startingPlayer, battle.CurrentPlayer);
+    }
+
+    [TestMethod]
     public void Should_ClearCurrentPlayer_When_TournamentCancelsPendingBattle()
     {
         var battle = CreateBattle();
