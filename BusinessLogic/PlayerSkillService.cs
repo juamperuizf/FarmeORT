@@ -20,6 +20,12 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
             return (null, notification);
         }
 
+        if(request.SkillId == Guid.Empty)
+        {
+            notification.AddError("Skill id can't be empty.");
+            return (null, notification);
+        }
+
         var skill = skillRepository.GetById(request.SkillId);
         if(skill is null)
         {
