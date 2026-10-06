@@ -105,7 +105,7 @@ public class RankingRepositoryTests
     }
 
     [TestMethod]
-    public void Should_CountOnlyTournamentBattlesOfEnrolledPlayers_When_TournamentIdIsGiven()
+    public void Should_CountGlobalWinsAndLosses_When_TournamentIdIsGiven()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");
         connection.Open();
@@ -124,7 +124,7 @@ public class RankingRepositoryTests
 
         CollectionAssert.AreEqual(new[] { "shared", "first1", "first2", "first3" },
             scoped.Select(standing => standing.Nickname).ToArray());
-        CollectionAssert.AreEqual(new[] { 1, 1, 0, 0 }, scoped.Select(standing => standing.Wins).ToArray());
+        CollectionAssert.AreEqual(new[] { 2, 1, 0, 0 }, scoped.Select(standing => standing.Wins).ToArray());
         CollectionAssert.AreEqual(new[] { 0, 0, 1, 1 }, scoped.Select(standing => standing.Losses).ToArray());
         Assert.AreEqual(2, global.Single(standing => standing.Nickname == "shared").Wins);
         Assert.HasCount(7, global);

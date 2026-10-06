@@ -198,6 +198,27 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
+    public void Should_IncludeAcceptedEnrollmentsAndOrganizerName_When_TournamentsAreListed()
+    {
+        var tournament = CreateTournamentWithRound();
+        _tournamentService.Setup(service => service.GetTournaments(It.IsAny<GetTournamentsQuery>(), false))
+            .Returns([tournament]);
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/tournaments");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<List<TournamentResponse>>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(4, response.Single().AcceptedEnrollments);
+        Assert.AreEqual("Ana Gomez", response.Single().OrganizerName);
+    }
+
+    [TestMethod]
     [DataRow(Role.Player)]
     [DataRow(Role.Organizer)]
     [DataRow(Role.Administrator)]
@@ -545,6 +566,26 @@ public class TournamentsControllerTests
             Assert.AreEqual(battle.PlayerB.Nickname, summary.PlayerBNickname);
             Assert.AreEqual(battle.Winner?.Nickname, summary.WinnerNickname);
         }
+    }
+
+    [TestMethod]
+    public void Should_IncludeAcceptedEnrollmentsAndOrganizerName_When_TournamentDetailIsReturned()
+    {
+        var tournament = CreateTournamentWithRound();
+        _tournamentService.Setup(service => service.GetTournament(tournament.Id, false))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/tournaments/{tournament.Id}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(4, response.AcceptedEnrollments);
+        Assert.AreEqual("Ana Gomez", response.OrganizerName);
     }
 
     [TestMethod]

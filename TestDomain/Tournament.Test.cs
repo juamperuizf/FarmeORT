@@ -536,6 +536,18 @@ public class TournamentTest
     }
 
     [TestMethod]
+    public void Should_CountOnlyAcceptedEnrollments_When_TournamentHasMixedEnrollments()
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        CreateAcceptedEnrollment(tournament, "luisp");
+        var cancelled = CreateAcceptedEnrollment(tournament, "anap");
+        CreateAcceptedEnrollment(tournament, "marap");
+        Assert.IsFalse(cancelled.Cancel().HasErrors);
+
+        Assert.AreEqual(2, tournament.AcceptedEnrollmentsCount);
+    }
+
+    [TestMethod]
     public void Should_CancelAcceptedEnrollments_When_TournamentIsCancelled()
     {
         var tournament = CreateOpenTournament(CreateOrganizer());

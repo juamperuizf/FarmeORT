@@ -20,6 +20,7 @@ public class TournamentRepository(FarmeOrtDbContext context) : ITournamentReposi
     public IReadOnlyList<Tournament> GetAll(TournamentFilter filter)
     {
         var tournaments = context.Tournaments.Include(tournament => tournament.Organizer)
+            .Include(tournament => tournament.Enrollments)
             .Where(tournament => filter.VisibleStatuses.Contains(tournament.Status));
 
         if(filter.Status is not null)
