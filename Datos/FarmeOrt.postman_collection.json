@@ -13753,21 +13753,21 @@
           "response": []
         },
         {
-          "name": "Declarar - skillId vacío (GUID cero) (404)",
+          "name": "Declarar - skillId vacío (GUID cero) (400)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 404 Not Found\", function () {",
-                  "    pm.response.to.have.status(404);",
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
                   "});",
                   "",
-                  "pm.test(\"El mensaje de error informa el motivo: Skill was not found.\", function () {",
+                  "pm.test(\"El mensaje de error informa el motivo: Skill id can't be empty.\", function () {",
                   "    const body = pm.response.json();",
                   "    pm.expect(body.errors).to.be.an('array');",
-                  "    pm.expect(body.errors.join(' | ')).to.include(\"Skill was not found.\");",
+                  "    pm.expect(body.errors.join(' | ')).to.include(\"Skill id can't be empty.\");",
                   "});"
                 ]
               }
@@ -13816,21 +13816,21 @@
           "response": []
         },
         {
-          "name": "Declarar - body vacío {} (404, skillId omitido equivale al GUID vacío)",
+          "name": "Declarar - body vacío {} (400, skillId omitido equivale al GUID vacío)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 404 Not Found\", function () {",
-                  "    pm.response.to.have.status(404);",
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
                   "});",
                   "",
-                  "pm.test(\"El mensaje de error informa el motivo: Skill was not found.\", function () {",
+                  "pm.test(\"El mensaje de error informa el motivo: Skill id can't be empty.\", function () {",
                   "    const body = pm.response.json();",
                   "    pm.expect(body.errors).to.be.an('array');",
-                  "    pm.expect(body.errors.join(' | ')).to.include(\"Skill was not found.\");",
+                  "    pm.expect(body.errors.join(' | ')).to.include(\"Skill id can't be empty.\");",
                   "});"
                 ]
               }
