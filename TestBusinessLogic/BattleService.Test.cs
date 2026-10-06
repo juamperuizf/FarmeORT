@@ -120,6 +120,20 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    public void Should_ReturnNotFoundWithoutSaving_When_LaunchBattleDoesNotExist()
+    {
+        var battleId = Guid.NewGuid();
+        _battles.Setup(repository => repository.GetById(battleId)).Returns((Battle?)null);
+
+        var (response, notification) = CreateService().LaunchSkill(Guid.NewGuid(), battleId,
+            new LaunchSkillRequest(Guid.NewGuid()));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _battles.Verify(repository => repository.AddLaunch(It.IsAny<SkillLaunch>()), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_ReturnForbidden_When_OrganizerDoesNotOwnBattle()
     {
         var battle = CreateBattle();
