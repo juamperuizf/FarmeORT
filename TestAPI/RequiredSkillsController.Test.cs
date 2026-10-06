@@ -37,7 +37,7 @@ public class RequiredSkillsControllerTests
 
     private static string TokenFor(Guid userId, Role role)
     {
-        return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(userId, role);
+        return new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(userId, role);
     }
 
     private static string TokenWithUserId(string? userId)
@@ -49,7 +49,7 @@ public class RequiredSkillsControllerTests
         }
 
         var credentials = new SigningCredentials(
-            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwt.SigningKey)), SecurityAlgorithms.HmacSha256);
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtTestHelper.SigningKey)), SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken(claims: claims, expires: DateTime.UtcNow.AddMinutes(5),
             signingCredentials: credentials);
         return new JwtSecurityTokenHandler().WriteToken(token);
@@ -61,9 +61,10 @@ public class RequiredSkillsControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(RequiredSkillsController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_requiredSkillService.Object);
 
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

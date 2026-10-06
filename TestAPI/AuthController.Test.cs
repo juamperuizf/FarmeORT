@@ -49,11 +49,12 @@ public class AuthControllerTests
 
     private WebApplication CreateApplication(ILogger<ExceptionFilter>? exceptionLogger = null)
     {
+        _authService.Setup(service => service.IsCurrentUser(It.IsAny<Guid>(), It.IsAny<Role>())).Returns(true);
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(AuthController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_userService.Object);
         builder.Services.AddSingleton(_authService.Object);
         if(exceptionLogger is not null)
@@ -299,7 +300,7 @@ public class AuthControllerTests
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role));
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(Guid.NewGuid(), role));
 
         using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
         using var result = client.Send(httpMessage);

@@ -1,3 +1,4 @@
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -8,6 +9,12 @@ namespace BusinessLogic;
 public class AuthService(IUserRepository userRepository, IPasswordHasher passwordHasher, ITokenGenerator tokenGenerator)
     : IAuthService
 {
+    public bool IsCurrentUser(Guid userId, Role role)
+    {
+        var user = userRepository.GetById(userId);
+        return user is { IsActive: true } && user.Role == role;
+    }
+
     public (LoginResponse? Response, Notification Notification) Login(LoginRequest request)
     {
         var notification = new Notification();

@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Domain.Enums;
+using IBusinessLogic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -62,9 +63,15 @@ public class AuthorizationFilter(params Role[] allowedRoles) : Attribute, IAutho
         {
             var user = new JwtSecurityTokenHandler().ValidateToken(header[BearerPrefix.Length..], validationParameters,
                 out _);
-            return Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) && userId != Guid.Empty
-                ? user
-                : null;
+            if(!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || userId == Guid.Empty
+               || !Enum.TryParse<Role>(user.FindFirstValue(ClaimTypes.Role), out var role)
+               || !Enum.IsDefined(role))
+            {
+                return null;
+            }
+
+            var authService = request.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+            return authService.IsCurrentUser(userId, role) ? user : null;
         }
         catch(SecurityTokenException)
         {

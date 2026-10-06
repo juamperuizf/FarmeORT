@@ -38,7 +38,7 @@ public class SkillsControllerTests
 
     private static string TokenFor(Role role)
     {
-        return new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(Guid.NewGuid(), role);
+        return new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(Guid.NewGuid(), role);
     }
 
     private WebApplication CreateApplication()
@@ -47,9 +47,10 @@ public class SkillsControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(SkillsController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_skillService.Object);
 
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;

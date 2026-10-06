@@ -42,6 +42,21 @@ public class AuthServiceTests
     }
 
     [TestMethod]
+    public void Should_RejectToken_When_UserIsInactive()
+    {
+        var (user, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
+            "hashed-value", new DateOnly(2005, 3, 15), Role.Player);
+        Assert.IsNotNull(user);
+        user.Deactivate();
+        _userRepository.Setup(repository => repository.GetById(user.Id)).Returns(user);
+        var service = CreateService();
+
+        var isCurrentUser = service.IsCurrentUser(user.Id, Role.Player);
+
+        Assert.IsFalse(isCurrentUser);
+    }
+
+    [TestMethod]
     public void Should_ReportAuthenticationFailure_When_EmailDoesNotExist()
     {
         _userRepository.Setup(r => r.GetByEmail("missing@mail.com")).Returns((User?)null);

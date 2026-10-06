@@ -37,8 +37,9 @@ public class BattlesControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_battleService.Object);
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -50,13 +51,14 @@ public class BattlesControllerTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(TournamentsController).Assembly);
-        builder.Services.AddFarmeOrtAuthorization(TestJwt.SigningKey);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddFarmeOrtServices(
             "Server=localhost;Database=BattleTests;Integrated Security=True;TrustServerCertificate=True",
-            TestJwt.SigningKey);
+            JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_battleRepository.Object);
         builder.Services.AddSingleton(_tournamentRepository.Object);
         builder.Services.AddSingleton(_enrollmentRepository.Object);
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
@@ -428,7 +430,7 @@ public class BattlesControllerTests
     {
         var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            new JwtTokenGenerator(TestJwt.SigningKey).GenerateToken(playerId, role));
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(playerId, role));
         return client;
     }
 }
