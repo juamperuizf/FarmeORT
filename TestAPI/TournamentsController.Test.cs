@@ -569,6 +569,26 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
+    public void Should_IncludeAcceptedEnrollmentsAndOrganizerName_When_TournamentDetailIsReturned()
+    {
+        var tournament = CreateTournamentWithRound();
+        _tournamentService.Setup(service => service.GetTournament(tournament.Id, false))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/tournaments/{tournament.Id}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(4, response.AcceptedEnrollments);
+        Assert.AreEqual("Ana Gomez", response.OrganizerName);
+    }
+
+    [TestMethod]
     public void Should_IncludeChampionNickname_When_FinishedTournamentDetailIsReturned()
     {
         var tournament = CreateTournament();
