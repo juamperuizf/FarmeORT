@@ -155,6 +155,33 @@ public class BattleTests
     }
 
     [TestMethod]
+    public void Should_RejectLaunchAsConflict_When_SkillIsNotDeclaredByActor()
+    {
+        var battle = CreateBattle();
+        var player = battle.CurrentPlayer!;
+        var opponent = player.Id == battle.PlayerA.Id ? battle.PlayerB : battle.PlayerA;
+        var skill = CreateSkill("SKILL1");
+        var otherSkill = CreateSkill("SKILL2");
+        var declarations = new PlayerSkill?[]
+        {
+            null,
+            PlayerSkill.Create(player, otherSkill, 2, new DateOnly(2026, 10, 2)).PlayerSkill,
+            PlayerSkill.Create(opponent, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill,
+        };
+
+        foreach(var declaration in declarations)
+        {
+            var (launch, notification) = battle.LaunchSkill(player.Id, skill, declaration, DateTime.UtcNow);
+
+            Assert.IsNull(launch);
+            Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        }
+
+        Assert.IsEmpty(battle.Launches);
+        Assert.AreSame(player, battle.CurrentPlayer);
+    }
+
+    [TestMethod]
     public void Should_ClearCurrentPlayer_When_TournamentCancelsPendingBattle()
     {
         var battle = CreateBattle();
