@@ -123,6 +123,21 @@ public class BattleTests
     }
 
     [TestMethod]
+    public void Should_RejectLaunchAsForbidden_When_ActorIsNotBattleParticipant()
+    {
+        var battle = CreateBattle();
+        var outsider = CreateUser("outsider", Role.Player);
+        var skill = CreateSkill("SKILL1");
+        var declaration = PlayerSkill.Create(outsider, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+
+        var (launch, notification) = battle.LaunchSkill(outsider.Id, skill, declaration, DateTime.UtcNow);
+
+        Assert.IsNull(launch);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.IsEmpty(battle.Launches);
+    }
+
+    [TestMethod]
     public void Should_ClearCurrentPlayer_When_TournamentCancelsPendingBattle()
     {
         var battle = CreateBattle();
