@@ -111,6 +111,27 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    public void Should_ReturnConflictWithoutSaving_When_LoserEnrollmentCannotBeEliminated()
+    {
+        var battle = CreateBattle();
+        var loserEnrollment = battle.Round.Tournament.Enrollments.Single(enrollment =>
+            enrollment.Player.Id == battle.PlayerB.Id);
+        Assert.IsFalse(loserEnrollment.Eliminate().HasErrors);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
+            .Returns([loserEnrollment]);
+        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerA, battle.PlayerB))
+            .Returns((1216, 1184));
+
+        var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
+            battle.Id, new ResolveBattleRequest(battle.PlayerA.Id, "The opponent did not appear for the battle."));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_RejectResolutionWithoutSaving_When_BattleIsAlreadyFinished()
     {
         var battle = CreateBattle();
