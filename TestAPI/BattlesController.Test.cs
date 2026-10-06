@@ -196,6 +196,36 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
+    [DataRow(NotificationErrorKind.Validation, HttpStatusCode.BadRequest)]
+    [DataRow(NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public void Should_ReturnExpectedStatus_When_BattleServiceRejectsLaunch(NotificationErrorKind kind,
+        HttpStatusCode expected)
+    {
+        var playerId = Guid.NewGuid();
+        var battleId = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Expected launch failure.", kind);
+        _battleService.Setup(service => service.LaunchSkill(playerId, battleId, It.IsAny<LaunchSkillRequest>()))
+            .Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, playerId);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/launches")
+        {
+            Content = JsonContent.Create(new LaunchSkillRequest(Guid.NewGuid()))
+        };
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(expected, result.StatusCode);
+        using var responseBody = new StreamReader(result.Content.ReadAsStream());
+        StringAssert.Contains(responseBody.ReadToEnd(), "Expected launch failure.");
+        _battleService.VerifyAll();
+    }
+
+    [TestMethod]
     public void Should_ReturnUnauthorized_When_BattlesQueryTokenIsMissing()
     {
         using var app = CreateApplication();
