@@ -59,7 +59,7 @@ public class Tournament
 
     public IReadOnlyList<Enrollment> Enrollments => _enrollments;
 
-    public int AcceptedEnrollmentsCount => 0;
+    public int AcceptedEnrollmentsCount => _enrollments.Count(enrollment => enrollment.Status == EnrollmentStatus.Accepted);
 
     internal void AddEnrollment(Enrollment enrollment)
     {
