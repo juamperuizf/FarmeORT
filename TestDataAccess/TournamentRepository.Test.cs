@@ -241,6 +241,27 @@ public class TournamentRepositoryTests
     }
 
     [TestMethod]
+    public void Should_LoadEnrollments_When_TournamentsAreListed()
+    {
+        var organizer = AddOrganizer();
+        var tournament = CreateTournament(organizer, "TORNEO1");
+        var accepted = Enrollment.Create(AddPlayer("luisp"), tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
+        var cancelled = Enrollment.Create(AddPlayer("anap"), tournament, DateTime.UtcNow, false, 1, []).Enrollment!;
+        Assert.IsFalse(cancelled.Cancel().HasErrors);
+        _repository.Add(tournament);
+        _context.ChangeTracker.Clear();
+        var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
+
+        var tournaments = _repository.GetAll(new TournamentFilter(allStatuses));
+
+        var listed = tournaments.Single();
+        Assert.HasCount(2, listed.Enrollments);
+        Assert.AreEqual(1, listed.AcceptedEnrollmentsCount);
+        Assert.AreEqual(accepted.Id, listed.Enrollments.Single(enrollment =>
+            enrollment.Status == EnrollmentStatus.Accepted).Id);
+    }
+
+    [TestMethod]
     public void Should_PersistRequiredSkills_When_TournamentIsUpdatedWithRequiredSkill()
     {
         var organizer = AddOrganizer();
