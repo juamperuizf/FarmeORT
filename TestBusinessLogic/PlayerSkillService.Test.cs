@@ -128,6 +128,23 @@ public class PlayerSkillServiceTests
     }
 
     [TestMethod]
+    public void Should_ReturnValidationErrorWithoutSaving_When_SkillIdIsEmpty()
+    {
+        var player = CreatePlayer();
+        _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
+        var service = CreateService();
+
+        var (declaration, notification) = service.DeclareSkill(player.Id,
+            new PlayerSkillRequest(Guid.Empty, 4));
+
+        Assert.IsNull(declaration);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
+        Assert.AreEqual("Skill id can't be empty.", notification.Errors[0].Message);
+        _skillRepository.Verify(r => r.GetById(It.IsAny<Guid>()), Times.Never);
+        _playerSkillRepository.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_ReturnConflictAndNotSave_When_SkillIsInactive()
     {
         var player = CreatePlayer();
