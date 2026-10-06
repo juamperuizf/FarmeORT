@@ -76,6 +76,21 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    public void Should_ReturnNotFoundWithoutSaving_When_ResolvedBattleDoesNotExist()
+    {
+        var battleId = Guid.NewGuid();
+        _battles.Setup(repository => repository.GetById(battleId)).Returns((Battle?)null);
+
+        var (response, notification) = CreateService().ResolveBattle(Guid.NewGuid(), battleId,
+            new ResolveBattleRequest(Guid.NewGuid(), "The opponent did not appear for the battle."));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Never);
+        _eloCalculator.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void Should_RejectResolutionWithoutSaving_When_BattleIsAlreadyFinished()
     {
         var battle = CreateBattle();
