@@ -137,6 +137,6 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     {
         return new TournamentResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,
             tournament.StartDate, tournament.EndDate, tournament.Capacity, tournament.Organizer.Id,
-            tournament.Status.ToString());
+            tournament.Status.ToString(), 0, string.Empty);
     }
 }
