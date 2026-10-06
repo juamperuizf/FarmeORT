@@ -19,7 +19,6 @@ public class RankingRepository(FarmeOrtDbContext context) : IRankingRepository
                 enrollment.Player.Id == user.Id && enrollment.Tournament.Id == tournamentId
                 && (enrollment.Status == EnrollmentStatus.Accepted
                     || enrollment.Status == EnrollmentStatus.Eliminated)));
-            finishedBattles = finishedBattles.Where(battle => battle.Round.Tournament.Id == tournamentId);
         }
 
         return players
