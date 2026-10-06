@@ -134,6 +134,21 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    public void Should_ReturnValidationErrorWithoutSaving_When_LaunchSkillIdIsEmpty()
+    {
+        var battle = CreateBattle();
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (response, notification) = CreateService().LaunchSkill(battle.CurrentPlayer!.Id, battle.Id,
+            new LaunchSkillRequest(Guid.Empty));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        _skills.VerifyNoOtherCalls();
+        _battles.Verify(repository => repository.AddLaunch(It.IsAny<SkillLaunch>()), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_ReturnForbidden_When_OrganizerDoesNotOwnBattle()
     {
         var battle = CreateBattle();
