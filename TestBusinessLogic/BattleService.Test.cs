@@ -166,6 +166,27 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    public void Should_ReturnBattleRuleErrorWithoutSaving_When_PlayerLaunchesOutOfTurn()
+    {
+        var battle = CreateBattle();
+        var waitingPlayer = battle.CurrentPlayer!.Id == battle.PlayerA.Id ? battle.PlayerB : battle.PlayerA;
+        var skill = CreateSkill();
+        var declaration = PlayerSkill.Create(waitingPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _skills.Setup(repository => repository.GetById(skill.Id)).Returns(skill);
+        _declaredSkills.Setup(repository => repository.GetByPlayerAndSkill(waitingPlayer.Id, skill.Id))
+            .Returns(declaration);
+
+        var (response, notification) = CreateService().LaunchSkill(waitingPlayer.Id, battle.Id,
+            new LaunchSkillRequest(skill.Id));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.IsEmpty(battle.Launches);
+        _battles.Verify(repository => repository.AddLaunch(It.IsAny<SkillLaunch>()), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_ReturnForbidden_When_OrganizerDoesNotOwnBattle()
     {
         var battle = CreateBattle();
