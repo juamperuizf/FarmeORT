@@ -167,6 +167,38 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
+    [DataRow(NotificationErrorKind.Validation, HttpStatusCode.BadRequest)]
+    [DataRow(NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public void Should_ReturnExpectedStatus_When_BattleServiceRejectsResolution(NotificationErrorKind kind,
+        HttpStatusCode expected)
+    {
+        var organizerId = Guid.NewGuid();
+        var battleId = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Expected resolution failure.", kind);
+        _battleService.Setup(service => service.ResolveBattle(organizerId, battleId,
+                It.IsAny<ResolveBattleRequest>()))
+            .Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, organizerId, Role.Organizer);
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/battles/{battleId}")
+        {
+            Content = JsonContent.Create(new ResolveBattleRequest(Guid.NewGuid(),
+                "The opponent did not appear for the battle."))
+        };
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(expected, result.StatusCode);
+        using var responseBody = new StreamReader(result.Content.ReadAsStream());
+        StringAssert.Contains(responseBody.ReadToEnd(), "Expected resolution failure.");
+        _battleService.VerifyAll();
+    }
+
+    [TestMethod]
     public void Should_ReturnLaunchResult_When_PlayerPostsDeclaredSkill()
     {
         var playerId = Guid.NewGuid();
@@ -192,6 +224,36 @@ public class BattlesControllerTests
         Assert.AreEqual(1, response.TurnNumber);
         Assert.AreEqual("Pending", response.BattleStatus);
         Assert.AreEqual("secondPlayer", response.NextPlayerNickname);
+        _battleService.VerifyAll();
+    }
+
+    [TestMethod]
+    [DataRow(NotificationErrorKind.Validation, HttpStatusCode.BadRequest)]
+    [DataRow(NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public void Should_ReturnExpectedStatus_When_BattleServiceRejectsLaunch(NotificationErrorKind kind,
+        HttpStatusCode expected)
+    {
+        var playerId = Guid.NewGuid();
+        var battleId = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Expected launch failure.", kind);
+        _battleService.Setup(service => service.LaunchSkill(playerId, battleId, It.IsAny<LaunchSkillRequest>()))
+            .Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, playerId);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/battles/{battleId}/launches")
+        {
+            Content = JsonContent.Create(new LaunchSkillRequest(Guid.NewGuid()))
+        };
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(expected, result.StatusCode);
+        using var responseBody = new StreamReader(result.Content.ReadAsStream());
+        StringAssert.Contains(responseBody.ReadToEnd(), "Expected launch failure.");
         _battleService.VerifyAll();
     }
 

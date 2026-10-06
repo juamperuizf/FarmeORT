@@ -123,6 +123,65 @@ public class BattleTests
     }
 
     [TestMethod]
+    public void Should_RejectLaunchAsForbidden_When_ActorIsNotBattleParticipant()
+    {
+        var battle = CreateBattle();
+        var outsider = CreateUser("outsider", Role.Player);
+        var skill = CreateSkill("SKILL1");
+        var declaration = PlayerSkill.Create(outsider, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+
+        var (launch, notification) = battle.LaunchSkill(outsider.Id, skill, declaration, DateTime.UtcNow);
+
+        Assert.IsNull(launch);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.IsEmpty(battle.Launches);
+    }
+
+    [TestMethod]
+    public void Should_RejectLaunchAsConflict_When_ItIsNotActorsTurn()
+    {
+        var battle = CreateBattle();
+        var startingPlayer = battle.CurrentPlayer!;
+        var waitingPlayer = startingPlayer.Id == battle.PlayerA.Id ? battle.PlayerB : battle.PlayerA;
+        var skill = CreateSkill("SKILL1");
+        var declaration = PlayerSkill.Create(waitingPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+
+        var (launch, notification) = battle.LaunchSkill(waitingPlayer.Id, skill, declaration, DateTime.UtcNow);
+
+        Assert.IsNull(launch);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.IsEmpty(battle.Launches);
+        Assert.AreSame(startingPlayer, battle.CurrentPlayer);
+    }
+
+    [TestMethod]
+    public void Should_RejectLaunchAsConflict_When_SkillIsNotDeclaredByActor()
+    {
+        var battle = CreateBattle();
+        var player = battle.CurrentPlayer!;
+        var opponent = player.Id == battle.PlayerA.Id ? battle.PlayerB : battle.PlayerA;
+        var skill = CreateSkill("SKILL1");
+        var otherSkill = CreateSkill("SKILL2");
+        var declarations = new PlayerSkill?[]
+        {
+            null,
+            PlayerSkill.Create(player, otherSkill, 2, new DateOnly(2026, 10, 2)).PlayerSkill,
+            PlayerSkill.Create(opponent, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill,
+        };
+
+        foreach(var declaration in declarations)
+        {
+            var (launch, notification) = battle.LaunchSkill(player.Id, skill, declaration, DateTime.UtcNow);
+
+            Assert.IsNull(launch);
+            Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        }
+
+        Assert.IsEmpty(battle.Launches);
+        Assert.AreSame(player, battle.CurrentPlayer);
+    }
+
+    [TestMethod]
     public void Should_ClearCurrentPlayer_When_TournamentCancelsPendingBattle()
     {
         var battle = CreateBattle();

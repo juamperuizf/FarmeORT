@@ -76,6 +76,62 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    public void Should_ReturnNotFoundWithoutSaving_When_ResolvedBattleDoesNotExist()
+    {
+        var battleId = Guid.NewGuid();
+        _battles.Setup(repository => repository.GetById(battleId)).Returns((Battle?)null);
+
+        var (response, notification) = CreateService().ResolveBattle(Guid.NewGuid(), battleId,
+            new ResolveBattleRequest(Guid.NewGuid(), "The opponent did not appear for the battle."));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Never);
+        _eloCalculator.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithoutSaving_When_LosingPlayerHasNoAcceptedEnrollment()
+    {
+        var battle = CreateBattle();
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
+            .Returns([]);
+
+        var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
+            battle.Id, new ResolveBattleRequest(battle.PlayerA.Id, "The opponent did not appear for the battle."));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.AreEqual(1200, battle.PlayerA.Elo);
+        Assert.AreEqual(1200, battle.PlayerB.Elo);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Never);
+        _eloCalculator.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithoutSaving_When_LoserEnrollmentCannotBeEliminated()
+    {
+        var battle = CreateBattle();
+        var loserEnrollment = battle.Round.Tournament.Enrollments.Single(enrollment =>
+            enrollment.Player.Id == battle.PlayerB.Id);
+        Assert.IsFalse(loserEnrollment.Eliminate().HasErrors);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
+            .Returns([loserEnrollment]);
+        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerA, battle.PlayerB))
+            .Returns((1216, 1184));
+
+        var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
+            battle.Id, new ResolveBattleRequest(battle.PlayerA.Id, "The opponent did not appear for the battle."));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_RejectResolutionWithoutSaving_When_BattleIsAlreadyFinished()
     {
         var battle = CreateBattle();
@@ -117,6 +173,73 @@ public class BattleServiceTests
             response.NextPlayerNickname);
         _battles.Verify(repository => repository.AddLaunch(It.Is<SkillLaunch>(launch =>
             launch.TurnNumber == 1 && launch.Player.Id == player.Id && launch.Skill.Id == skill.Id)), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundWithoutSaving_When_LaunchBattleDoesNotExist()
+    {
+        var battleId = Guid.NewGuid();
+        _battles.Setup(repository => repository.GetById(battleId)).Returns((Battle?)null);
+
+        var (response, notification) = CreateService().LaunchSkill(Guid.NewGuid(), battleId,
+            new LaunchSkillRequest(Guid.NewGuid()));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _battles.Verify(repository => repository.AddLaunch(It.IsAny<SkillLaunch>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnValidationErrorWithoutSaving_When_LaunchSkillIdIsEmpty()
+    {
+        var battle = CreateBattle();
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (response, notification) = CreateService().LaunchSkill(battle.CurrentPlayer!.Id, battle.Id,
+            new LaunchSkillRequest(Guid.Empty));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        _skills.VerifyNoOtherCalls();
+        _battles.Verify(repository => repository.AddLaunch(It.IsAny<SkillLaunch>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundWithoutSaving_When_LaunchSkillDoesNotExist()
+    {
+        var battle = CreateBattle();
+        var skillId = Guid.NewGuid();
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _skills.Setup(repository => repository.GetById(skillId)).Returns((Skill?)null);
+
+        var (response, notification) = CreateService().LaunchSkill(battle.CurrentPlayer!.Id, battle.Id,
+            new LaunchSkillRequest(skillId));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        _declaredSkills.VerifyNoOtherCalls();
+        _battles.Verify(repository => repository.AddLaunch(It.IsAny<SkillLaunch>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnBattleRuleErrorWithoutSaving_When_PlayerLaunchesOutOfTurn()
+    {
+        var battle = CreateBattle();
+        var waitingPlayer = battle.CurrentPlayer!.Id == battle.PlayerA.Id ? battle.PlayerB : battle.PlayerA;
+        var skill = CreateSkill();
+        var declaration = PlayerSkill.Create(waitingPlayer, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _skills.Setup(repository => repository.GetById(skill.Id)).Returns(skill);
+        _declaredSkills.Setup(repository => repository.GetByPlayerAndSkill(waitingPlayer.Id, skill.Id))
+            .Returns(declaration);
+
+        var (response, notification) = CreateService().LaunchSkill(waitingPlayer.Id, battle.Id,
+            new LaunchSkillRequest(skill.Id));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.IsEmpty(battle.Launches);
+        _battles.Verify(repository => repository.AddLaunch(It.IsAny<SkillLaunch>()), Times.Never);
     }
 
     [TestMethod]
