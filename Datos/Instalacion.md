@@ -91,6 +91,8 @@ dotnet run --project WebApi --launch-profile http
 
 La API queda disponible en `http://localhost:5076` (perfil `https`: `https://localhost:7020`, requiere `dotnet dev-certs https --trust`).
 
+La aplicación ya compilada en modo Release también se entrega en la carpeta `Aplicación` (sección 9), para ejecutarla sin compilar.
+
 ## 6. Usuarios disponibles
 
 El **administrador por defecto** existe en ambas bases (lo crea la migración `AddDefaultAdministrator` cuando no hay un administrador activo):
@@ -158,3 +160,36 @@ Detalles a tener en cuenta:
 | La API no arranca con `... is not configured.` | Falta la cadena de conexión o la clave JWT (sección 4). |
 | `SSL Provider ... certificate chain was issued by an authority that is not trusted` | Agregar `TrustServerCertificate=True` a la cadena de conexión (como en los ejemplos). |
 | Todas las requests devuelven 401 | Los tokens vencieron o no se ejecutó el login: volver a correr la colección desde el inicio. |
+
+## 9. Ejecutar la aplicación compilada (carpeta `Aplicación`)
+
+La carpeta `Aplicación`, en la raíz del repositorio, contiene la API ya compilada en modo Release para Windows x64. Sirve para ejecutarla sin compilar el código.
+
+Requisitos: el [runtime de ASP.NET Core 10](https://dotnet.microsoft.com/download) (o el SDK de .NET 10) y una base creada con uno de los scripts de la sección 3.
+
+1. Configurar la cadena de conexión y la clave JWT con variables de entorno (sección 4). En modo Release la API **no lee** `appsettings.Development.json`, así que las variables son obligatorias.
+
+   PowerShell:
+
+   ```powershell
+   $env:ConnectionStrings__FarmeOrt = "Server=localhost,1433;Database=FarmeOrt;User Id=sa;Password=<contraseña>;TrustServerCertificate=True"
+   $env:Jwt__Key = "<clave secreta de al menos 32 caracteres>"
+   ```
+
+2. Ejecutar la aplicación desde la raíz del repositorio:
+
+   ```powershell
+   dotnet "Aplicación/WebApi.dll" --urls http://localhost:5076
+   ```
+
+   También se puede abrir `Aplicación/WebApi.exe` con las mismas variables definidas.
+
+3. Comprobar que responde: `http://localhost:5076/api/ranking` devuelve `[]` con la base vacía. Después se puede ejecutar la colección de Postman (sección 7), que usa esa misma dirección.
+
+Para volver a generar la carpeta a partir del código, desde la raíz del repositorio:
+
+```powershell
+dotnet publish WebApi/WebApi.csproj -c Release -r win-x64 --no-self-contained -p:SatelliteResourceLanguages=en -o "Aplicación"
+```
+
+El archivo `appsettings.Development.json` (configuración local, ignorado por Git) no debe incluirse en esa carpeta.
