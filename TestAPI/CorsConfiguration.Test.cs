@@ -13,9 +13,10 @@ namespace TestAPI;
 public class CorsConfigurationTests
 {
     [TestMethod]
-    public void Should_AllowConfiguredFrontendOrigin_When_RequestingPublicEndpoint()
+    [DataRow("http://localhost:4200")]
+    [DataRow("http://frontend.test:8080")]
+    public void Should_AllowConfiguredFrontendOrigin_When_RequestingPublicEndpoint(string origin)
     {
-        const string origin = "http://localhost:4200";
         using var app = CreateApplication(origin);
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -52,14 +53,31 @@ public class CorsConfigurationTests
         Assert.AreEqual(origin, response.Headers.GetValues("Access-Control-Allow-Origin").Single());
     }
 
+    [TestMethod]
+    [DataRow("http://untrusted.test", "http://localhost:4200")]
+    [DataRow("http://localhost:4200", null)]
+    public void Should_OmitCorsHeaders_When_OriginIsNotConfigured(string requestOrigin, string? configuredOrigin)
+    {
+        using var app = CreateApplication(configuredOrigin is null ? [] : [configuredOrigin]);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/test/cors");
+        request.Headers.Add("Origin", requestOrigin);
+
+        using var response = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.IsFalse(response.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
     private static WebApplication CreateApplication(params string[] origins)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
-        builder.Configuration.AddInMemoryCollection(origins.Select((origin, index) =>
-            new KeyValuePair<string, string?>($"Cors:AllowedOrigins:{index}", origin)));
-        builder.Services.AddFarmeOrtCors(builder.Configuration);
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(origins.Select((origin, index) =>
+            new KeyValuePair<string, string?>($"Cors:AllowedOrigins:{index}", origin))).Build();
+        builder.Services.AddFarmeOrtCors(configuration);
         var app = builder.Build();
         app.UseCors();
         app.MapMethods("/test/cors", ["GET", "PATCH"], () => Results.NoContent());
