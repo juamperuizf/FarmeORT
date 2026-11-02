@@ -133,14 +133,15 @@ public class TournamentRepositoryTests
     public void Should_ReturnOnlyTournamentsStartingWithinRange_When_DateFiltersAreGiven()
     {
         var organizer = AddOrganizer();
-        var inRange = CreateTournament(organizer, "TORNEO1", startDate: new DateTime(2026, 10, 10));
-        var outOfRange = CreateTournament(organizer, "TORNEO2", startDate: new DateTime(2026, 11, 10));
+        var referenceDate = DateTime.Today.AddDays(7);
+        var inRange = CreateTournament(organizer, "TORNEO1", startDate: referenceDate.AddDays(10));
+        var outOfRange = CreateTournament(organizer, "TORNEO2", startDate: referenceDate.AddDays(40));
         _repository.Add(inRange);
         _repository.Add(outOfRange);
         var allStatuses = new[] { TournamentStatus.Open, TournamentStatus.InProgress, TournamentStatus.Finished, TournamentStatus.Cancelled };
 
         var tournaments = _repository.GetAll(new TournamentFilter(allStatuses,
-            dateFrom: new DateTime(2026, 10, 1), dateTo: new DateTime(2026, 10, 31)));
+            dateFrom: referenceDate, dateTo: referenceDate.AddDays(30)));
 
         CollectionAssert.AreEqual(new[] { "TORNEO1" }, tournaments.Select(t => t.Code).ToArray());
     }
