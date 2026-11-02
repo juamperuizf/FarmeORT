@@ -41,7 +41,9 @@
     <div class="tournaments__results-heading" aria-live="polite">
       <h2 class="tournaments__results-title">Explorá los torneos</h2>
       @if (!state.loading && !state.error) {
-        <span class="tournaments__count">{{ state.data.length }} resultados</span>
+        <span class="tournaments__count"
+          >{{ state.data.length }} {{ state.data.length === 1 ? 'resultado' : 'resultados' }}</span
+        >
       }
     </div>
     @if (state.loading || state.error || !state.data.length) {

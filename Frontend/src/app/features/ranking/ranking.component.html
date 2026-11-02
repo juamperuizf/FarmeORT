@@ -48,7 +48,9 @@
     <div class="ranking__results-heading" aria-live="polite">
       <h2 class="ranking__results-title">Clasificación global</h2>
       @if (!state.loading && !state.error) {
-        <span class="ranking__count">{{ state.data.length }} jugadores</span>
+        <span class="ranking__count"
+          >{{ state.data.length }} {{ state.data.length === 1 ? 'jugador' : 'jugadores' }}</span
+        >
       }
     </div>
     @if (state.loading || state.error || !state.data.length) {
