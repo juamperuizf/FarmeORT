@@ -1,0 +1,18 @@
+@if (loading()) {
+  <div class="query-status" role="status" aria-live="polite">
+    <mat-spinner diameter="32" aria-label="Cargando resultados" />
+    <p class="query-status__message">Cargando resultados…</p>
+  </div>
+} @else if (error()) {
+  <div class="query-status query-status--error" role="alert">
+    <h2 class="query-status__title">No pudimos cargar los datos</h2>
+    <p class="query-status__message">{{ error() }}</p>
+    <button mat-stroked-button type="button" (click)="retry.emit()">Reintentar</button>
+  </div>
+} @else {
+  <div class="query-status" role="status">
+    <span class="query-status__symbol" aria-hidden="true">—</span>
+    <h2 class="query-status__title">Sin resultados</h2>
+    <p class="query-status__message">{{ emptyMessage() }}</p>
+  </div>
+}

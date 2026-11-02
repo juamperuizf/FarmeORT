@@ -1,0 +1,96 @@
+:root {
+  color-scheme: light;
+  --app-forest: #153e2f;
+  --app-lime: #d8ef91;
+  --app-text: #23352c;
+  --app-muted: #64726a;
+  --app-surface: #ffffff;
+  --app-border: #dfe5dc;
+  --app-font: 'Segoe UI', Arial, sans-serif;
+  --mat-sys-body-large-font: var(--app-font);
+  --mat-sys-body-medium-font: var(--app-font);
+  --mat-sys-body-small-font: var(--app-font);
+  --mat-sys-label-large-font: var(--app-font);
+  --mat-sys-label-medium-font: var(--app-font);
+  --mat-sys-label-small-font: var(--app-font);
+  --mat-sys-title-large-font: var(--app-font);
+  --mat-sys-title-medium-font: var(--app-font);
+  --mat-sys-title-small-font: var(--app-font);
+  --mat-sys-headline-large-font: var(--app-font);
+  --mat-sys-headline-medium-font: var(--app-font);
+  --mat-sys-headline-small-font: var(--app-font);
+  --mat-sys-display-large-font: var(--app-font);
+  --mat-sys-display-medium-font: var(--app-font);
+  --mat-sys-display-small-font: var(--app-font);
+  --mat-sys-primary: #226b48;
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #d9eddb;
+  --mat-sys-surface: #ffffff;
+  --mat-sys-on-surface: #23352c;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #f7f8f3;
+  color: var(--app-text);
+  font-family: var(--app-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #80a751;
+  outline-offset: 4px;
+}
+
+.page-eyebrow {
+  margin: 0 0 12px;
+  color: var(--app-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 650;
+  letter-spacing: -1.5px;
+}
+
+.page-description {
+  max-width: 640px;
+  margin: 12px 0 20px;
+  color: var(--app-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.public-badge {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  color: var(--app-muted);
+  font-size: 11px;
+  background: var(--app-surface);
+}
+
+@media (max-width: 600px) {
+  .public-badge {
+    display: none;
+  }
+}

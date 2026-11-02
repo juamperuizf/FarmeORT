@@ -1,0 +1,100 @@
+<section class="tournaments" aria-labelledby="tournaments-title">
+  <header class="tournaments__heading">
+    <div>
+      <p class="page-eyebrow">EXPLORÁ LA COMPETENCIA</p>
+      <h1 id="tournaments-title" class="page-title">Torneos</h1>
+      <p class="page-description">Cada torneo, una nueva oportunidad para demostrar tu aura.</p>
+    </div>
+    <span class="public-badge">Consulta pública</span>
+  </header>
+
+  <div class="tournaments__banner">
+    <div>
+      <span class="tournaments__banner-label">FARMEORT · BATALLAS DE AURA</span>
+      <h2 class="tournaments__banner-title">La próxima batalla empieza acá.</h2>
+      <p class="tournaments__banner-description">
+        Conocé los torneos abiertos, seguí los que están en curso y explorá los finalizados.
+      </p>
+    </div>
+    <span class="tournaments__banner-mark" aria-hidden="true">F<span>↗</span></span>
+  </div>
+
+  <form class="tournaments__filters" (ngSubmit)="search()" aria-label="Filtrar torneos">
+    <mat-form-field appearance="outline" class="tournaments__search">
+      <mat-label>Nombre del torneo</mat-label>
+      <input matInput name="name" [(ngModel)]="name" placeholder="Buscar por nombre" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="tournaments__status-filter">
+      <mat-label>Estado</mat-label>
+      <mat-select name="status" [(ngModel)]="status">
+        <mat-option value="">Todos los estados públicos</mat-option>
+        <mat-option value="Open">Abierto</mat-option>
+        <mat-option value="InProgress">En curso</mat-option>
+        <mat-option value="Finished">Finalizado</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button mat-flat-button type="submit">Buscar</button>
+    <button mat-button type="button" (click)="clear()">Limpiar</button>
+  </form>
+
+  @if (state$ | async; as state) {
+    <div class="tournaments__results-heading" aria-live="polite">
+      <h2 class="tournaments__results-title">Explorá los torneos</h2>
+      @if (!state.loading && !state.error) {
+        <span class="tournaments__count">{{ state.data.length }} resultados</span>
+      }
+    </div>
+    @if (state.loading || state.error || !state.data.length) {
+      <app-query-status
+        [loading]="state.loading"
+        [error]="state.error"
+        emptyMessage="No encontramos torneos con esos filtros. Probá con otro nombre o estado."
+        (retry)="retry()"
+      />
+    } @else {
+      <div class="tournaments__grid">
+        @for (tournament of state.data; track tournament.id) {
+          <mat-card appearance="outlined" class="tournament-card">
+            <mat-card-content class="tournament-card__content">
+              <div class="tournament-card__top">
+                <span class="tournament-card__code">{{ tournament.code }}</span>
+                <span
+                  class="tournament-card__status"
+                  [class.tournament-card__status--open]="tournament.status === 'Open'"
+                  [class.tournament-card__status--in-progress]="tournament.status === 'InProgress'"
+                >
+                  {{ statusLabels[tournament.status] || tournament.status }}
+                </span>
+              </div>
+              <h3 class="tournament-card__title">{{ tournament.name }}</h3>
+              <p class="tournament-card__description">{{ tournament.description }}</p>
+              <dl class="tournament-card__details">
+                <div>
+                  <dt>Fecha de inicio</dt>
+                  <dd>{{ tournament.startDate | date: 'dd MMM yyyy' }}</dd>
+                </div>
+                <div>
+                  <dt>Fecha de cierre</dt>
+                  <dd>{{ tournament.endDate | date: 'dd MMM yyyy' }}</dd>
+                </div>
+                <div class="tournament-card__organizer">
+                  <dt>Organiza</dt>
+                  <dd>{{ tournament.organizerName }}</dd>
+                </div>
+              </dl>
+              <div class="tournament-card__capacity">
+                <span>Jugadores inscriptos</span>
+                <strong>{{ tournament.acceptedEnrollments }} / {{ tournament.capacity }}</strong>
+              </div>
+              <mat-progress-bar
+                mode="determinate"
+                [value]="(tournament.acceptedEnrollments / tournament.capacity) * 100"
+                [attr.aria-label]="'Ocupación de ' + tournament.name"
+              />
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    }
+  }
+</section>
