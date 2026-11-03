@@ -117,6 +117,40 @@ public class AuthControllerTests
     }
 
     [TestMethod]
+    public void Should_ReturnCreated_When_RegisteringPlayerWithLastNameAndBirthDate()
+    {
+        var player = CreatePlayer();
+        _userService.Setup(service => service.RegisterUser(It.Is<RegisterUserRequest>(request =>
+                request.Name == "Bruno" && request.Surname == "Perez" && request.Email == "bruno@mail.com"
+                && request.Nickname == "brunop" && request.Password == "StrongPassword#123"
+                && request.Birthday == new DateOnly(2005, 3, 15))))
+            .Returns((player, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/players")
+        {
+            Content = JsonContent.Create(new
+            {
+                name = "Bruno",
+                lastName = "Perez",
+                email = "bruno@mail.com",
+                nickname = "brunop",
+                password = "StrongPassword#123",
+                birthDate = "2005-03-15"
+            })
+        };
+
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        var response = JsonSerializer.Deserialize<PlayerResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(player.Id, response.Id);
+        _userService.VerifyAll();
+    }
+
+    [TestMethod]
     public void Should_ReturnGenericInternalServerError_When_RegisterServiceThrows()
     {
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
