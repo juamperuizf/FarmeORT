@@ -34,8 +34,32 @@
         <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
       </a>
     </nav>
+    @if (logoutState$ | async; as logoutState) {
+      <div class="app-shell__account" aria-label="Cuenta">
+        @if (session$ | async; as session) {
+          <span class="app-shell__account-role">{{ roleLabels[session.role] }}</span>
+          <button
+            class="app-shell__account-button"
+            mat-flat-button
+            type="button"
+            (click)="logout()"
+            [disabled]="logoutState.pending"
+          >
+            {{ logoutState.pending ? 'Saliendo…' : 'Cerrar sesión' }}
+          </button>
+        } @else {
+          <a class="app-shell__account-link" routerLink="/login">Ingresar</a>
+          <a class="app-shell__account-link" routerLink="/register">Crear cuenta</a>
+        }
+        @if (logoutState.error) {
+          <p class="app-shell__account-notice" role="alert">{{ logoutState.error }}</p>
+        }
+      </div>
+    }
     <div class="app-shell__sidebar-footer">
-      <span class="app-shell__public-indicator">Acceso público</span>
+      <span class="app-shell__public-indicator">{{
+        (session$ | async) ? 'Sesión iniciada' : 'Acceso público'
+      }}</span>
       <p class="app-shell__tagline">Estrategia en cada turno.<br />Aura en cada batalla.</p>
     </div>
   </aside>

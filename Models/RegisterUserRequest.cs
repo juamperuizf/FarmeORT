@@ -2,15 +2,15 @@ namespace Models;
 
 public class RegisterUserRequest(
     string name,
-    string surname,
+    string lastName,
     string email,
     string nickname,
     string password,
-    DateOnly birthday)
+    DateOnly birthDate)
 {
     public string Name { get; } = name;
 
-    public string Surname { get; } = surname;
+    public string LastName { get; } = lastName;
 
     public string Email { get; } = email;
 
@@ -18,5 +18,5 @@ public class RegisterUserRequest(
 
     public string Password { get; } = password;
 
-    public DateOnly Birthday { get; } = birthday;
+    public DateOnly BirthDate { get; } = birthDate;
 }

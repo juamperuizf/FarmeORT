@@ -1128,7 +1128,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Jugador1\", \"surname\": \"Prueba\", \"email\": \"p1.{{runId}}@farmeort.test\", \"nickname\": \"p1{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Jugador1\", \"lastName\": \"Prueba\", \"email\": \"p1.{{runId}}@farmeort.test\", \"nickname\": \"p1{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1192,7 +1192,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Jugador2\", \"surname\": \"Prueba\", \"email\": \"p2.{{runId}}@farmeort.test\", \"nickname\": \"p2{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Jugador2\", \"lastName\": \"Prueba\", \"email\": \"p2.{{runId}}@farmeort.test\", \"nickname\": \"p2{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1256,7 +1256,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Jugador3\", \"surname\": \"Prueba\", \"email\": \"p3.{{runId}}@farmeort.test\", \"nickname\": \"p3{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Jugador3\", \"lastName\": \"Prueba\", \"email\": \"p3.{{runId}}@farmeort.test\", \"nickname\": \"p3{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1320,7 +1320,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Jugador4\", \"surname\": \"Prueba\", \"email\": \"p4.{{runId}}@farmeort.test\", \"nickname\": \"p4{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Jugador4\", \"lastName\": \"Prueba\", \"email\": \"p4.{{runId}}@farmeort.test\", \"nickname\": \"p4{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1384,7 +1384,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Jugador5\", \"surname\": \"Prueba\", \"email\": \"p5.{{runId}}@farmeort.test\", \"nickname\": \"p5{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Jugador5\", \"lastName\": \"Prueba\", \"email\": \"p5.{{runId}}@farmeort.test\", \"nickname\": \"p5{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1747,7 +1747,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"min.{{runId}}@farmeort.test\", \"nickname\": \"min{{runId}}\", \"password\": \"Aa1.Aa1.Aa1.Aa1\", \"birthday\": \"{{bdExact13}}\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"min.{{runId}}@farmeort.test\", \"nickname\": \"min{{runId}}\", \"password\": \"Aa1.Aa1.Aa1.Aa1\", \"birthDate\": \"{{bdExact13}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1800,7 +1800,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"ApellidoDeVeinticincoLetr\", \"email\": \"max.{{runId}}@farmeort.test\", \"nickname\": \"m{{runId}}abcdefghijklm\", \"password\": \"Aa1.Aa1.Aa1.Aa1.Aa1.Aa1.A\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"ApellidoDeVeinticincoLetr\", \"email\": \"max.{{runId}}@farmeort.test\", \"nickname\": \"m{{runId}}abcdefghijklm\", \"password\": \"Aa1.Aa1.Aa1.Aa1.Aa1.Aa1.A\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1853,7 +1853,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"red.{{runId}}@farmeort.test\", \"nickname\": \"red{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\", \"role\": \"Administrator\", \"elo\": 3000, \"isActive\": false }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"red.{{runId}}@farmeort.test\", \"nickname\": \"red{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\", \"role\": \"Administrator\", \"elo\": 3000, \"isActive\": false }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1962,7 +1962,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2017,7 +2017,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"   \", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"   \", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2073,7 +2073,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": null, \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": null, \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2129,7 +2129,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2185,7 +2185,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": 123, \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": 123, \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2240,7 +2240,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Ab\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Ab\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2295,7 +2295,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"ApellidoDeVeintiseisLetras\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"ApellidoDeVeintiseisLetras\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2350,7 +2350,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2405,7 +2405,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"sin-arroba\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"sin-arroba\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2460,7 +2460,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2516,7 +2516,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2571,7 +2571,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"{{p1Email}}\", \"nickname\": \"dup{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"{{p1Email}}\", \"nickname\": \"dup{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2626,7 +2626,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"ab\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"ab\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2681,7 +2681,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"abcdefghijklmnopqrstu\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"abcdefghijklmnopqrstu\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2736,7 +2736,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"con espacio\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"con espacio\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2791,7 +2791,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"ab#cd\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"ab#cd\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2846,7 +2846,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"otro.{{runId}}@farmeort.test\", \"nickname\": \"{{p1Nick}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"otro.{{runId}}@farmeort.test\", \"nickname\": \"{{p1Nick}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2901,7 +2901,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"Aa1.Aa1.Aa1.Aa\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"Aa1.Aa1.Aa1.Aa\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2956,7 +2956,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"Aa1.Aa1.Aa1.Aa1.Aa1.Aa1.Aa\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"Aa1.Aa1.Aa1.Aa1.Aa1.Aa1.Aa\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3011,7 +3011,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"farmeort.test2026!\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"farmeort.test2026!\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3066,7 +3066,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"FARMEORT.TEST2026!\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"FARMEORT.TEST2026!\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3121,7 +3121,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"FarmeOrt.Test.Prueba!\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"FarmeOrt.Test.Prueba!\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3176,7 +3176,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"FarmeOrtTest2026Aa\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"FarmeOrtTest2026Aa\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3231,7 +3231,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3287,7 +3287,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"birthday\": \"1999-05-20\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"birthDate\": \"1999-05-20\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3342,7 +3342,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"{{bdUnder13}}\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"{{bdUnder13}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3397,7 +3397,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"2099-01-01\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"2099-01-01\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3452,7 +3452,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3488,7 +3488,7 @@
                   "    const body = pm.response.json();",
                   "    pm.expect(body.status).to.equal(400);",
                   "    pm.expect(body.errors).to.be.an('object');",
-                  "    pm.expect(Object.keys(body.errors).join('|').toLowerCase()).to.include(\"birthday\");",
+                  "    pm.expect(Object.keys(body.errors).join('|').toLowerCase()).to.include(\"birthdate\");",
                   "});"
                 ]
               }
@@ -3508,7 +3508,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": \"20-05-1999\" }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": \"20-05-1999\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3544,7 +3544,7 @@
                   "    const body = pm.response.json();",
                   "    pm.expect(body.status).to.equal(400);",
                   "    pm.expect(body.errors).to.be.an('object');",
-                  "    pm.expect(Object.keys(body.errors).join('|').toLowerCase()).to.include(\"birthday\");",
+                  "    pm.expect(Object.keys(body.errors).join('|').toLowerCase()).to.include(\"birthdate\");",
                   "});"
                 ]
               }
@@ -3564,7 +3564,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthday\": null }",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": \"Gonzalez\", \"email\": \"neg.{{runId}}@farmeort.test\", \"nickname\": \"neg{{runId}}\", \"password\": \"{{userPassword}}\", \"birthDate\": null }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3674,7 +3674,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Prueba\", \"surname\": ",
+              "raw": "{ \"name\": \"Prueba\", \"lastName\": ",
               "options": {
                 "raw": {
                   "language": "json"
