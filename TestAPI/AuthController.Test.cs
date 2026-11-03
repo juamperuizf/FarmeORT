@@ -25,8 +25,8 @@ namespace TestAPI;
 [TestClass]
 public class AuthControllerTests
 {
-    private readonly Mock<IUserService> _userService = new();
-    private readonly Mock<IAuthService> _authService = new();
+    private readonly Mock<IUserService> _userService = new(MockBehavior.Strict);
+    private readonly Mock<IAuthService> _authService = new(MockBehavior.Strict);
 
     private static RegisterUserRequest ValidRequest()
     {
@@ -87,6 +87,33 @@ public class AuthControllerTests
         var response = JsonSerializer.Deserialize<PlayerResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
         Assert.AreEqual(player.Id, response.Id);
+    }
+
+    [TestMethod]
+    public void Should_ReturnLastName_When_RegisteringPlayer()
+    {
+        var player = CreatePlayer();
+        _userService.Setup(service => service.RegisterUser(It.Is<RegisterUserRequest>(request =>
+                request.Name == "Bruno" && request.Surname == "Perez" && request.Email == "bruno@mail.com"
+                && request.Nickname == "brunop" && request.Password == "StrongPassword#123"
+                && request.Birthday == new DateOnly(2005, 3, 15))))
+            .Returns((player, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Post, "/api/players")
+        {
+            Content = JsonContent.Create(ValidRequest())
+        };
+
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        using var response = JsonDocument.Parse(result.Content.ReadAsStream());
+        Assert.IsTrue(response.RootElement.TryGetProperty("lastName", out var lastName));
+        Assert.AreEqual(player.Surname, lastName.GetString());
+        Assert.IsFalse(response.RootElement.TryGetProperty("surname", out _));
+        _userService.VerifyAll();
     }
 
     [TestMethod]
