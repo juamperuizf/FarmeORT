@@ -1,0 +1,117 @@
+<section class="users" aria-labelledby="users-title">
+  <header class="users__heading">
+    <div>
+      <p class="page-eyebrow">ADMINISTRACIÓN</p>
+      <h1 id="users-title" class="page-title">Usuarios</h1>
+      <p class="page-description">
+        Creá, modificá y dá de baja usuarios. No podés modificar ni dar de baja tu propio usuario.
+      </p>
+    </div>
+    <a mat-flat-button routerLink="/users/new">Nuevo usuario</a>
+  </header>
+
+  <form class="users__filters" (ngSubmit)="search()" aria-label="Filtrar usuarios">
+    <mat-form-field appearance="outline" class="users__filter">
+      <mat-label>Nombre</mat-label>
+      <input matInput name="name" [(ngModel)]="name" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="users__filter">
+      <mat-label>Apellido</mat-label>
+      <input matInput name="lastName" [(ngModel)]="lastName" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="users__filter">
+      <mat-label>Nickname</mat-label>
+      <input matInput name="nickname" [(ngModel)]="nickname" />
+    </mat-form-field>
+    <button mat-flat-button type="submit">Buscar</button>
+    <button mat-button type="button" (click)="clear()">Limpiar</button>
+  </form>
+
+  @if (state$ | async; as state) {
+    <div class="users__results-heading" aria-live="polite">
+      <h2 class="users__results-title">Usuarios activos</h2>
+      @if (!state.loading && !state.error) {
+        <span class="users__count"
+          >{{ state.data.length }} {{ state.data.length === 1 ? 'usuario' : 'usuarios' }}</span
+        >
+      }
+    </div>
+    @if (removeError(); as message) {
+      <p class="users__error" role="alert">{{ message }}</p>
+    }
+    @if (state.loading || state.error || !state.data.length) {
+      <app-query-status
+        [loading]="state.loading"
+        [error]="state.error"
+        emptyMessage="No encontramos usuarios con esos filtros."
+        (retry)="retry()"
+      />
+    } @else {
+      <div class="users__table-wrapper">
+        <table class="users__table">
+          <caption class="users__caption">
+            Usuarios activos
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Nickname</th>
+              <th scope="col">Rol</th>
+              <th scope="col">ELO</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of state.data; track user.id) {
+              <tr>
+                <td>{{ user.name }} {{ user.lastName }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.nickname }}</td>
+                <td>
+                  <span class="users__role">{{ roleLabels[user.role] || user.role }}</span>
+                </td>
+                <td>{{ user.elo }}</td>
+                <td>
+                  @if (user.id === currentUserId) {
+                    <span class="users__own">Tu usuario</span>
+                  } @else if (confirmingUserId() === user.id) {
+                    <div class="users__confirm" role="group" aria-label="Confirmar baja">
+                      <span>¿Dar de baja?</span>
+                      <button
+                        mat-flat-button
+                        type="button"
+                        [disabled]="removingUserId() === user.id"
+                        (click)="confirmRemoval(user.id)"
+                      >
+                        {{ removingUserId() === user.id ? 'Procesando…' : 'Sí, dar de baja' }}
+                      </button>
+                      <button mat-button type="button" (click)="cancelRemoval()">Cancelar</button>
+                    </div>
+                  } @else {
+                    <div class="users__actions">
+                      <a
+                        mat-stroked-button
+                        [routerLink]="['/users', user.id, 'edit']"
+                        [attr.aria-label]="'Editar ' + user.nickname"
+                        >Editar</a
+                      >
+                      <button
+                        mat-button
+                        type="button"
+                        [attr.aria-label]="'Dar de baja a ' + user.nickname"
+                        (click)="askRemoval(user.id)"
+                      >
+                        Dar de baja
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

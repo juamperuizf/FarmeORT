@@ -71,6 +71,31 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'users',
+    title: 'Usuarios | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/users/users.component').then((module) => module.UsersComponent),
+  },
+  {
+    path: 'users/new',
+    title: 'Nuevo usuario | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/users/user-form/user-form.component').then(
+        (module) => module.UserFormComponent,
+      ),
+  },
+  {
+    path: 'users/:id/edit',
+    title: 'Editar usuario | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/users/user-form/user-form.component').then(
+        (module) => module.UserFormComponent,
+      ),
+  },
+  {
     path: '**',
     title: 'Página no encontrada | FarmeORT',
     loadComponent: () =>
