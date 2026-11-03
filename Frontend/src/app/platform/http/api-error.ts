@@ -10,7 +10,7 @@ export function apiErrorMessage(error: unknown): string {
   }
 
   if (error.status >= 500) {
-    return 'El servidor no pudo completar la consulta. Intentá nuevamente en unos momentos.';
+    return 'El servidor no pudo completar la operación. Intentá nuevamente en unos momentos.';
   }
 
   const errors: unknown = error.error?.errors;
@@ -30,5 +30,9 @@ export function apiErrorMessage(error: unknown): string {
     }
   }
 
-  return 'No se pudo completar la consulta. Revisá los filtros e intentá nuevamente.';
+  if (error.status === 403) {
+    return 'No tenés permiso para realizar esta operación.';
+  }
+
+  return 'No se pudo completar la operación. Revisá los datos e intentá nuevamente.';
 }

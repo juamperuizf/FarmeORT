@@ -7,7 +7,17 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { BehaviorSubject, catchError, map, Observable, of, startWith, switchMap } from 'rxjs';
+import {
+  BehaviorSubject,
+  catchError,
+  combineLatest,
+  map,
+  Observable,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
+import { SessionStore } from '../../platform/auth/session.store';
 import { apiErrorMessage } from '../../platform/http/api-error';
 import { CollectionState } from '../../platform/http/collection-state';
 import { QueryStatusComponent } from '../../shared/ui/query-status/query-status.component';
@@ -37,6 +47,7 @@ import { TournamentsApiService } from './data-access/tournaments-api.service';
 })
 export class TournamentsComponent {
   private readonly api = inject(TournamentsApiService);
+  private readonly sessions = inject(SessionStore);
   private readonly query = new BehaviorSubject<TournamentQuery>({});
 
   protected name = '';
@@ -48,8 +59,11 @@ export class TournamentsComponent {
     Cancelled: 'Cancelado',
   };
 
-  protected readonly state$: Observable<CollectionState<TournamentResponse>> = this.query.pipe(
-    switchMap((query) =>
+  protected readonly state$: Observable<CollectionState<TournamentResponse>> = combineLatest([
+    this.query,
+    this.sessions.session$,
+  ]).pipe(
+    switchMap(([query]) =>
       this.api.getAll(query).pipe(
         map((data) => ({ loading: false, data, error: null })),
         catchError((error) => of({ loading: false, data: [], error: apiErrorMessage(error) })),

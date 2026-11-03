@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { guestGuard } from './platform/auth/auth.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'tournaments', pathMatch: 'full' },
@@ -15,6 +16,24 @@ export const routes: Routes = [
     title: 'Ranking | FarmeORT',
     loadComponent: () =>
       import('./features/ranking/ranking.component').then((module) => module.RankingComponent),
+  },
+  {
+    path: 'login',
+    title: 'Ingresar | FarmeORT',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/authentication/login/login.component').then(
+        (module) => module.LoginComponent,
+      ),
+  },
+  {
+    path: 'register',
+    title: 'Crear cuenta | FarmeORT',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/authentication/register/register.component').then(
+        (module) => module.RegisterComponent,
+      ),
   },
   {
     path: '**',

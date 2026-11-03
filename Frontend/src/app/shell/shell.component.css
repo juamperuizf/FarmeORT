@@ -109,6 +109,36 @@
   padding-top: 40px;
 }
 
+.app-shell__account {
+  display: grid;
+  gap: 14px;
+  margin: 30px 12px 0;
+  padding-top: 22px;
+  border-top: 1px solid #416353;
+}
+
+.app-shell__account-link,
+.app-shell__account-role {
+  color: #edf5e6;
+  font-size: 14px;
+}
+
+.app-shell__account-link {
+  text-underline-offset: 4px;
+}
+
+.app-shell__account-button {
+  --mat-sys-primary: var(--app-lime);
+  --mat-sys-on-primary: var(--app-forest);
+}
+
+.app-shell__account-notice {
+  margin: 0;
+  color: #f2d6b0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 .app-shell__public-indicator {
   display: inline-flex;
   align-items: center;
@@ -208,6 +238,16 @@
 
   .app-shell__navigation {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .app-shell__account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin: 18px 0 0;
+    padding-top: 16px;
   }
 
   .app-shell__sidebar-footer,
