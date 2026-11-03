@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
-import { guestGuard } from './platform/auth/auth.guard';
+import { authGuard, guestGuard, roleGuard } from './platform/auth/auth.guard';
+import { UserRole } from './platform/auth/user-role';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'tournaments', pathMatch: 'full' },
@@ -33,6 +34,40 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/authentication/register/register.component').then(
         (module) => module.RegisterComponent,
+      ),
+  },
+  {
+    path: 'skills',
+    title: 'Skills | FarmeORT',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/skills/skills.component').then((module) => module.SkillsComponent),
+  },
+  {
+    path: 'skills/new',
+    title: 'Nueva skill | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/skills/skill-form/skill-form.component').then(
+        (module) => module.SkillFormComponent,
+      ),
+  },
+  {
+    path: 'skills/:id/edit',
+    title: 'Editar skill | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/skills/skill-form/skill-form.component').then(
+        (module) => module.SkillFormComponent,
+      ),
+  },
+  {
+    path: 'repertoire',
+    title: 'Mis skills | FarmeORT',
+    canActivate: [roleGuard(UserRole.Player)],
+    loadComponent: () =>
+      import('./features/repertoire/repertoire.component').then(
+        (module) => module.RepertoireComponent,
       ),
   },
   {

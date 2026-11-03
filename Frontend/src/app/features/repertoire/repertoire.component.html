@@ -1,0 +1,116 @@
+<section class="repertoire" aria-labelledby="repertoire-title">
+  <header>
+    <p class="page-eyebrow">TU REPERTORIO</p>
+    <h1 id="repertoire-title" class="page-title">Mis skills</h1>
+    <p class="page-description">
+      Declará las skills que dominás y su nivel. Solo podés declarar skills activas del catálogo.
+    </p>
+  </header>
+
+  @if (view$ | async; as view) {
+    @if (view.loading || view.error) {
+      <app-query-status [loading]="view.loading" [error]="view.error" (retry)="retry()" />
+    } @else {
+      <form
+        class="repertoire__form"
+        [formGroup]="form"
+        (ngSubmit)="declare()"
+        aria-label="Declarar una skill"
+        [attr.aria-busy]="declaring()"
+      >
+        @if (declaring()) {
+          <mat-progress-bar
+            class="repertoire__form-wide"
+            mode="indeterminate"
+            aria-label="Declarando skill"
+          />
+        }
+        <mat-form-field appearance="outline" class="repertoire__skill">
+          <mat-label>Skill</mat-label>
+          <mat-select formControlName="skillId">
+            @for (skill of view.available; track skill.id) {
+              <mat-option [value]="skill.id">{{ skill.name }} ({{ skill.code }})</mat-option>
+            }
+          </mat-select>
+          @if (!view.available.length) {
+            <mat-hint>No quedan skills activas para declarar.</mat-hint>
+          }
+          <mat-error>Elegí una skill.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="repertoire__level">
+          <mat-label>Nivel de dominio</mat-label>
+          <mat-select formControlName="masteryLevel">
+            @for (level of levels; track level) {
+              <mat-option [value]="level">{{ level }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Elegí un nivel entre 1 y 5.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="declaring()">
+          {{ declaring() ? 'Declarando…' : 'Declarar' }}
+        </button>
+        @if (declareError(); as message) {
+          <p class="repertoire__error repertoire__form-wide" role="alert">{{ message }}</p>
+        }
+      </form>
+
+      <div class="repertoire__results-heading" aria-live="polite">
+        <h2 class="repertoire__results-title">Skills declaradas</h2>
+        <span class="repertoire__count"
+          >{{ view.declared.length }} {{ view.declared.length === 1 ? 'skill' : 'skills' }}</span
+        >
+      </div>
+      @if (removeError(); as message) {
+        <p class="repertoire__error" role="alert">{{ message }}</p>
+      }
+      @if (!view.declared.length) {
+        <app-query-status emptyMessage="Todavía no declaraste ninguna skill." />
+      } @else {
+        <div class="repertoire__grid">
+          @for (item of view.declared; track item.skillId) {
+            <mat-card appearance="outlined" class="repertoire-card">
+              <mat-card-content class="repertoire-card__content">
+                <span class="repertoire-card__code">{{ item.skillCode }}</span>
+                <h3 class="repertoire-card__title">{{ item.skillName }}</h3>
+                <dl class="repertoire-card__details">
+                  <div>
+                    <dt>Nivel de dominio</dt>
+                    <dd>{{ item.masteryLevel }} / 5</dd>
+                  </div>
+                  <div>
+                    <dt>Declarada</dt>
+                    <dd>{{ item.declaredAt | date: 'dd MMM yyyy' }}</dd>
+                  </div>
+                </dl>
+                @if (confirmingSkillId() === item.skillId) {
+                  <div class="repertoire-card__confirm" role="group" aria-label="Confirmar baja">
+                    <span>¿Quitar esta skill?</span>
+                    <button
+                      mat-flat-button
+                      type="button"
+                      [disabled]="removingSkillId() === item.skillId"
+                      (click)="confirmRemoval(item.skillId)"
+                    >
+                      {{ removingSkillId() === item.skillId ? 'Quitando…' : 'Sí, quitar' }}
+                    </button>
+                    <button mat-button type="button" (click)="cancelRemoval()">Cancelar</button>
+                  </div>
+                } @else {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="repertoire-card__remove"
+                    [attr.aria-label]="'Quitar ' + item.skillName"
+                    (click)="askRemoval(item.skillId)"
+                  >
+                    Quitar
+                  </button>
+                }
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      }
+    }
+  }
+</section>

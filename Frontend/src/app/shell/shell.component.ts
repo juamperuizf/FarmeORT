@@ -7,7 +7,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { BehaviorSubject, finalize } from 'rxjs';
 import { AuthService } from '../platform/auth/auth.service';
 import { SessionStore } from '../platform/auth/session.store';
-import { userRoleLabels } from '../platform/auth/user-role';
+import { UserRole, userRoleLabels } from '../platform/auth/user-role';
 import { SubmissionState } from '../platform/http/submission-state';
 
 @Component({
@@ -28,6 +28,7 @@ export class ShellComponent {
   protected readonly session$ = inject(SessionStore).session$;
   protected readonly logoutState$ = this.logoutState.asObservable();
   protected readonly roleLabels = userRoleLabels;
+  protected readonly roles = UserRole;
 
   protected logout(): void {
     if (this.logoutState.value.pending) {
