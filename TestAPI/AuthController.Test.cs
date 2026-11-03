@@ -94,9 +94,9 @@ public class AuthControllerTests
     {
         var player = CreatePlayer();
         _userService.Setup(service => service.RegisterUser(It.Is<RegisterUserRequest>(request =>
-                request.Name == "Bruno" && request.Surname == "Perez" && request.Email == "bruno@mail.com"
+                request.Name == "Bruno" && request.LastName == "Perez" && request.Email == "bruno@mail.com"
                 && request.Nickname == "brunop" && request.Password == "StrongPassword#123"
-                && request.Birthday == new DateOnly(2005, 3, 15))))
+                && request.BirthDate == new DateOnly(2005, 3, 15))))
             .Returns((player, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -121,9 +121,9 @@ public class AuthControllerTests
     {
         var player = CreatePlayer();
         _userService.Setup(service => service.RegisterUser(It.Is<RegisterUserRequest>(request =>
-                request.Name == "Bruno" && request.Surname == "Perez" && request.Email == "bruno@mail.com"
+                request.Name == "Bruno" && request.LastName == "Perez" && request.Email == "bruno@mail.com"
                 && request.Nickname == "brunop" && request.Password == "StrongPassword#123"
-                && request.Birthday == new DateOnly(2005, 3, 15))))
+                && request.BirthDate == new DateOnly(2005, 3, 15))))
             .Returns((player, new Notification()));
         using var app = CreateApplication();
         app.Start();

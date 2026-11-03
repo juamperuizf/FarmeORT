@@ -16,8 +16,8 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public (User? User, Notification Notification) RegisterUser(RegisterUserRequest request)
     {
-        return CreateAccount(request.Name, request.Surname, request.Email, request.Nickname, request.Password,
-            request.Birthday, Role.Player);
+        return CreateAccount(request.Name, request.LastName, request.Email, request.Nickname, request.Password,
+            request.BirthDate, Role.Player);
     }
 
     public (User? User, Notification Notification) CreateUser(CreateUserRequest request)
