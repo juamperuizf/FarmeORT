@@ -33,6 +33,28 @@
         <span class="app-shell__link-number" aria-hidden="true">02</span> Ranking
         <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
       </a>
+      @if (session$ | async; as session) {
+        <a
+          routerLink="/skills"
+          routerLinkActive="app-shell__link--active"
+          ariaCurrentWhenActive="page"
+          class="app-shell__link"
+        >
+          <span class="app-shell__link-number" aria-hidden="true">03</span> Skills
+          <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
+        </a>
+        @if (session.role === roles.Player) {
+          <a
+            routerLink="/repertoire"
+            routerLinkActive="app-shell__link--active"
+            ariaCurrentWhenActive="page"
+            class="app-shell__link"
+          >
+            <span class="app-shell__link-number" aria-hidden="true">04</span> Mis skills
+            <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
+          </a>
+        }
+      }
     </nav>
     @if (logoutState$ | async; as logoutState) {
       <div class="app-shell__account" aria-label="Cuenta">

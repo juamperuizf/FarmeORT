@@ -1,0 +1,102 @@
+<section class="skills" aria-labelledby="skills-title">
+  <header class="skills__heading">
+    <div>
+      <p class="page-eyebrow">CATÁLOGO DE HABILIDADES</p>
+      <h1 id="skills-title" class="page-title">Skills</h1>
+      <p class="page-description">
+        Las habilidades que los jugadores pueden declarar y usar en cada batalla.
+      </p>
+    </div>
+    @if (isAdministrator) {
+      <a mat-flat-button routerLink="/skills/new">Nueva skill</a>
+    }
+  </header>
+
+  <form class="skills__filters" (ngSubmit)="search()" aria-label="Filtrar skills">
+    <mat-form-field appearance="outline" class="skills__filter skills__filter--wide">
+      <mat-label>Nombre</mat-label>
+      <input matInput name="name" [(ngModel)]="name" placeholder="Buscar por nombre" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="skills__filter">
+      <mat-label>Categoría</mat-label>
+      <input matInput name="category" [(ngModel)]="category" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="skills__filter skills__filter--narrow">
+      <mat-label>Dificultad</mat-label>
+      <mat-select name="difficulty" [(ngModel)]="difficulty">
+        <mat-option value="">Todas</mat-option>
+        @for (level of difficulties; track level) {
+          <mat-option [value]="level">{{ level }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="skills__filter skills__filter--narrow">
+      <mat-label>Estado</mat-label>
+      <mat-select name="activity" [(ngModel)]="activity">
+        <mat-option value="">Todas</mat-option>
+        <mat-option value="true">Activas</mat-option>
+        <mat-option value="false">Inactivas</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button mat-flat-button type="submit">Buscar</button>
+    <button mat-button type="button" (click)="clear()">Limpiar</button>
+  </form>
+
+  @if (state$ | async; as state) {
+    <div class="skills__results-heading" aria-live="polite">
+      <h2 class="skills__results-title">Catálogo</h2>
+      @if (!state.loading && !state.error) {
+        <span class="skills__count"
+          >{{ state.data.length }} {{ state.data.length === 1 ? 'skill' : 'skills' }}</span
+        >
+      }
+    </div>
+    @if (state.loading || state.error || !state.data.length) {
+      <app-query-status
+        [loading]="state.loading"
+        [error]="state.error"
+        emptyMessage="No encontramos skills con esos filtros."
+        (retry)="retry()"
+      />
+    } @else {
+      <div class="skills__grid">
+        @for (skill of state.data; track skill.id) {
+          <mat-card appearance="outlined" class="skill-card">
+            <mat-card-content class="skill-card__content">
+              <div class="skill-card__top">
+                <span class="skill-card__code">{{ skill.code }}</span>
+                <span
+                  class="skill-card__status"
+                  [class.skill-card__status--inactive]="!skill.isActive"
+                >
+                  {{ skill.isActive ? 'Activa' : 'Inactiva' }}
+                </span>
+              </div>
+              <h3 class="skill-card__title">{{ skill.name }}</h3>
+              <p class="skill-card__description">{{ skill.description }}</p>
+              <dl class="skill-card__details">
+                <div>
+                  <dt>Categoría</dt>
+                  <dd>{{ skill.category }}</dd>
+                </div>
+                <div>
+                  <dt>Dificultad</dt>
+                  <dd>{{ skill.difficulty }} / 5</dd>
+                </div>
+              </dl>
+              @if (isAdministrator) {
+                <a
+                  mat-stroked-button
+                  class="skill-card__edit"
+                  [routerLink]="['/skills', skill.id, 'edit']"
+                  [attr.aria-label]="'Editar ' + skill.name"
+                  >Editar</a
+                >
+              }
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    }
+  }
+</section>
