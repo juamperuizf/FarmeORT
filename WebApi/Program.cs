@@ -10,10 +10,13 @@ var jwtSigningKey = builder.Configuration["Jwt:Key"]
                     ?? throw new InvalidOperationException("Jwt:Key is not configured.");
 
 builder.Services.AddFarmeOrtControllers();
+builder.Services.AddFarmeOrtCors(builder.Configuration);
 builder.Services.AddFarmeOrtAuthorization(jwtSigningKey);
 builder.Services.AddFarmeOrtServices(connectionString, jwtSigningKey);
 
 var app = builder.Build();
+
+app.UseCors();
 
 app.MapControllers();
 

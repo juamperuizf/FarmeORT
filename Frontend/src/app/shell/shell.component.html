@@ -1,0 +1,54 @@
+<a
+  class="app-shell__skip-link"
+  href="#main-content"
+  (click)="$event.preventDefault(); mainContent.focus()"
+  >Saltar al contenido</a
+>
+<div class="app-shell">
+  <aside class="app-shell__sidebar">
+    <a routerLink="/tournaments" class="app-shell__brand" aria-label="FarmeORT, inicio">
+      <span class="app-shell__brand-mark" aria-hidden="true">F</span>
+      <span
+        >Farme<span class="app-shell__brand-accent">ORT</span
+        ><small class="app-shell__brand-caption">BATALLAS DE AURA</small></span
+      >
+    </a>
+    <p class="app-shell__navigation-label">EXPLORAR</p>
+    <nav class="app-shell__navigation" aria-label="Navegación principal">
+      <a
+        routerLink="/tournaments"
+        routerLinkActive="app-shell__link--active"
+        ariaCurrentWhenActive="page"
+        class="app-shell__link"
+      >
+        <span class="app-shell__link-number" aria-hidden="true">01</span> Torneos
+        <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a
+        routerLink="/ranking"
+        routerLinkActive="app-shell__link--active"
+        ariaCurrentWhenActive="page"
+        class="app-shell__link"
+      >
+        <span class="app-shell__link-number" aria-hidden="true">02</span> Ranking
+        <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
+      </a>
+    </nav>
+    <div class="app-shell__sidebar-footer">
+      <span class="app-shell__public-indicator">Acceso público</span>
+      <p class="app-shell__tagline">Estrategia en cada turno.<br />Aura en cada batalla.</p>
+    </div>
+  </aside>
+  <div class="app-shell__workspace">
+    <header class="app-shell__topbar">
+      <span class="app-shell__topbar-label">LA COMPETENCIA NOS CONECTA</span>
+      <span class="app-shell__topbar-detail">Torneos &amp; comunidad</span>
+    </header>
+    <main class="app-shell__content" id="main-content" #mainContent tabindex="-1">
+      <ng-content />
+    </main>
+    <footer class="app-shell__footer">
+      FarmeORT <span aria-hidden="true">/</span> Batallas de Aura
+    </footer>
+  </div>
+</div>
