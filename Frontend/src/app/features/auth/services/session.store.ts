@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { LoginResponse, Session } from './auth.model';
-import { UserRole } from './user-role';
+import { LoginResponse, Session } from '../models/auth.model';
+import { UserRole } from '../models/user-role';
 
 const storageKey = 'farmeort.session';
 

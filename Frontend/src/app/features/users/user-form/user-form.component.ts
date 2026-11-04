@@ -9,15 +9,15 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, map, Observable, of, startWith, tap } from 'rxjs';
-import { SessionStore } from '../../../platform/auth/session.store';
-import { UserRole, userRoleLabels } from '../../../platform/auth/user-role';
+import { SessionStore } from '../../auth/services/session.store';
+import { UserRole, userRoleLabels } from '../../auth/models/user-role';
 import { apiErrorMessage } from '../../../platform/http/api-error';
 import {
   latestBirthDate,
   minimumAge,
   passwordRequirements,
 } from '../../../shared/forms/user-fields.validators';
-import { UsersApiService } from '../data-access/users-api.service';
+import { UsersApiService } from '../services/users-api.service';
 
 interface LoadState {
   loading: boolean;

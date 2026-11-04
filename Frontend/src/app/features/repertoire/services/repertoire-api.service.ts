@@ -2,8 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { authRequired } from '../../../platform/auth/auth-context';
-import { DeclareSkillRequest, PlayerSkillResponse } from './repertoire.model';
+import { authRequired } from '../../auth/auth-context';
+import { DeclareSkillRequest, PlayerSkillResponse } from '../models/repertoire.model';
 
 @Injectable({ providedIn: 'root' })
 export class RepertoireApiService {

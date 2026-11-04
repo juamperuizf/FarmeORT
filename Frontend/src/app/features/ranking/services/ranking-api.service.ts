@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { RankingEntryResponse } from './ranking-entry.model';
+import { RankingEntryResponse } from '../models/ranking-entry.model';
 
 @Injectable({ providedIn: 'root' })
 export class RankingApiService {

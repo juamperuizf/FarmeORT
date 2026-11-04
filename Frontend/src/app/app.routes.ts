@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, roleGuard } from './platform/auth/auth.guard';
-import { UserRole } from './platform/auth/user-role';
+import { authGuard, guestGuard, roleGuard } from './features/auth/auth.guard';
+import { UserRole } from './features/auth/models/user-role';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'tournaments', pathMatch: 'full' },
@@ -41,16 +41,14 @@ export const routes: Routes = [
     title: 'Ingresar | FarmeORT',
     canActivate: [guestGuard],
     loadComponent: () =>
-      import('./features/authentication/login/login.component').then(
-        (module) => module.LoginComponent,
-      ),
+      import('./features/auth/login/login.component').then((module) => module.LoginComponent),
   },
   {
     path: 'register',
     title: 'Crear cuenta | FarmeORT',
     canActivate: [guestGuard],
     loadComponent: () =>
-      import('./features/authentication/register/register.component').then(
+      import('./features/auth/register/register.component').then(
         (module) => module.RegisterComponent,
       ),
   },

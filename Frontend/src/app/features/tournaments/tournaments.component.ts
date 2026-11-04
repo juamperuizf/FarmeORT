@@ -18,17 +18,13 @@ import {
   switchMap,
 } from 'rxjs';
 import { RouterLink } from '@angular/router';
-import { SessionStore } from '../../platform/auth/session.store';
-import { UserRole } from '../../platform/auth/user-role';
+import { SessionStore } from '../auth/services/session.store';
+import { UserRole } from '../auth/models/user-role';
 import { apiErrorMessage } from '../../platform/http/api-error';
 import { CollectionState } from '../../platform/http/collection-state';
 import { QueryStatusComponent } from '../../shared/ui/query-status/query-status.component';
-import {
-  TournamentQuery,
-  TournamentResponse,
-  TournamentStatus,
-} from './data-access/tournament.model';
-import { TournamentsApiService } from './data-access/tournaments-api.service';
+import { TournamentQuery, TournamentResponse, TournamentStatus } from './models/tournament.model';
+import { TournamentsApiService } from './services/tournaments-api.service';
 
 @Component({
   selector: 'app-tournaments',

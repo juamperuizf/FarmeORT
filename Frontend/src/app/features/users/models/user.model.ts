@@ -1,4 +1,4 @@
-import { UserRole } from '../../../platform/auth/user-role';
+import { UserRole } from '../../auth/models/user-role';
 
 export interface UserResponse {
   id: string;

@@ -9,8 +9,8 @@ import { BehaviorSubject, catchError, map, Observable, of, startWith, switchMap 
 import { apiErrorMessage } from '../../platform/http/api-error';
 import { CollectionState } from '../../platform/http/collection-state';
 import { QueryStatusComponent } from '../../shared/ui/query-status/query-status.component';
-import { RankingEntryResponse } from './data-access/ranking-entry.model';
-import { RankingApiService } from './data-access/ranking-api.service';
+import { RankingEntryResponse } from './models/ranking-entry.model';
+import { RankingApiService } from './services/ranking-api.service';
 
 @Component({
   selector: 'app-ranking',

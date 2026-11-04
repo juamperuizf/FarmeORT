@@ -2,8 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { authRequired } from '../../../platform/auth/auth-context';
-import { CreateSkillRequest, SkillQuery, SkillResponse, UpdateSkillRequest } from './skill.model';
+import { authRequired } from '../../auth/auth-context';
+import {
+  CreateSkillRequest,
+  SkillQuery,
+  SkillResponse,
+  UpdateSkillRequest,
+} from '../models/skill.model';
 
 @Injectable({ providedIn: 'root' })
 export class SkillsApiService {

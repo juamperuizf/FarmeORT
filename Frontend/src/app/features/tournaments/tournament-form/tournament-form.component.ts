@@ -15,12 +15,12 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, Observable, of, startWith, tap } from 'rxjs';
-import { UserRole } from '../../../platform/auth/user-role';
+import { UserRole } from '../../auth/models/user-role';
 import { apiErrorMessage } from '../../../platform/http/api-error';
-import { UserResponse } from '../../users/data-access/user.model';
-import { UsersApiService } from '../../users/data-access/users-api.service';
-import { TournamentResponse } from '../data-access/tournament.model';
-import { TournamentsApiService } from '../data-access/tournaments-api.service';
+import { UserResponse } from '../../users/models/user.model';
+import { UsersApiService } from '../../users/services/users-api.service';
+import { TournamentResponse } from '../models/tournament.model';
+import { TournamentsApiService } from '../services/tournaments-api.service';
 
 interface FormView {
   loading: boolean;

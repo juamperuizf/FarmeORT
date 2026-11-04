@@ -8,13 +8,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, map, Observable, of, startWith, switchMap } from 'rxjs';
-import { SessionStore } from '../../platform/auth/session.store';
-import { UserRole } from '../../platform/auth/user-role';
+import { SessionStore } from '../auth/services/session.store';
+import { UserRole } from '../auth/models/user-role';
 import { apiErrorMessage } from '../../platform/http/api-error';
 import { CollectionState } from '../../platform/http/collection-state';
 import { QueryStatusComponent } from '../../shared/ui/query-status/query-status.component';
-import { SkillQuery, SkillResponse } from './data-access/skill.model';
-import { SkillsApiService } from './data-access/skills-api.service';
+import { SkillQuery, SkillResponse } from './models/skill.model';
+import { SkillsApiService } from './services/skills-api.service';
 
 @Component({
   selector: 'app-skills',

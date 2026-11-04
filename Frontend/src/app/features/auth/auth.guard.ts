@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { SessionStore } from './session.store';
-import { UserRole } from './user-role';
+import { SessionStore } from './services/session.store';
+import { UserRole } from './models/user-role';
 
 export const guestGuard: CanActivateFn = () =>
   inject(SessionStore).current ? inject(Router).createUrlTree(['/tournaments']) : true;

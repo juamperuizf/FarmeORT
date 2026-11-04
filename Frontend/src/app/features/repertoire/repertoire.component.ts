@@ -20,10 +20,10 @@ import {
 } from 'rxjs';
 import { apiErrorMessage } from '../../platform/http/api-error';
 import { QueryStatusComponent } from '../../shared/ui/query-status/query-status.component';
-import { SkillResponse } from '../skills/data-access/skill.model';
-import { SkillsApiService } from '../skills/data-access/skills-api.service';
-import { RepertoireApiService } from './data-access/repertoire-api.service';
-import { PlayerSkillResponse } from './data-access/repertoire.model';
+import { SkillResponse } from '../skills/models/skill.model';
+import { SkillsApiService } from '../skills/services/skills-api.service';
+import { RepertoireApiService } from './services/repertoire-api.service';
+import { PlayerSkillResponse } from './models/repertoire.model';
 
 interface RepertoireView {
   loading: boolean;
