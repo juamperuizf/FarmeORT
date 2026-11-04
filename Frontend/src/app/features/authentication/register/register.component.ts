@@ -11,7 +11,11 @@ import { BehaviorSubject, finalize } from 'rxjs';
 import { AuthApiService } from '../../../platform/auth/auth-api.service';
 import { apiErrorMessage } from '../../../platform/http/api-error';
 import { SubmissionState } from '../../../platform/http/submission-state';
-import { latestBirthDate, minimumAge, passwordRequirements } from './register.validators';
+import {
+  latestBirthDate,
+  minimumAge,
+  passwordRequirements,
+} from '../../../shared/forms/user-fields.validators';
 
 @Component({
   selector: 'app-register',

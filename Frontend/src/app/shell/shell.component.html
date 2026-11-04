@@ -54,6 +54,17 @@
             <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
           </a>
         }
+        @if (session.role === roles.Administrator) {
+          <a
+            routerLink="/users"
+            routerLinkActive="app-shell__link--active"
+            ariaCurrentWhenActive="page"
+            class="app-shell__link"
+          >
+            <span class="app-shell__link-number" aria-hidden="true">04</span> Usuarios
+            <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
+          </a>
+        }
       }
     </nav>
     @if (logoutState$ | async; as logoutState) {
