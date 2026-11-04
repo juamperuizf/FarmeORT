@@ -28,9 +28,9 @@ public class UsersController(IUserService userService) : ControllerBase
 
     [HttpGet]
     [AuthorizationFilter(Role.Administrator)]
-    public IActionResult GetAll(string? name, string? lastName, string? nickname)
+    public IActionResult GetAll(string? name, string? lastName, string? nickname, Role? role)
     {
-        var users = userService.GetUsers(new GetUsersQuery(name, lastName, nickname));
+        var users = userService.GetUsers(new GetUsersQuery(name, lastName, nickname, role?.ToString()));
 
         return Ok(users.Select(ToResponse));
     }
