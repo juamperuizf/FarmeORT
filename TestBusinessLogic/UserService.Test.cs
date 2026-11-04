@@ -281,6 +281,24 @@ public class UserServiceTests
     }
 
     [TestMethod]
+    public void Should_FilterUsersByRole_When_RoleFilterIsProvided()
+    {
+        var (organizer, _) = User.Create("Ana", "Gomez", "ana@mail.com", "ana", "hashed-value",
+            new DateOnly(1990, 5, 20), Role.Organizer);
+        _userRepository.Setup(r => r.GetAll(It.Is<UserFilter>(filter =>
+            filter.Role == Role.Organizer && filter.Name == null && filter.LastName == null
+            && filter.Nickname == null))).Returns([organizer!]);
+        var service = CreateService();
+
+        var users = service.GetUsers(new GetUsersQuery(role: "Organizer"));
+
+        Assert.HasCount(1, users);
+        Assert.AreSame(organizer, users[0]);
+        _userRepository.VerifyAll();
+        _userRepository.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void Should_ReturnUser_When_UserExists()
     {
         var (user, _) = User.Create("Ana", "Gomez", "ana@mail.com", "ana", "hashed-value",
