@@ -15,6 +15,7 @@ export interface UserQuery {
   name?: string;
   lastName?: string;
   nickname?: string;
+  role?: UserRole;
 }
 
 export interface CreateUserRequest {

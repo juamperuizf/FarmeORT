@@ -41,10 +41,10 @@ public class UserRepositoryTests
         return user;
     }
 
-    private static User CreateNamedUser(string name, string surname, string nickname)
+    private static User CreateNamedUser(string name, string surname, string nickname, Role role = Role.Player)
     {
         var (user, _) = User.Create(name, surname, $"{nickname}@mail.com", nickname, "hashed-value",
-            new DateOnly(2005, 3, 15), Role.Player);
+            new DateOnly(2005, 3, 15), role);
         Assert.IsNotNull(user);
         return user;
     }
@@ -223,6 +223,19 @@ public class UserRepositoryTests
         var users = _repository.GetAll(new UserFilter("ana", "gom", null));
 
         CollectionAssert.AreEqual(new[] { "anag" }, users.Select(user => user.Nickname).ToArray());
+    }
+
+    [TestMethod]
+    public void Should_ReturnOnlyUsersWithRole_When_RoleFilterIsGiven()
+    {
+        _repository.Add(CreateNamedUser("Ana", "Gomez", "anag", Role.Organizer));
+        _repository.Add(CreateNamedUser("Mariana", "Diaz", "mari"));
+        _repository.Add(CreateNamedUser("Bruno", "Gomes", "brunog", Role.Organizer));
+        _repository.Add(CreateNamedUser("Carla", "Lopez", "carla", Role.Administrator));
+
+        var users = _repository.GetAll(new UserFilter(null, null, null, Role.Organizer));
+
+        CollectionAssert.AreEqual(new[] { "anag", "brunog" }, users.Select(user => user.Nickname).ToArray());
     }
 
     [TestMethod]

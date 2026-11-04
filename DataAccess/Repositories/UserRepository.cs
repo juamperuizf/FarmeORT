@@ -69,6 +69,11 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
             users = users.Where(user => user.Nickname.ToUpper().Contains(nickname));
         }
 
+        if(filter.Role is not null)
+        {
+            users = users.Where(user => user.Role == filter.Role);
+        }
+
         return users.OrderBy(user => user.Nickname).ToList();
     }
 }

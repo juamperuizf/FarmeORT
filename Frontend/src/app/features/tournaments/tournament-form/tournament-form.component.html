@@ -1,0 +1,122 @@
+<section class="tournament-form" aria-labelledby="tournament-form-title">
+  <p class="page-eyebrow">ADMINISTRACIÓN</p>
+  <h1 class="page-title" id="tournament-form-title">
+    {{ tournamentId ? 'Editar torneo' : 'Nuevo torneo' }}
+  </h1>
+  <p class="page-description">
+    {{
+      tournamentId
+        ? 'El código no se puede modificar. Solo se puede editar un torneo abierto, y el cupo no puede ser menor que las inscripciones aceptadas.'
+        : 'Definí las fechas, el cupo y el organizador. El torneo se crea abierto.'
+    }}
+  </p>
+
+  @if (view$ | async; as view) {
+    @if (view.loading) {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando datos del torneo" />
+    } @else if (view.error) {
+      <div class="tournament-form__error" role="alert">
+        <p>{{ view.error }}</p>
+        <a mat-stroked-button routerLink="/tournaments">Volver a torneos</a>
+      </div>
+    } @else if (view.lockedStatus) {
+      <div class="tournament-form__error" role="alert">
+        <p>Solo se puede modificar un torneo abierto. Estado actual: {{ view.lockedStatus }}.</p>
+        <a mat-stroked-button routerLink="/tournaments">Volver a torneos</a>
+      </div>
+    } @else {
+      <form
+        class="tournament-form__form"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        [attr.aria-busy]="pending()"
+      >
+        @if (pending()) {
+          <mat-progress-bar
+            class="tournament-form__wide"
+            mode="indeterminate"
+            aria-label="Guardando torneo"
+          />
+        }
+        <mat-form-field appearance="outline">
+          <mat-label>Código</mat-label>
+          <input matInput formControlName="code" [readonly]="pending()" />
+          <mat-hint>Entre 5 y 20 letras o números, sin espacios.</mat-hint>
+          <mat-error>Ingresá un código de entre 5 y 20 letras o números, sin espacios.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre</mat-label>
+          <input matInput formControlName="name" [readonly]="pending()" />
+          <mat-hint>Entre 5 y 60 caracteres.</mat-hint>
+          <mat-error>Ingresá un nombre de entre 5 y 60 caracteres.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="tournament-form__wide">
+          <mat-label>Descripción</mat-label>
+          <textarea
+            matInput
+            rows="4"
+            formControlName="description"
+            [readonly]="pending()"
+          ></textarea>
+          <mat-hint>Entre 20 y 500 caracteres.</mat-hint>
+          <mat-error>Ingresá una descripción de entre 20 y 500 caracteres.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha de inicio</mat-label>
+          <input
+            matInput
+            type="date"
+            formControlName="startDate"
+            [attr.min]="tournamentId ? null : today"
+            [readonly]="pending()"
+          />
+          @if (!tournamentId) {
+            <mat-hint>No puede ser anterior a hoy.</mat-hint>
+          }
+          <mat-error>Ingresá una fecha de inicio válida; no puede ser anterior a hoy.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha de cierre</mat-label>
+          <input matInput type="date" formControlName="endDate" [readonly]="pending()" />
+          <mat-hint>Debe ser posterior al inicio.</mat-hint>
+          <mat-error>Ingresá una fecha de cierre posterior a la de inicio.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Cupo</mat-label>
+          <mat-select formControlName="capacity">
+            @for (capacity of capacities; track capacity) {
+              <mat-option [value]="capacity">{{ capacity }} jugadores</mat-option>
+            }
+          </mat-select>
+          <mat-hint>Potencia de 2 entre 4 y 64.</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Organizador</mat-label>
+          <mat-select formControlName="organizerId">
+            @for (organizer of view.organizers; track organizer.id) {
+              <mat-option [value]="organizer.id">{{ organizerLabel(organizer) }}</mat-option>
+            }
+          </mat-select>
+          @if (!view.organizers.length) {
+            <mat-hint>No hay usuarios con rol Organizador. Creá uno desde Usuarios.</mat-hint>
+          }
+          <mat-error>Elegí un organizador.</mat-error>
+        </mat-form-field>
+        @if (form.errors?.['endBeforeStart'] && form.touched) {
+          <p class="tournament-form__error tournament-form__wide" role="alert">
+            La fecha de cierre debe ser posterior a la de inicio.
+          </p>
+        }
+        @if (submitError(); as message) {
+          <p class="tournament-form__error tournament-form__wide" role="alert">{{ message }}</p>
+        }
+        <div class="tournament-form__actions tournament-form__wide">
+          <button mat-flat-button type="submit" [disabled]="pending()">
+            {{ pending() ? 'Guardando…' : tournamentId ? 'Guardar cambios' : 'Crear torneo' }}
+          </button>
+          <a mat-button routerLink="/tournaments">Cancelar</a>
+        </div>
+      </form>
+    }
+  }
+</section>

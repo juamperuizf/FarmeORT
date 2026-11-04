@@ -18,3 +18,22 @@ export interface TournamentQuery {
   name?: string;
   status?: TournamentStatus;
 }
+
+export interface CreateTournamentRequest {
+  code: string;
+  name: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  capacity: number;
+  organizerId: string;
+}
+
+export interface UpdateTournamentRequest {
+  name: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  capacity: number;
+  organizerId: string;
+}

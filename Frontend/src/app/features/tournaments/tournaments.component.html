@@ -5,7 +5,12 @@
       <h1 id="tournaments-title" class="page-title">Torneos</h1>
       <p class="page-description">Cada torneo, una nueva oportunidad para demostrar tu aura.</p>
     </div>
-    <span class="public-badge">Consulta pública</span>
+    <div class="tournaments__heading-actions">
+      @if (isAdministrator$ | async) {
+        <a mat-flat-button routerLink="/tournaments/new">Nuevo torneo</a>
+      }
+      <span class="public-badge">Consulta pública</span>
+    </div>
   </header>
 
   <div class="tournaments__banner">
@@ -93,6 +98,15 @@
                 [value]="(tournament.acceptedEnrollments / tournament.capacity) * 100"
                 [attr.aria-label]="'Ocupación de ' + tournament.name"
               />
+              @if ((isAdministrator$ | async) && tournament.status === 'Open') {
+                <a
+                  mat-stroked-button
+                  class="tournament-card__edit"
+                  [routerLink]="['/tournaments', tournament.id, 'edit']"
+                  [attr.aria-label]="'Editar ' + tournament.name"
+                  >Editar</a
+                >
+              }
             </mat-card-content>
           </mat-card>
         }

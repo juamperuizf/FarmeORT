@@ -175,6 +175,48 @@ public class UsersControllerTests
     }
 
     [TestMethod]
+    public void Should_PassRoleFilterToService_When_GettingUsersWithRoleQueryString()
+    {
+        var organizer = CreateUser("organizer", Role.Organizer);
+        _userService.Setup(service => service.GetUsers(It.Is<GetUsersQuery>(query =>
+            query.Role == "Organizer" && query.Name == null && query.LastName == null
+            && query.Nickname == null))).Returns([organizer]);
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, "/api/users?role=Organizer");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var users = JsonSerializer.Deserialize<List<UserResponse>>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(users);
+        Assert.AreEqual(organizer.Id, users.Single().Id);
+        _userService.VerifyAll();
+    }
+
+    [TestMethod]
+    [DataRow("Hacker")]
+    [DataRow("99")]
+    public void Should_ReturnBadRequestWithoutCallingService_When_RoleQueryStringIsNotARole(string role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, $"/api/users?role={role}");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        using var body = JsonDocument.Parse(result.Content.ReadAsStream());
+        Assert.IsTrue(body.RootElement.GetProperty("errors").TryGetProperty("role", out _));
+        _userService.Verify(service => service.GetUsers(It.IsAny<GetUsersQuery>()), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_ReturnOkWithUser_When_AdministratorGetsExistingUser()
     {
         var user = CreateUser("organizer", Role.Organizer);

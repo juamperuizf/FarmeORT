@@ -126,7 +126,18 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
     {
-        var filter = new UserFilter(query.Name, query.LastName, query.Nickname);
+        Role? role = null;
+        if(query.Role is not null)
+        {
+            if(!TryParseRole(query.Role, out var parsedRole))
+            {
+                return [];
+            }
+
+            role = parsedRole;
+        }
+
+        var filter = new UserFilter(query.Name, query.LastName, query.Nickname, role);
 
         return userRepository.GetAll(filter);
     }
