@@ -299,6 +299,19 @@ public class UserServiceTests
     }
 
     [TestMethod]
+    [DataRow("Hacker")]
+    [DataRow("99")]
+    public void Should_ReturnNoUsersWithoutQueryingRepository_When_RoleFilterIsNotAValidRole(string role)
+    {
+        var service = CreateService();
+
+        var users = service.GetUsers(new GetUsersQuery(role: role));
+
+        Assert.IsEmpty(users);
+        _userRepository.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void Should_ReturnUser_When_UserExists()
     {
         var (user, _) = User.Create("Ana", "Gomez", "ana@mail.com", "ana", "hashed-value",
