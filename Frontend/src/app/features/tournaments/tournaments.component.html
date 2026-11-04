@@ -98,15 +98,22 @@
                 [value]="(tournament.acceptedEnrollments / tournament.capacity) * 100"
                 [attr.aria-label]="'Ocupación de ' + tournament.name"
               />
-              @if ((isAdministrator$ | async) && tournament.status === 'Open') {
+              <div class="tournament-card__actions">
                 <a
-                  mat-stroked-button
-                  class="tournament-card__edit"
-                  [routerLink]="['/tournaments', tournament.id, 'edit']"
-                  [attr.aria-label]="'Editar ' + tournament.name"
-                  >Editar</a
+                  mat-flat-button
+                  [routerLink]="['/tournaments', tournament.id]"
+                  [attr.aria-label]="'Ver detalle de ' + tournament.name"
+                  >Ver detalle</a
                 >
-              }
+                @if ((isAdministrator$ | async) && tournament.status === 'Open') {
+                  <a
+                    mat-stroked-button
+                    [routerLink]="['/tournaments', tournament.id, 'edit']"
+                    [attr.aria-label]="'Editar ' + tournament.name"
+                    >Editar</a
+                  >
+                }
+              </div>
             </mat-card-content>
           </mat-card>
         }

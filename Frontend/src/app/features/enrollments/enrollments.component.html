@@ -1,0 +1,127 @@
+<section class="enrollments" aria-labelledby="enrollments-title">
+  <header>
+    <p class="page-eyebrow">{{ heading.eyebrow }}</p>
+    <h1 id="enrollments-title" class="page-title">{{ heading.title }}</h1>
+    <p class="page-description">{{ heading.description }}</p>
+  </header>
+
+  <form class="enrollments__filters" (ngSubmit)="search()" aria-label="Filtrar inscripciones">
+    <mat-form-field appearance="outline" class="enrollments__status">
+      <mat-label>Estado</mat-label>
+      <mat-select name="status" [(ngModel)]="status">
+        <mat-option value="">Todos los estados</mat-option>
+        <mat-option value="Accepted">Aceptada</mat-option>
+        <mat-option value="Cancelled">Cancelada</mat-option>
+        <mat-option value="Eliminated">Eliminada</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="enrollments__date">
+      <mat-label>Desde</mat-label>
+      <input matInput type="date" name="dateFrom" [(ngModel)]="dateFrom" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="enrollments__date">
+      <mat-label>Hasta</mat-label>
+      <input matInput type="date" name="dateTo" [(ngModel)]="dateTo" />
+    </mat-form-field>
+    <button mat-flat-button type="submit">Buscar</button>
+    <button mat-button type="button" (click)="clear()">Limpiar</button>
+    @if (filterError(); as message) {
+      <p class="enrollments__error enrollments__filters-wide" role="alert">{{ message }}</p>
+    }
+  </form>
+
+  @if (view$ | async; as view) {
+    @if (view.tournamentId) {
+      <p class="enrollments__scope">
+        Mostrando las inscripciones de un torneo.
+        <a routerLink="/enrollments">Ver todas</a>
+      </p>
+    }
+    <div class="enrollments__results-heading" aria-live="polite">
+      <h2 class="enrollments__results-title">Resultados</h2>
+      @if (!view.loading && !view.error) {
+        <span class="enrollments__count"
+          >{{ view.data.length }}
+          {{ view.data.length === 1 ? 'inscripción' : 'inscripciones' }}</span
+        >
+      }
+    </div>
+    @if (cancelError(); as message) {
+      <p class="enrollments__error" role="alert">{{ message }}</p>
+    }
+    @if (view.loading || view.error || !view.data.length) {
+      <app-query-status
+        [loading]="view.loading"
+        [error]="view.error"
+        emptyMessage="No encontramos inscripciones con esos filtros."
+        (retry)="retry()"
+      />
+    } @else {
+      <div class="enrollments__grid">
+        @for (enrollment of view.data; track enrollment.id) {
+          <mat-card appearance="outlined" class="enrollment-card">
+            <mat-card-content class="enrollment-card__content">
+              <div class="enrollment-card__top">
+                <span class="enrollment-card__date">{{
+                  enrollment.registeredAt | date: 'dd MMM yyyy, HH:mm'
+                }}</span>
+                <span
+                  class="enrollment-card__status"
+                  [class.enrollment-card__status--accepted]="enrollment.status === 'Accepted'"
+                  [class.enrollment-card__status--cancelled]="enrollment.status === 'Cancelled'"
+                >
+                  {{ statusLabels[enrollment.status] || enrollment.status }}
+                </span>
+              </div>
+              <h3 class="enrollment-card__title">
+                <a [routerLink]="['/tournaments', enrollment.tournamentId]">{{
+                  enrollment.tournamentName
+                }}</a>
+              </h3>
+              <dl class="enrollment-card__details">
+                <div>
+                  <dt>Jugador</dt>
+                  <dd>{{ enrollment.playerNickname }}</dd>
+                </div>
+                <div>
+                  <dt>ELO</dt>
+                  <dd>{{ enrollment.playerElo }}</dd>
+                </div>
+              </dl>
+              @if (isPlayer && enrollment.status === 'Accepted') {
+                @if (confirmingId() === enrollment.id) {
+                  <div
+                    class="enrollment-card__confirm"
+                    role="group"
+                    aria-label="Confirmar cancelación"
+                  >
+                    <span>¿Cancelar esta inscripción?</span>
+                    <button
+                      mat-flat-button
+                      type="button"
+                      [disabled]="cancellingId() === enrollment.id"
+                      (click)="confirmCancellation(enrollment.id)"
+                    >
+                      {{ cancellingId() === enrollment.id ? 'Cancelando…' : 'Sí, cancelar' }}
+                    </button>
+                    <button mat-button type="button" (click)="abortCancellation()">Volver</button>
+                  </div>
+                } @else {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="enrollment-card__cancel"
+                    [attr.aria-label]="'Cancelar inscripción en ' + enrollment.tournamentName"
+                    (click)="askCancellation(enrollment.id)"
+                  >
+                    Cancelar inscripción
+                  </button>
+                }
+              }
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    }
+  }
+</section>

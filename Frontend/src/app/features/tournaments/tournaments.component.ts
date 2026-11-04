@@ -23,7 +23,12 @@ import { UserRole } from '../auth/models/user-role';
 import { apiErrorMessage } from '../../platform/http/api-error';
 import { CollectionState } from '../../platform/http/collection-state';
 import { QueryStatusComponent } from '../../shared/ui/query-status/query-status.component';
-import { TournamentQuery, TournamentResponse, TournamentStatus } from './models/tournament.model';
+import {
+  TournamentQuery,
+  TournamentResponse,
+  TournamentStatus,
+  tournamentStatusLabels,
+} from './models/tournament.model';
 import { TournamentsApiService } from './services/tournaments-api.service';
 
 @Component({
@@ -51,12 +56,7 @@ export class TournamentsComponent {
 
   protected name = '';
   protected status: TournamentStatus | '' = '';
-  protected readonly statusLabels: Record<TournamentStatus, string> = {
-    Open: 'Abierto',
-    InProgress: 'En curso',
-    Finished: 'Finalizado',
-    Cancelled: 'Cancelado',
-  };
+  protected readonly statusLabels = tournamentStatusLabels;
 
   protected readonly isAdministrator$ = this.sessions.session$.pipe(
     map((session) => session?.role === UserRole.Administrator),
