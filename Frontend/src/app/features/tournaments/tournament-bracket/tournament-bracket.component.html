@@ -1,0 +1,50 @@
+<div class="bracket" role="region" aria-label="Cuadro del torneo" tabindex="0">
+  <div
+    class="bracket__canvas"
+    [style.width.px]="layout().width"
+    [style.height.px]="layout().height"
+  >
+    <svg
+      class="bracket__lines"
+      [attr.width]="layout().width"
+      [attr.height]="layout().height"
+      aria-hidden="true"
+    >
+      @for (path of layout().connectors; track $index) {
+        <path [attr.d]="path" />
+      }
+    </svg>
+    @for (header of layout().headers; track header.label) {
+      <h3 class="bracket__round" [style.left.px]="header.x">{{ header.label }}</h3>
+    }
+    @for (match of layout().matches; track match.id) {
+      <article
+        class="bracket__match"
+        [style.left.px]="match.x"
+        [style.top.px]="match.y"
+        [attr.aria-label]="match.label"
+      >
+        <div
+          class="bracket__player"
+          [class.bracket__player--winner]="match.winner === match.playerA"
+        >
+          <span class="bracket__name">{{ match.playerA }}</span>
+          @if (match.winner === match.playerA) {
+            <span class="bracket__tag">Ganador</span>
+          } @else if (!match.winner) {
+            <span class="bracket__tag">Pendiente</span>
+          }
+        </div>
+        <div
+          class="bracket__player"
+          [class.bracket__player--winner]="match.winner === match.playerB"
+        >
+          <span class="bracket__name">{{ match.playerB }}</span>
+          @if (match.winner === match.playerB) {
+            <span class="bracket__tag">Ganador</span>
+          }
+        </div>
+      </article>
+    }
+  </div>
+</div>

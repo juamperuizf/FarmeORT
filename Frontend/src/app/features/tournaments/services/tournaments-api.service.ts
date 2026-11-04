@@ -6,6 +6,8 @@ import { retryTransientRead } from '../../../platform/http/retry-transient-read'
 import { authRequired } from '../../auth/auth-context';
 import {
   CreateTournamentRequest,
+  TournamentDetailResponse,
+  TournamentFinalStatus,
   TournamentQuery,
   TournamentResponse,
   UpdateTournamentRequest,
@@ -28,10 +30,18 @@ export class TournamentsApiService {
       .pipe(retryTransientRead());
   }
 
-  getById(id: string): Observable<TournamentResponse> {
+  getById(id: string): Observable<TournamentDetailResponse> {
     return this.http
-      .get<TournamentResponse>(`${environment.apiUrl}/tournaments/${id}`)
+      .get<TournamentDetailResponse>(`${environment.apiUrl}/tournaments/${id}`)
       .pipe(retryTransientRead());
+  }
+
+  changeStatus(id: string, status: TournamentFinalStatus): Observable<unknown> {
+    return this.http.patch<unknown>(
+      `${environment.apiUrl}/tournaments/${id}`,
+      { status },
+      authRequired(),
+    );
   }
 
   create(request: CreateTournamentRequest): Observable<TournamentResponse> {

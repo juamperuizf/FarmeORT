@@ -44,6 +44,67 @@
         [attr.aria-label]="'Ocupación de ' + tournament.name"
       />
 
+      <section class="tournament-detail__panel" aria-labelledby="bracket-title">
+        <h2 id="bracket-title" class="tournament-detail__panel-title">Cuadro del torneo</h2>
+        @if (tournament.championNickname; as champion) {
+          <p class="tournament-detail__champion">
+            Campeón: <strong>{{ champion }}</strong>
+          </p>
+        }
+        @if (tournament.rounds.length) {
+          <app-tournament-bracket [rounds]="tournament.rounds" />
+        } @else {
+          <p class="tournament-detail__hint">
+            El cuadro aparece cuando el organizador genera la primera ronda.
+          </p>
+          @if (tournament.acceptedPlayers.length) {
+            <ul class="tournament-detail__players" aria-label="Jugadores inscriptos">
+              @for (player of tournament.acceptedPlayers; track player.nickname) {
+                <li class="tournament-detail__player">
+                  {{ player.nickname }} <span>ELO {{ player.elo }}</span>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </section>
+
+      @if (view.actions.length || actionNotice()) {
+        <section class="tournament-detail__panel" aria-labelledby="management-title">
+          <h2 id="management-title" class="tournament-detail__panel-title">Gestión del torneo</h2>
+          @if (actionNotice(); as message) {
+            <p class="tournament-detail__notice" role="status">{{ message }}</p>
+          }
+          @if (actionError(); as message) {
+            <p class="tournament-detail__error" role="alert">{{ message }}</p>
+          }
+          @if (pendingAction(); as pending) {
+            <div class="tournament-detail__confirm" role="group" aria-label="Confirmar acción">
+              <span>{{ confirmMessages[pending] }}</span>
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="acting()"
+                (click)="confirmAction(tournament.id)"
+              >
+                {{ acting() ? 'Procesando…' : 'Sí, continuar' }}
+              </button>
+              <button mat-button type="button" [disabled]="acting()" (click)="abortAction()">
+                Volver
+              </button>
+            </div>
+          } @else {
+            <div class="tournament-detail__actions">
+              @for (action of view.actions; track action) {
+                <button mat-stroked-button type="button" (click)="askAction(action)">
+                  {{ actionLabels[action] }}
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
       <section class="tournament-detail__panel" aria-labelledby="required-skills-title">
         <div class="tournament-detail__panel-heading">
           <h2 id="required-skills-title" class="tournament-detail__panel-title">
@@ -69,7 +130,7 @@
                     {{ skill.difficulty }}</span
                   >
                 </div>
-                @if (view.canManageSkills && tournament.status === 'Open') {
+                @if (view.isOwnerOrganizer && tournament.status === 'Open') {
                   @if (confirmingSkillId() === skill.id) {
                     <div
                       class="tournament-detail__confirm"
@@ -103,7 +164,7 @@
           </ul>
         }
 
-        @if (view.canManageSkills) {
+        @if (view.isOwnerOrganizer) {
           <form
             class="tournament-detail__add"
             [formGroup]="form"

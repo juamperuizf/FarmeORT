@@ -29,16 +29,40 @@ import { PlayerSkillResponse } from '../../repertoire/models/repertoire.model';
 import { RepertoireApiService } from '../../repertoire/services/repertoire-api.service';
 import { SkillResponse } from '../../skills/models/skill.model';
 import { SkillsApiService } from '../../skills/services/skills-api.service';
-import { TournamentResponse, tournamentStatusLabels } from '../models/tournament.model';
+import { TournamentDetailResponse, tournamentStatusLabels } from '../models/tournament.model';
 import { RequiredSkillsApiService } from '../services/required-skills-api.service';
+import { RoundsApiService } from '../services/rounds-api.service';
 import { TournamentsApiService } from '../services/tournaments-api.service';
+import { TournamentBracketComponent } from '../tournament-bracket/tournament-bracket.component';
+
+type TournamentAction = 'round' | 'finish' | 'cancel';
+
+const actionLabels: Record<TournamentAction, string> = {
+  round: 'Generar ronda',
+  finish: 'Finalizar torneo',
+  cancel: 'Cancelar torneo',
+};
+
+const confirmMessages: Record<TournamentAction, string> = {
+  round: '¿Generar la próxima ronda con los jugadores que siguen en el torneo?',
+  finish:
+    '¿Finalizar el torneo? Solo se puede si todas las batallas están resueltas y queda un único jugador.',
+  cancel: '¿Cancelar el torneo? Se cancelan las inscripciones y las batallas sin resolver.',
+};
+
+const actionNotices: Record<TournamentAction, string> = {
+  round: 'Se generó la ronda.',
+  finish: 'El torneo quedó finalizado.',
+  cancel: 'El torneo quedó cancelado.',
+};
 
 interface DetailView {
   loading: boolean;
   error: string | null;
-  tournament: TournamentResponse | null;
+  tournament: TournamentDetailResponse | null;
   role: UserRole | null;
-  canManageSkills: boolean;
+  isOwnerOrganizer: boolean;
+  actions: TournamentAction[];
   requiredSkills: SkillResponse[];
   missingSkills: SkillResponse[];
   missingSkillNames: string;
@@ -51,7 +75,8 @@ const emptyView: DetailView = {
   error: null,
   tournament: null,
   role: null,
-  canManageSkills: false,
+  isOwnerOrganizer: false,
+  actions: [],
   requiredSkills: [],
   missingSkills: [],
   missingSkillNames: '',
@@ -71,6 +96,7 @@ const emptyView: DetailView = {
     MatSelectModule,
     QueryStatusComponent,
     RouterLink,
+    TournamentBracketComponent,
   ],
   templateUrl: './tournament-detail.component.html',
   styleUrl: './tournament-detail.component.css',
@@ -80,6 +106,7 @@ export class TournamentDetailComponent {
   private readonly sessions = inject(SessionStore);
   private readonly tournaments = inject(TournamentsApiService);
   private readonly requiredSkillsApi = inject(RequiredSkillsApiService);
+  private readonly rounds = inject(RoundsApiService);
   private readonly enrollments = inject(EnrollmentsApiService);
   private readonly repertoire = inject(RepertoireApiService);
   private readonly skills = inject(SkillsApiService);
@@ -90,6 +117,12 @@ export class TournamentDetailComponent {
   protected readonly roles = UserRole;
   protected readonly statusLabels = tournamentStatusLabels;
   protected readonly maximumRequiredSkills = 2;
+  protected readonly actionLabels = actionLabels;
+  protected readonly confirmMessages = confirmMessages;
+  protected readonly pendingAction = signal<TournamentAction | null>(null);
+  protected readonly acting = signal(false);
+  protected readonly actionError = signal<string | null>(null);
+  protected readonly actionNotice = signal<string | null>(null);
   protected readonly enrolling = signal(false);
   protected readonly enrollError = signal<string | null>(null);
   protected readonly enrollNotice = signal<string | null>(null);
@@ -104,6 +137,41 @@ export class TournamentDetailComponent {
     this.route.paramMap,
     this.reload,
   ]).pipe(switchMap(([params]) => this.load(params.get('id') ?? '')));
+
+  protected askAction(action: TournamentAction): void {
+    this.actionError.set(null);
+    this.actionNotice.set(null);
+    this.pendingAction.set(action);
+  }
+
+  protected abortAction(): void {
+    this.pendingAction.set(null);
+  }
+
+  protected confirmAction(tournamentId: string): void {
+    const action = this.pendingAction();
+    if (!action || this.acting()) {
+      return;
+    }
+
+    this.acting.set(true);
+    this.actionError.set(null);
+    this.runAction(action, tournamentId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.acting.set(false);
+          this.pendingAction.set(null);
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.actionNotice.set(actionNotices[action]);
+          this.reload.next();
+        },
+        error: (error: unknown) => this.actionError.set(apiErrorMessage(error)),
+      });
+  }
 
   protected enroll(tournamentId: string): void {
     if (this.enrolling()) {
@@ -186,13 +254,43 @@ export class TournamentDetailComponent {
     this.reload.next();
   }
 
+  private runAction(action: TournamentAction, tournamentId: string): Observable<unknown> {
+    switch (action) {
+      case 'round':
+        return this.rounds.generate(tournamentId);
+      case 'finish':
+        return this.tournaments.changeStatus(tournamentId, 'Finished');
+      case 'cancel':
+        return this.tournaments.changeStatus(tournamentId, 'Cancelled');
+    }
+  }
+
+  private availableActions(
+    tournament: TournamentDetailResponse,
+    role: UserRole | undefined,
+    isOwnerOrganizer: boolean,
+  ): TournamentAction[] {
+    const running = tournament.status === 'Open' || tournament.status === 'InProgress';
+    const actions: TournamentAction[] = [];
+    if (isOwnerOrganizer && running) {
+      actions.push('round');
+    }
+    if (isOwnerOrganizer && tournament.status === 'InProgress') {
+      actions.push('finish');
+    }
+    if (role === UserRole.Administrator && running) {
+      actions.push('cancel');
+    }
+    return actions;
+  }
+
   private load(id: string): Observable<DetailView> {
     const session = this.sessions.current;
     const isPlayer = session?.role === UserRole.Player;
 
     return this.tournaments.getById(id).pipe(
       switchMap((tournament) => {
-        const canManageSkills =
+        const isOwnerOrganizer =
           session?.role === UserRole.Organizer && tournament.organizerId === session.userId;
 
         return forkJoin({
@@ -201,7 +299,7 @@ export class TournamentDetailComponent {
           accepted: isPlayer
             ? this.enrollments.getAll({ tournamentId: id, status: 'Accepted' })
             : of<EnrollmentResponse[]>([]),
-          catalog: canManageSkills
+          catalog: isOwnerOrganizer
             ? this.skills.getAll({ isActive: true })
             : of<SkillResponse[]>([]),
         }).pipe(
@@ -214,7 +312,8 @@ export class TournamentDetailComponent {
               ...emptyView,
               tournament,
               role: session?.role ?? null,
-              canManageSkills,
+              isOwnerOrganizer,
+              actions: this.availableActions(tournament, session?.role, isOwnerOrganizer),
               requiredSkills,
               missingSkills,
               missingSkillNames: missingSkills.map((skill) => skill.name).join(', '),

@@ -1,3 +1,5 @@
+import { SkillResponse } from '../../skills/models/skill.model';
+
 export type TournamentStatus = 'Open' | 'InProgress' | 'Finished' | 'Cancelled';
 
 export const tournamentStatusLabels: Record<TournamentStatus, string> = {
@@ -20,6 +22,36 @@ export interface TournamentResponse {
   acceptedEnrollments: number;
   organizerName: string;
 }
+
+export interface BattleSummaryResponse {
+  id: string;
+  playerANickname: string;
+  playerBNickname: string;
+  winnerNickname: string | null;
+}
+
+export interface RoundResponse {
+  number: number;
+  battles: BattleSummaryResponse[];
+}
+
+export interface PlayerSummaryResponse {
+  nickname: string;
+  elo: number;
+}
+
+export interface TournamentDetailResponse extends TournamentResponse {
+  requiredSkills: SkillResponse[];
+  acceptedPlayers: PlayerSummaryResponse[];
+  rounds: RoundResponse[];
+  championNickname: string | null;
+}
+
+export interface RoundGenerationResponse {
+  roundNumber: number;
+}
+
+export type TournamentFinalStatus = 'Finished' | 'Cancelled';
 
 export interface TournamentQuery {
   name?: string;
