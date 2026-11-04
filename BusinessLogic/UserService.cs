@@ -126,7 +126,8 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
     public IReadOnlyList<User> GetUsers(GetUsersQuery query)
     {
-        var filter = new UserFilter(query.Name, query.LastName, query.Nickname);
+        Role? role = query.Role is null ? null : Enum.Parse<Role>(query.Role, true);
+        var filter = new UserFilter(query.Name, query.LastName, query.Nickname, role);
 
         return userRepository.GetAll(filter);
     }
