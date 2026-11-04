@@ -31,6 +31,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'tournaments/:id',
+    title: 'Detalle del torneo | FarmeORT',
+    loadComponent: () =>
+      import('./features/tournaments/tournament-detail/tournament-detail.component').then(
+        (module) => module.TournamentDetailComponent,
+      ),
+  },
+  {
     path: 'ranking',
     title: 'Ranking | FarmeORT',
     loadComponent: () =>
@@ -84,6 +92,15 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/repertoire/repertoire.component').then(
         (module) => module.RepertoireComponent,
+      ),
+  },
+  {
+    path: 'enrollments',
+    title: 'Inscripciones | FarmeORT',
+    canActivate: [roleGuard(UserRole.Player, UserRole.Organizer, UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/enrollments/enrollments.component').then(
+        (module) => module.EnrollmentsComponent,
       ),
   },
   {

@@ -195,7 +195,10 @@
   gap: 12px;
 }
 
-.tournament-card__edit {
+.tournament-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 18px;
 }
 
