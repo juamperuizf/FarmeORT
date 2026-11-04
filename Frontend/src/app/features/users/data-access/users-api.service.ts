@@ -20,6 +20,9 @@ export class UsersApiService {
     if (query.nickname) {
       params = params.set('nickname', query.nickname);
     }
+    if (query.role) {
+      params = params.set('role', query.role);
+    }
     return this.http.get<UserResponse[]>(`${environment.apiUrl}/users`, {
       params,
       ...authRequired(),

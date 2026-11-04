@@ -17,7 +17,9 @@ import {
   startWith,
   switchMap,
 } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { SessionStore } from '../../platform/auth/session.store';
+import { UserRole } from '../../platform/auth/user-role';
 import { apiErrorMessage } from '../../platform/http/api-error';
 import { CollectionState } from '../../platform/http/collection-state';
 import { QueryStatusComponent } from '../../shared/ui/query-status/query-status.component';
@@ -41,6 +43,7 @@ import { TournamentsApiService } from './data-access/tournaments-api.service';
     MatProgressBarModule,
     MatSelectModule,
     QueryStatusComponent,
+    RouterLink,
   ],
   templateUrl: './tournaments.component.html',
   styleUrl: './tournaments.component.css',
@@ -58,6 +61,10 @@ export class TournamentsComponent {
     Finished: 'Finalizado',
     Cancelled: 'Cancelado',
   };
+
+  protected readonly isAdministrator$ = this.sessions.session$.pipe(
+    map((session) => session?.role === UserRole.Administrator),
+  );
 
   protected readonly state$: Observable<CollectionState<TournamentResponse>> = combineLatest([
     this.query,

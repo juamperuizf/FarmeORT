@@ -13,6 +13,24 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'tournaments/new',
+    title: 'Nuevo torneo | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/tournaments/tournament-form/tournament-form.component').then(
+        (module) => module.TournamentFormComponent,
+      ),
+  },
+  {
+    path: 'tournaments/:id/edit',
+    title: 'Editar torneo | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/tournaments/tournament-form/tournament-form.component').then(
+        (module) => module.TournamentFormComponent,
+      ),
+  },
+  {
     path: 'ranking',
     title: 'Ranking | FarmeORT',
     loadComponent: () =>

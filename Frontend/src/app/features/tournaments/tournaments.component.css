@@ -188,6 +188,17 @@
   color: var(--app-muted);
 }
 
+.tournaments__heading-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.tournament-card__edit {
+  margin-top: 18px;
+}
+
 @media (max-width: 600px) {
   .tournaments__heading {
     align-items: flex-start;
