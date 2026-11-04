@@ -1,5 +1,4 @@
 import { AsyncPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -7,14 +6,19 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, finalize } from 'rxjs';
-import { AuthService } from '../../../platform/auth/auth.service';
+import { AuthApiService } from '../services/auth-api.service';
 import { apiErrorMessage } from '../../../platform/http/api-error';
 import { SubmissionState } from '../../../platform/http/submission-state';
+import {
+  latestBirthDate,
+  minimumAge,
+  passwordRequirements,
+} from '../../../shared/forms/user-fields.validators';
 
 @Component({
-  selector: 'app-login',
+  selector: 'app-register',
   imports: [
     AsyncPipe,
     ReactiveFormsModule,
@@ -24,13 +28,12 @@ import { SubmissionState } from '../../../platform/http/submission-state';
     MatProgressBarModule,
     RouterLink,
   ],
-  templateUrl: './login.component.html',
+  templateUrl: './register.component.html',
   styleUrl: '../authentication.css',
 })
-export class LoginComponent {
-  private readonly auth = inject(AuthService);
+export class RegisterComponent {
+  private readonly api = inject(AuthApiService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly builder = inject(NonNullableFormBuilder);
   private readonly submission = new BehaviorSubject<SubmissionState>({
@@ -39,14 +42,30 @@ export class LoginComponent {
   });
 
   protected readonly submission$ = this.submission.asObservable();
-  protected readonly registered = this.route.snapshot.queryParamMap.get('registered') === 'true';
-  protected readonly expired = this.route.snapshot.queryParamMap.get('expired') === 'true';
+  protected readonly latestBirthDate = latestBirthDate();
   protected readonly form = this.builder.group({
-    email: [
-      this.route.snapshot.queryParamMap.get('email') ?? '',
-      [Validators.required, Validators.email],
+    name: ['', [Validators.required, Validators.pattern(/\S/)]],
+    lastName: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(25),
+        Validators.pattern(/\S/),
+      ],
     ],
-    password: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    nickname: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(20),
+        Validators.pattern(/^[\p{L}\p{Nd}]+$/u),
+      ],
+    ],
+    password: ['', [Validators.required, passwordRequirements]],
+    birthDate: ['', [Validators.required, minimumAge]],
   });
 
   protected submit(): void {
@@ -56,32 +75,21 @@ export class LoginComponent {
     }
 
     this.submission.next({ pending: true, error: null });
-    this.auth
-      .login(this.form.getRawValue())
+    this.api
+      .register(this.form.getRawValue())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.submission.next({ ...this.submission.value, pending: false })),
       )
       .subscribe({
-        next: () => {
+        next: (player) => {
           this.form.controls.password.reset();
-          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-          const destination =
-            returnUrl?.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.includes('\\')
-              ? returnUrl
-              : '/tournaments';
-          void this.router.navigateByUrl(destination);
-        },
-        error: (error: unknown) => {
-          this.form.controls.password.reset();
-          this.submission.next({
-            pending: false,
-            error:
-              error instanceof HttpErrorResponse && error.status === 401
-                ? 'El correo o la contraseña son incorrectos.'
-                : apiErrorMessage(error),
+          void this.router.navigate(['/login'], {
+            queryParams: { registered: true, email: player.email },
           });
         },
+        error: (error: unknown) =>
+          this.submission.next({ pending: false, error: apiErrorMessage(error) }),
       });
   }
 }

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AUTH_REQUIRED } from './auth-context';
-import { SessionStore } from './session.store';
+import { SessionStore } from './services/session.store';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const sessions = inject(SessionStore);

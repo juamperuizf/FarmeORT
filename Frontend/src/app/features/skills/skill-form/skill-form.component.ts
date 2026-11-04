@@ -11,7 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, map, Observable, of, startWith, tap } from 'rxjs';
 import { apiErrorMessage } from '../../../platform/http/api-error';
-import { SkillsApiService } from '../data-access/skills-api.service';
+import { SkillsApiService } from '../services/skills-api.service';
 
 interface LoadState {
   loading: boolean;

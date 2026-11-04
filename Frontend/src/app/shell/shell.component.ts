@@ -5,9 +5,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { BehaviorSubject, finalize } from 'rxjs';
-import { AuthService } from '../platform/auth/auth.service';
-import { SessionStore } from '../platform/auth/session.store';
-import { UserRole, userRoleLabels } from '../platform/auth/user-role';
+import { AuthService } from '../features/auth/services/auth.service';
+import { SessionStore } from '../features/auth/services/session.store';
+import { UserRole, userRoleLabels } from '../features/auth/models/user-role';
 import { SubmissionState } from '../platform/http/submission-state';
 
 @Component({

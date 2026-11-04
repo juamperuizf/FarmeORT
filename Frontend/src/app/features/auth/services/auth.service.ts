@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { finalize, Observable, of, tap } from 'rxjs';
 import { AuthApiService } from './auth-api.service';
-import { LoginRequest, LoginResponse } from './auth.model';
+import { LoginRequest, LoginResponse } from '../models/auth.model';
 import { SessionStore } from './session.store';
 
 @Injectable({ providedIn: 'root' })

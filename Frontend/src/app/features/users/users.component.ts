@@ -16,13 +16,13 @@ import {
   startWith,
   switchMap,
 } from 'rxjs';
-import { SessionStore } from '../../platform/auth/session.store';
-import { userRoleLabels } from '../../platform/auth/user-role';
+import { SessionStore } from '../auth/services/session.store';
+import { userRoleLabels } from '../auth/models/user-role';
 import { apiErrorMessage } from '../../platform/http/api-error';
 import { CollectionState } from '../../platform/http/collection-state';
 import { QueryStatusComponent } from '../../shared/ui/query-status/query-status.component';
-import { UserQuery, UserResponse } from './data-access/user.model';
-import { UsersApiService } from './data-access/users-api.service';
+import { UserQuery, UserResponse } from './models/user.model';
+import { UsersApiService } from './services/users-api.service';
 
 @Component({
   selector: 'app-users',

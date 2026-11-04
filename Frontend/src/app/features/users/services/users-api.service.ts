@@ -2,8 +2,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { authRequired } from '../../../platform/auth/auth-context';
-import { CreateUserRequest, UpdateUserRequest, UserQuery, UserResponse } from './user.model';
+import { retryTransientRead } from '../../../platform/http/retry-transient-read';
+import { authRequired } from '../../auth/auth-context';
+import {
+  CreateUserRequest,
+  UpdateUserRequest,
+  UserQuery,
+  UserResponse,
+} from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UsersApiService {
@@ -23,14 +29,18 @@ export class UsersApiService {
     if (query.role) {
       params = params.set('role', query.role);
     }
-    return this.http.get<UserResponse[]>(`${environment.apiUrl}/users`, {
-      params,
-      ...authRequired(),
-    });
+    return this.http
+      .get<UserResponse[]>(`${environment.apiUrl}/users`, {
+        params,
+        ...authRequired(),
+      })
+      .pipe(retryTransientRead());
   }
 
   getById(id: string): Observable<UserResponse> {
-    return this.http.get<UserResponse>(`${environment.apiUrl}/users/${id}`, authRequired());
+    return this.http
+      .get<UserResponse>(`${environment.apiUrl}/users/${id}`, authRequired())
+      .pipe(retryTransientRead());
   }
 
   create(request: CreateUserRequest): Observable<UserResponse> {

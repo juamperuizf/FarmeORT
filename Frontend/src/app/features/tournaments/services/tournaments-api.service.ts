@@ -2,13 +2,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { authRequired } from '../../../platform/auth/auth-context';
+import { retryTransientRead } from '../../../platform/http/retry-transient-read';
+import { authRequired } from '../../auth/auth-context';
 import {
   CreateTournamentRequest,
   TournamentQuery,
   TournamentResponse,
   UpdateTournamentRequest,
-} from './tournament.model';
+} from '../models/tournament.model';
 
 @Injectable({ providedIn: 'root' })
 export class TournamentsApiService {
@@ -22,11 +23,15 @@ export class TournamentsApiService {
     if (query.status) {
       params = params.set('status', query.status);
     }
-    return this.http.get<TournamentResponse[]>(`${environment.apiUrl}/tournaments`, { params });
+    return this.http
+      .get<TournamentResponse[]>(`${environment.apiUrl}/tournaments`, { params })
+      .pipe(retryTransientRead());
   }
 
   getById(id: string): Observable<TournamentResponse> {
-    return this.http.get<TournamentResponse>(`${environment.apiUrl}/tournaments/${id}`);
+    return this.http
+      .get<TournamentResponse>(`${environment.apiUrl}/tournaments/${id}`)
+      .pipe(retryTransientRead());
   }
 
   create(request: CreateTournamentRequest): Observable<TournamentResponse> {

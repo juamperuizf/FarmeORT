@@ -5,7 +5,7 @@ import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
-import { authInterceptor } from './platform/auth/auth.interceptor';
+import { authInterceptor } from './features/auth/auth.interceptor';
 
 registerLocaleData(localeEsUy);
 

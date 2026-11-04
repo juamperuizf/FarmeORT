@@ -2,8 +2,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { authRequired } from '../../../platform/auth/auth-context';
-import { CreateSkillRequest, SkillQuery, SkillResponse, UpdateSkillRequest } from './skill.model';
+import { retryTransientRead } from '../../../platform/http/retry-transient-read';
+import { authRequired } from '../../auth/auth-context';
+import {
+  CreateSkillRequest,
+  SkillQuery,
+  SkillResponse,
+  UpdateSkillRequest,
+} from '../models/skill.model';
 
 @Injectable({ providedIn: 'root' })
 export class SkillsApiService {
@@ -23,14 +29,18 @@ export class SkillsApiService {
     if (query.isActive !== undefined) {
       params = params.set('isActive', query.isActive);
     }
-    return this.http.get<SkillResponse[]>(`${environment.apiUrl}/skills`, {
-      params,
-      ...authRequired(),
-    });
+    return this.http
+      .get<SkillResponse[]>(`${environment.apiUrl}/skills`, {
+        params,
+        ...authRequired(),
+      })
+      .pipe(retryTransientRead());
   }
 
   getById(id: string): Observable<SkillResponse> {
-    return this.http.get<SkillResponse>(`${environment.apiUrl}/skills/${id}`, authRequired());
+    return this.http
+      .get<SkillResponse>(`${environment.apiUrl}/skills/${id}`, authRequired())
+      .pipe(retryTransientRead());
   }
 
   create(request: CreateSkillRequest): Observable<SkillResponse> {
