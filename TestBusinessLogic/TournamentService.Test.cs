@@ -16,6 +16,7 @@ public class TournamentServiceTests
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<IEloRuleRepository> _eloRuleRepository = new(MockBehavior.Strict);
 
     private static CreateTournamentRequest ValidRequest(Guid organizerId)
     {
@@ -33,7 +34,8 @@ public class TournamentServiceTests
 
     private TournamentService CreateService()
     {
-        return new TournamentService(_tournamentRepository.Object, _userRepository.Object, _enrollmentRepository.Object);
+        return new TournamentService(_tournamentRepository.Object, _userRepository.Object, _enrollmentRepository.Object,
+            _eloRuleRepository.Object);
     }
 
     [TestMethod]
@@ -524,5 +526,25 @@ public class TournamentServiceTests
         }
 
         return (tournament, tournament.Enrollments[0]);
+    }
+
+    [TestMethod]
+    public void Should_CreateTournamentWithGivenRule_When_RuleExists()
+    {
+        var organizer = CreateOrganizer();
+        var (rule, _) = EloRule.Create("Intensiva", 48);
+        Assert.IsNotNull(rule);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _eloRuleRepository.Setup(r => r.GetById(rule.Id)).Returns(rule);
+        var request = new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer.Id, rule.Id);
+
+        var (tournament, notification) = CreateService().CreateTournament(request);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(tournament);
+        Assert.AreEqual(rule.Id, tournament.EloRuleId);
+        _eloRuleRepository.VerifyAll();
+        _tournamentRepository.Verify(r => r.Add(tournament), Times.Once);
     }
 }

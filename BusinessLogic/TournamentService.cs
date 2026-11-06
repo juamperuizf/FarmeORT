@@ -8,13 +8,14 @@ using Models;
 namespace BusinessLogic;
 
 public class TournamentService(ITournamentRepository tournamentRepository, IUserRepository userRepository,
-    IEnrollmentRepository enrollmentRepository)
+    IEnrollmentRepository enrollmentRepository, IEloRuleRepository eloRuleRepository)
     : ITournamentService
 {
     public (Tournament? Tournament, Notification Notification) CreateTournament(
         CreateTournamentRequest request)
     {
         var notification = new Notification();
+        _ = eloRuleRepository;
 
         if(tournamentRepository.ExistsByCode(request.Code))
         {
