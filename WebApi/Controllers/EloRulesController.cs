@@ -1,9 +1,32 @@
+using Domain.Entities;
+using Domain.Enums;
+using IBusinessLogic;
 using Microsoft.AspNetCore.Mvc;
+using Models;
+using WebApi.Filters;
 
 namespace WebApi.Controllers;
 
 [ApiController]
 [Route("api/elo-rules")]
-public class EloRulesController : ControllerBase
+public class EloRulesController(IEloRuleService eloRuleService) : ControllerBase
 {
+    [HttpPost]
+    [AuthorizationFilter(Role.Administrator)]
+    public IActionResult Create(CreateEloRuleRequest request)
+    {
+        var (rule, notification) = eloRuleService.CreateEloRule(request);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Created($"/api/elo-rules/{rule!.Id}", ToResponse(rule));
+    }
+
+    private static EloRuleResponse ToResponse(EloRule rule)
+    {
+        return new EloRuleResponse(rule.Id, rule.Name, rule.KFactor);
+    }
 }
