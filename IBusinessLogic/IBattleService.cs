@@ -15,6 +15,8 @@ public interface IBattleService
     (IReadOnlyList<BattleResponse>? Battles, Notification Notification) GetBattles(Guid actorId, Role actorRole,
         GetBattlesQuery query);
 
+    IReadOnlyList<MyBattleResponse> GetMyBattles(Guid playerId, bool myTurn);
+
     (BattleDetailResponse? Battle, Notification Notification) GetBattle(Guid actorId, Role actorRole,
         Guid battleId);
 }

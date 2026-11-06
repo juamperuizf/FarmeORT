@@ -41,6 +41,14 @@ public class BattlesController(IBattleService battleService) : ControllerBase
         return Ok(battles);
     }
 
+    [HttpGet("/api/me/battles")]
+    [AuthorizationFilter(Role.Player)]
+    public IActionResult GetMyBattles(bool myTurn = false)
+    {
+        var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return Ok(battleService.GetMyBattles(playerId, myTurn));
+    }
+
     [HttpGet("{id:guid}")]
     [AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]
     public IActionResult GetById(Guid id)

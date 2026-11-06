@@ -8,6 +8,8 @@ public interface IBattleRepository
 
     IReadOnlyList<Battle> GetAll(BattleFilter filter);
 
+    IReadOnlyList<Battle> GetByParticipant(Guid playerId, bool myTurn);
+
     IReadOnlyList<Battle> GetUnresolvedByPlayerId(Guid playerId);
 
     void AddLaunch(SkillLaunch launch);

@@ -27,7 +27,7 @@ namespace TestAPI;
 public class BattlesControllerTests
 {
     private readonly Mock<IBattleService> _battleService = new();
-    private readonly Mock<IBattleRepository> _battleRepository = new();
+    private readonly Mock<IBattleRepository> _battleRepository = new(MockBehavior.Strict);
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
 
@@ -261,14 +261,19 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
-    public void Should_ReturnMyBattlesWithTurnFilter_When_PlayerConsultsOwnCollection()
+    [DataRow("?myTurn=true", true)]
+    [DataRow("?myTurn=false", false)]
+    [DataRow("", false)]
+    public void Should_ReturnMyBattlesWithTurnFilter_When_PlayerConsultsOwnCollection(string query, bool myTurn)
     {
         var battle = CreateBattle();
-        var player = battle.PlayerA;
+        var player = battle.CurrentPlayer!;
+        var opponent = battle.PlayerA.Id == player.Id ? battle.PlayerB : battle.PlayerA;
+        _battleRepository.Setup(repository => repository.GetByParticipant(player.Id, myTurn)).Returns([battle]);
         using var app = CreateComposedApplication();
         app.Start();
         using var client = CreateAuthenticatedClient(app, player.Id);
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/me/battles?myTurn=true");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/me/battles{query}");
 
         using var result = client.Send(request);
 
@@ -277,8 +282,9 @@ public class BattlesControllerTests
         Assert.AreEqual(battle.Id, turn.GetProperty("id").GetGuid());
         Assert.AreEqual(battle.Round.Tournament.Name, turn.GetProperty("tournamentName").GetString());
         Assert.AreEqual(battle.Round.Number, turn.GetProperty("round").GetInt32());
-        Assert.AreEqual(battle.PlayerB.Nickname, turn.GetProperty("opponentNickname").GetString());
+        Assert.AreEqual(opponent.Nickname, turn.GetProperty("opponentNickname").GetString());
         Assert.IsTrue(turn.GetProperty("isMyTurn").GetBoolean());
+        _battleRepository.VerifyAll();
     }
 
     [TestMethod]

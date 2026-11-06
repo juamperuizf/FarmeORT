@@ -101,6 +101,18 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         return (battles.Select(ToResponse).ToList(), notification);
     }
 
+    public IReadOnlyList<MyBattleResponse> GetMyBattles(Guid playerId, bool myTurn)
+    {
+        return battleRepository.GetByParticipant(playerId, myTurn)
+            .Select(battle =>
+            {
+                var opponent = battle.PlayerA.Id == playerId ? battle.PlayerB : battle.PlayerA;
+                var isMyTurn = battle.Status == BattleStatus.Pending && battle.CurrentPlayer?.Id == playerId;
+                return new MyBattleResponse(battle.Id, battle.Round.Tournament.Name, battle.Round.Number,
+                    opponent.Nickname, battle.Status.ToString(), isMyTurn);
+            }).ToList();
+    }
+
     public (BattleDetailResponse? Battle, Notification Notification) GetBattle(Guid actorId, Role actorRole,
         Guid battleId)
     {
