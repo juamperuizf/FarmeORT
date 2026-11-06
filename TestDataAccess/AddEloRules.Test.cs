@@ -28,7 +28,7 @@ public class AddEloRulesTests
 
         var insertIndex = operations.FindIndex(operation => operation is InsertDataOperation);
         var foreignKeyIndex = operations.FindIndex(operation => operation is AddForeignKeyOperation);
-        Assert.IsTrue(insertIndex >= 0);
-        Assert.IsTrue(foreignKeyIndex > insertIndex);
+        Assert.IsGreaterThanOrEqualTo(0, insertIndex);
+        Assert.IsGreaterThan(insertIndex, foreignKeyIndex);
     }
 }

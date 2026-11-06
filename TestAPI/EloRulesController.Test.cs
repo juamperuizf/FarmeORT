@@ -115,7 +115,7 @@ public class EloRulesControllerTests
         var response = JsonSerializer.Deserialize<List<EloRuleResponse>>(result.Content.ReadAsStream(),
             JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        Assert.AreEqual(1, response.Count);
+        Assert.HasCount(1, response);
         Assert.AreEqual(rule.Id, response[0].Id);
         Assert.AreEqual("Intensiva", response[0].Name);
         Assert.AreEqual(48, response[0].KFactor);
