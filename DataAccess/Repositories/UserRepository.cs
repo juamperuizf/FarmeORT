@@ -5,6 +5,8 @@ namespace DataAccess.Repositories;
 
 public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 {
+    private readonly EntityWriter<User> _writer = new(context);
+
     public bool ExistsByEmail(string email)
     {
         return context.Users.Any(user => user.Email == email);
@@ -22,8 +24,7 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 
     public void Update(User user)
     {
-        context.Users.Update(user);
-        context.SaveChanges();
+        _writer.Update(user);
     }
 
     public bool ExistsByNickname(string nickname)
@@ -43,8 +44,7 @@ public class UserRepository(FarmeOrtDbContext context) : IUserRepository
 
     public void Add(User user)
     {
-        context.Users.Add(user);
-        context.SaveChanges();
+        _writer.Add(user);
     }
 
     public IReadOnlyList<User> GetAll(UserFilter filter)

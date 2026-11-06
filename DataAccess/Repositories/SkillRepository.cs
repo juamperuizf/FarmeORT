@@ -5,6 +5,8 @@ namespace DataAccess.Repositories;
 
 public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
 {
+    private readonly EntityWriter<Skill> _writer = new(context);
+
     public bool ExistsByCode(string code)
     {
         var normalizedCode = code.ToUpperInvariant();
@@ -13,8 +15,7 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
 
     public void Add(Skill skill)
     {
-        context.Skills.Add(skill);
-        context.SaveChanges();
+        _writer.Add(skill);
     }
 
     public IReadOnlyList<Skill> GetAll(SkillFilter filter)
@@ -53,7 +54,6 @@ public class SkillRepository(FarmeOrtDbContext context) : ISkillRepository
 
     public void Update(Skill skill)
     {
-        context.Skills.Update(skill);
-        context.SaveChanges();
+        _writer.Update(skill);
     }
 }
