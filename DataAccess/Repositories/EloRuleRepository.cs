@@ -25,7 +25,7 @@ public class EloRuleRepository(FarmeOrtDbContext context) : IEloRuleRepository
 
     public IReadOnlyList<EloRule> GetAll()
     {
-        throw new NotImplementedException();
+        return context.EloRules.OrderBy(rule => rule.Name).ToList();
     }
 
     public EloRule? GetById(Guid id)
