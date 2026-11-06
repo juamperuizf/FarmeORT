@@ -410,6 +410,35 @@ public class TournamentRepositoryTests
 
         Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(tournament));
     }
+
+    [TestMethod]
+    public void Should_PersistEloRuleId_When_TournamentIsAddedWithRule()
+    {
+        var organizer = AddOrganizer();
+        var (rule, _) = EloRule.Create("Intensiva", 48);
+        Assert.IsNotNull(rule);
+        _context.EloRules.Add(rule);
+        _context.SaveChanges();
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer, rule.Id);
+        Assert.IsNotNull(tournament);
+
+        _repository.Add(tournament);
+
+        _context.ChangeTracker.Clear();
+        Assert.AreEqual(rule.Id, _repository.GetById(tournament.Id)!.EloRuleId);
+    }
+
+    [TestMethod]
+    public void Should_PersistStandardRule_When_TournamentIsAddedWithoutRule()
+    {
+        var tournament = CreateTournament(AddOrganizer());
+
+        _repository.Add(tournament);
+
+        _context.ChangeTracker.Clear();
+        Assert.AreEqual(EloRule.StandardId, _repository.GetById(tournament.Id)!.EloRuleId);
+    }
 }
 
 [TestClass]
