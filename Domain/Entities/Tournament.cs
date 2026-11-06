@@ -179,7 +179,7 @@ public class Tournament
     }
 
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
-        int capacity, User organizer, int acceptedCount)
+        int capacity, User organizer, int acceptedCount, Guid? eloRuleId = null)
     {
         var notification = new Notification();
 
