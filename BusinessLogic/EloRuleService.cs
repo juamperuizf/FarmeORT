@@ -10,8 +10,22 @@ public class EloRuleService(IEloRuleRepository eloRuleRepository) : IEloRuleServ
 {
     public (EloRule? Rule, Notification Notification) CreateEloRule(CreateEloRuleRequest request)
     {
-        _ = eloRuleRepository;
-        return (null, new Notification());
+        var (rule, notification) = EloRule.Create(request.Name, request.KFactor);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        if(eloRuleRepository.ExistsByName(rule!.Name))
+        {
+            notification.AddError("Name is already registered.", NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
+        eloRuleRepository.Add(rule);
+
+        return (rule, notification);
     }
 
     public IReadOnlyList<EloRule> GetEloRules()
