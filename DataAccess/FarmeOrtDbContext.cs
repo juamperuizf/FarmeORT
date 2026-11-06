@@ -25,6 +25,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         ConfigureRound(modelBuilder);
         ConfigureBattle(modelBuilder);
         ConfigureSkillLaunch(modelBuilder);
+        ConfigureEloRule(modelBuilder);
     }
 
     private static void ConfigureUser(ModelBuilder modelBuilder)
@@ -123,6 +124,15 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             launch.HasOne(l => l.Player).WithMany().OnDelete(DeleteBehavior.Restrict);
             launch.HasOne(l => l.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
             launch.HasIndex("BattleId", nameof(SkillLaunch.TurnNumber)).IsUnique();
+        });
+    }
+
+    private static void ConfigureEloRule(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<EloRule>(rule =>
+        {
+            rule.Property(r => r.Name).HasMaxLength(30);
+            rule.HasData(new { Id = EloRule.StandardId, Name = EloRule.StandardName, KFactor = EloRule.StandardKFactor });
         });
     }
 }
