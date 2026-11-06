@@ -565,4 +565,26 @@ public class TournamentServiceTests
             notification.Errors.Select(error => error.Message).ToArray());
         _tournamentRepository.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_UpdateTournamentRule_When_RequestGivesExistingRule()
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateTournament(organizer);
+        var (rule, _) = EloRule.Create("Intensiva", 48);
+        Assert.IsNotNull(rule);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _eloRuleRepository.Setup(r => r.GetById(rule.Id)).Returns(rule);
+        var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer.Id, rule.Id);
+
+        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(updated);
+        Assert.AreEqual(rule.Id, updated.EloRuleId);
+        _eloRuleRepository.VerifyAll();
+        _tournamentRepository.Verify(r => r.Update(tournament), Times.Once);
+    }
 }
