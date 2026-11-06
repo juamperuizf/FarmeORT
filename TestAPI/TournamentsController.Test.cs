@@ -569,6 +569,28 @@ public class TournamentsControllerTests
     }
 
     [TestMethod]
+    public void Should_ReturnCancelledBattleStatus_When_AnonymousVisitorConsultsBracket()
+    {
+        var tournament = CreateTournamentWithRound();
+        Assert.IsFalse(tournament.Cancel(tournament.Enrollments).HasErrors);
+        _tournamentService.Setup(service => service.GetTournament(tournament.Id, false))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/tournaments/{tournament.Id}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        using var detail = JsonDocument.Parse(result.Content.ReadAsStream());
+        foreach(var battle in detail.RootElement.GetProperty("rounds")[0].GetProperty("battles").EnumerateArray())
+        {
+            Assert.AreEqual("Cancelled", battle.GetProperty("status").GetString());
+        }
+    }
+
+    [TestMethod]
     public void Should_IncludeAcceptedEnrollmentsAndOrganizerName_When_TournamentDetailIsReturned()
     {
         var tournament = CreateTournamentWithRound();
