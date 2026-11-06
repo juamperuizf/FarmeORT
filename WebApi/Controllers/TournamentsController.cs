@@ -119,7 +119,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
             tournament.Enrollments.Where(enrollment => enrollment.Status == EnrollmentStatus.Accepted)
                 .Select(enrollment => new PlayerSummaryResponse(enrollment.Player.Nickname, enrollment.Player.Elo)).ToList(),
             tournament.Rounds.OrderBy(round => round.Number).Select(ToRoundResponse).ToList(),
-            tournament.Champion?.Nickname);
+            tournament.Champion?.Nickname, Guid.Empty);
     }
 
     private static RoundResponse ToRoundResponse(Round round)
@@ -139,7 +139,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     {
         return new TournamentResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,
             tournament.StartDate, tournament.EndDate, tournament.Capacity, tournament.Organizer.Id,
-            tournament.Status.ToString(), tournament.AcceptedEnrollmentsCount, GetOrganizerName(tournament));
+            tournament.Status.ToString(), tournament.AcceptedEnrollmentsCount, GetOrganizerName(tournament), Guid.Empty);
     }
 
     private static string GetOrganizerName(Tournament tournament)

@@ -899,6 +899,22 @@ public class TournamentsControllerTests
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Finish was rejected." }, response.Errors.ToArray());
     }
+
+    [TestMethod]
+    public void Should_ReturnEloRuleId_When_TournamentResponseIsBuilt()
+    {
+        var request = ValidRequest();
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.CreateTournament(request)).Returns((tournament, new Notification()));
+        var controller = CreateController();
+
+        var result = controller.Create(request) as ObjectResult;
+
+        Assert.IsNotNull(result);
+        var response = result.Value as TournamentResponse;
+        Assert.IsNotNull(response);
+        Assert.AreEqual(EloRule.StandardId, response.EloRuleId);
+    }
 }
 #pragma warning restore CA1506
 
