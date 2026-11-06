@@ -6,6 +6,8 @@ public class EloRule
 {
     private const int MinimumNameLength = 3;
     private const int MaximumNameLength = 30;
+    private const int MinimumKFactor = 0;
+    private const int MaximumKFactor = 64;
 
     private EloRule()
     {
@@ -29,6 +31,7 @@ public class EloRule
         var notification = new Notification();
 
         ValidateName(name, notification);
+        ValidateKFactor(kFactor, notification);
 
         if(notification.HasErrors)
         {
@@ -56,6 +59,14 @@ public class EloRule
         if(value.Length < MinimumNameLength || value.Length > MaximumNameLength)
         {
             notification.AddError("Name needs to be between 3 and 30 characters.");
+        }
+    }
+
+    private static void ValidateKFactor(int value, Notification notification)
+    {
+        if(value < MinimumKFactor || value > MaximumKFactor)
+        {
+            notification.AddError("K factor needs to be between 0 and 64.");
         }
     }
 }
