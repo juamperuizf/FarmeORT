@@ -632,4 +632,34 @@ public class BattleServiceTests
         Assert.AreEqual(BattleStatus.Pending, battle.Status);
         Assert.AreEqual(EnrollmentStatus.Accepted, loserEnrollment.Status);
     }
+
+    [TestMethod]
+    public void Should_RecordWinnerAndEliminateLoserWithoutEloChange_When_RuleKFactorIsZero()
+    {
+        var battle = CreateBattle();
+        var loserEnrollment = battle.Round.Tournament.Enrollments.Single(enrollment =>
+            enrollment.Player.Id == battle.PlayerB.Id);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
+            .Returns([loserEnrollment]);
+        SetupRule(battle, 0);
+        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerA, battle.PlayerB, 0))
+            .Returns((battle.PlayerA.Elo, battle.PlayerB.Elo));
+        var winnerEloBefore = battle.PlayerA.Elo;
+        var loserEloBefore = battle.PlayerB.Elo;
+
+        var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
+            battle.Id, new ResolveBattleRequest(battle.PlayerA.Id, "The opponent did not appear for the battle."));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(response);
+        Assert.AreEqual("Finished", response.Status);
+        Assert.AreEqual(battle.PlayerA.Nickname, response.WinnerNickname);
+        Assert.AreEqual(0, response.EloChangePlayerA);
+        Assert.AreEqual(0, response.EloChangePlayerB);
+        Assert.AreEqual(winnerEloBefore, battle.PlayerA.Elo);
+        Assert.AreEqual(loserEloBefore, battle.PlayerB.Elo);
+        Assert.AreEqual(EnrollmentStatus.Eliminated, loserEnrollment.Status);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Once);
+    }
 }
