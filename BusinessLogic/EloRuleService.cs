@@ -30,7 +30,7 @@ public class EloRuleService(IEloRuleRepository eloRuleRepository) : IEloRuleServ
 
     public IReadOnlyList<EloRule> GetEloRules()
     {
-        throw new NotImplementedException();
+        return eloRuleRepository.GetAll();
     }
 
     public (EloRule? Rule, Notification Notification) GetEloRule(Guid id)
