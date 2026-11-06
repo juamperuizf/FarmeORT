@@ -38,7 +38,7 @@ public class EloRule
             return (null, notification);
         }
 
-        return (new EloRule(name, kFactor), notification);
+        return (new EloRule(name.Trim(), kFactor), notification);
     }
 
     public Notification Update(string name, int kFactor)
@@ -56,7 +56,8 @@ public class EloRule
             return;
         }
 
-        if(value.Length < MinimumNameLength || value.Length > MaximumNameLength)
+        var trimmedLength = value.Trim().Length;
+        if(trimmedLength < MinimumNameLength || trimmedLength > MaximumNameLength)
         {
             notification.AddError("Name needs to be between 3 and 30 characters.");
         }
