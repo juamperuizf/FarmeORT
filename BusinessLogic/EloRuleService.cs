@@ -47,6 +47,32 @@ public class EloRuleService(IEloRuleRepository eloRuleRepository) : IEloRuleServ
 
     public (EloRule? Rule, Notification Notification) UpdateEloRule(Guid id, UpdateEloRuleRequest request)
     {
-        throw new NotImplementedException();
+        var rule = eloRuleRepository.GetById(id);
+
+        if(rule is null)
+        {
+            var missingNotification = new Notification();
+            missingNotification.AddError("Elo rule was not found.", NotificationErrorKind.NotFound);
+            return (null, missingNotification);
+        }
+
+        var candidateName = request.Name?.Trim() ?? string.Empty;
+        if(candidateName.Length > 0 && eloRuleRepository.ExistsByNameExcluding(candidateName, id))
+        {
+            var conflictNotification = new Notification();
+            conflictNotification.AddError("Name is already registered.", NotificationErrorKind.Conflict);
+            return (null, conflictNotification);
+        }
+
+        var notification = rule.Update(request.Name!, request.KFactor);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        eloRuleRepository.Update(rule);
+
+        return (rule, notification);
     }
 }
