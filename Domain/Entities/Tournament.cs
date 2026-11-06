@@ -107,6 +107,7 @@ public class Tournament
         ValidateDates(startDate, endDate, notification);
         ValidateCapacity(capacity, notification);
         ValidateOrganizer(organizer, notification);
+        ValidateEloRule(eloRuleId, notification);
 
         if(notification.HasErrors)
         {
@@ -195,6 +196,7 @@ public class Tournament
         ValidateCapacity(capacity, notification);
         ValidateAcceptedCount(capacity, acceptedCount, notification);
         ValidateOrganizer(organizer, notification);
+        ValidateEloRule(eloRuleId, notification);
 
         if(notification.HasErrors)
         {
@@ -389,6 +391,14 @@ public class Tournament
         if(!isPowerOfTwo || value < MinimumCapacity || value > MaximumCapacity)
         {
             notification.AddError("Capacity must be a power of two between 4 and 64.");
+        }
+    }
+
+    private static void ValidateEloRule(Guid? eloRuleId, Notification notification)
+    {
+        if(eloRuleId == Guid.Empty)
+        {
+            notification.AddError("Elo rule is required.");
         }
     }
 
