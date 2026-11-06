@@ -31,6 +31,7 @@ public class Tournament
         Capacity = capacity;
         Organizer = organizer;
         Status = TournamentStatus.Open;
+        EloRuleId = EloRule.StandardId;
     }
 
     public Guid Id { get; private set; }
