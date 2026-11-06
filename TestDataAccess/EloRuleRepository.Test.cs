@@ -102,4 +102,14 @@ public class EloRuleRepositoryTests
         Assert.AreEqual("Torneo largo", stored.Name);
         Assert.AreEqual(16, stored.KFactor);
     }
+
+    [TestMethod]
+    public void Should_ProvideStandardRule_When_DatabaseIsCreated()
+    {
+        var standard = _repository.GetById(EloRule.StandardId);
+
+        Assert.IsNotNull(standard);
+        Assert.AreEqual("Estándar", standard.Name);
+        Assert.AreEqual(32, standard.KFactor);
+    }
 }
