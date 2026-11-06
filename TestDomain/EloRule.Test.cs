@@ -30,4 +30,37 @@ public class EloRuleTests
         CollectionAssert.AreEqual(new[] { "K factor needs to be between 0 and 64." },
             notification.Errors.Select(error => error.Message).ToArray());
     }
+
+    [TestMethod]
+    public void Should_StoreTrimmedName_When_NameHasSurroundingSpaces()
+    {
+        var (rule, notification) = EloRule.Create("  Intensiva  ", 48);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(rule);
+        Assert.AreEqual("Intensiva", rule.Name);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNameError_When_TrimmedNameIsTooShort()
+    {
+        var (rule, notification) = EloRule.Create(" ab ", 48);
+
+        Assert.IsNull(rule);
+        CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 30 characters." },
+            notification.Errors.Select(error => error.Message).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("abc", 0)]
+    [DataRow("123456789012345678901234567890", 64)]
+    public void Should_CreateRule_When_ValuesAreOnTheBoundaries(string name, int kFactor)
+    {
+        var (rule, notification) = EloRule.Create(name, kFactor);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(rule);
+        Assert.AreEqual(name, rule.Name);
+        Assert.AreEqual(kFactor, rule.KFactor);
+    }
 }
