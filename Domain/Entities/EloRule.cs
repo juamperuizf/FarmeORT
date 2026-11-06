@@ -4,6 +4,11 @@ namespace Domain.Entities;
 
 public class EloRule
 {
+    public const string StandardName = "Estándar";
+    public const int StandardKFactor = 32;
+
+    public static readonly Guid StandardId = new("6f1f2a54-3b0e-4d57-9a38-0c7f4b6f2d11");
+
     private const int MinimumNameLength = 3;
     private const int MaximumNameLength = 30;
     private const int MinimumKFactor = 0;

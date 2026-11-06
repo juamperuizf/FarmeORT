@@ -7,7 +7,7 @@ public class StandardEloCalculator : IEloCalculator
     private const int KFactor = 32;
     private const int MinimumElo = 100;
 
-    public (int WinnerElo, int LoserElo) Calculate(User winner, User loser)
+    public (int WinnerElo, int LoserElo) Calculate(User winner, User loser, int kFactor)
     {
         var winnerElo = CalculateNewElo(winner.Elo, loser.Elo, 1);
         var loserElo = CalculateNewElo(loser.Elo, winner.Elo, 0);

@@ -30,7 +30,7 @@ public class BattleServiceTests
         _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
         _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
             .Returns([loserEnrollment]);
-        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerA, battle.PlayerB))
+        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerA, battle.PlayerB, 32))
             .Returns((1216, 1184));
 
         var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
@@ -57,7 +57,7 @@ public class BattleServiceTests
         _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
         _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
             .Returns([loserEnrollment]);
-        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerB, battle.PlayerA))
+        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerB, battle.PlayerA, 32))
             .Returns((1216, 1184));
 
         var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
@@ -120,7 +120,7 @@ public class BattleServiceTests
         _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
         _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
             .Returns([loserEnrollment]);
-        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerA, battle.PlayerB))
+        _eloCalculator.Setup(calculator => calculator.Calculate(battle.PlayerA, battle.PlayerB, 32))
             .Returns((1216, 1184));
 
         var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,

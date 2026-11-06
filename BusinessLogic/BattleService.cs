@@ -49,7 +49,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
 
         var playerAOldElo = battle.PlayerA.Elo;
         var playerBOldElo = battle.PlayerB.Elo;
-        var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser);
+        var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser, EloRule.StandardKFactor);
         var playerANewElo = winner.Id == battle.PlayerA.Id ? winnerElo : loserElo;
         var playerBNewElo = winner.Id == battle.PlayerB.Id ? winnerElo : loserElo;
         var playerAChange = playerANewElo - playerAOldElo;
