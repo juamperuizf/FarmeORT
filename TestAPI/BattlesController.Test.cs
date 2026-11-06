@@ -204,9 +204,10 @@ public class BattlesControllerTests
         var playerId = Guid.NewGuid();
         var battleId = Guid.NewGuid();
         var skillId = Guid.NewGuid();
+        var launchId = Guid.NewGuid();
         _battleService.Setup(service => service.LaunchSkill(playerId, battleId,
                 It.Is<LaunchSkillRequest>(request => request.SkillId == skillId)))
-            .Returns((new LaunchSkillResponse(1, "Pending", "secondPlayer"), new Notification()));
+            .Returns((new LaunchSkillResponse(launchId, 1, "Pending", "secondPlayer"), new Notification()));
         using var app = CreateApplication();
         app.Start();
         using var client = CreateAuthenticatedClient(app, playerId);
@@ -218,9 +219,11 @@ public class BattlesControllerTests
         using var result = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        Assert.AreEqual($"/api/battles/{battleId}/launches/{launchId}", result.Headers.Location?.OriginalString);
         var response = JsonSerializer.Deserialize<LaunchSkillResponse>(result.Content.ReadAsStream(),
             JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
+        Assert.AreEqual(launchId, response.Id);
         Assert.AreEqual(1, response.TurnNumber);
         Assert.AreEqual("Pending", response.BattleStatus);
         Assert.AreEqual("secondPlayer", response.NextPlayerNickname);
@@ -382,7 +385,7 @@ public class BattlesControllerTests
             new BattleParticipantResponse(Guid.NewGuid(), "alpha", 1216),
             new BattleParticipantResponse(Guid.NewGuid(), "beta", 1184), "Finished", null, null, "alpha",
             "Alpha landed the better skills.",
-            16, -16, [new SkillLaunchResponse(1, "alpha", skillId, "Six-Seven", launchedAt)]);
+            16, -16, [new SkillLaunchResponse(Guid.NewGuid(), 1, "alpha", skillId, "Six-Seven", launchedAt)]);
         _battleService.Setup(service => service.GetBattle(actorId, role, detail.Id))
             .Returns((detail, new Notification()));
         using var app = CreateApplication();
@@ -410,6 +413,7 @@ public class BattlesControllerTests
         Assert.AreEqual(16, response.EloChangePlayerA);
         Assert.AreEqual(-16, response.EloChangePlayerB);
         var launch = response.Launches.Single();
+        Assert.AreEqual(detail.Launches.Single().Id, launch.Id);
         Assert.AreEqual(1, launch.TurnNumber);
         Assert.AreEqual("alpha", launch.PlayerNickname);
         Assert.AreEqual(skillId, launch.SkillId);

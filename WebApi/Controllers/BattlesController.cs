@@ -22,7 +22,7 @@ public class BattlesController(IBattleService battleService) : ControllerBase
             return NotificationHttpResult.From(notification);
         }
 
-        return Ok(response);
+        return Created($"/api/battles/{id}/launches/{response!.Id}", response);
     }
 
     [HttpGet]

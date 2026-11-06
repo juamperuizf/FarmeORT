@@ -153,7 +153,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         }
 
         battleRepository.AddLaunch(launch!);
-        return (new LaunchSkillResponse(launch!.TurnNumber, battle.Status.ToString(),
+        return (new LaunchSkillResponse(launch!.Id, launch.TurnNumber, battle.Status.ToString(),
             battle.CurrentPlayer?.Nickname), notification);
     }
 
@@ -216,7 +216,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
 
     private static SkillLaunchResponse ToLaunchResponse(SkillLaunch launch)
     {
-        return new SkillLaunchResponse(launch.TurnNumber, launch.Player.Nickname, launch.Skill.Id,
+        return new SkillLaunchResponse(launch.Id, launch.TurnNumber, launch.Player.Nickname, launch.Skill.Id,
             launch.Skill.Name, launch.LaunchedAt);
     }
 
