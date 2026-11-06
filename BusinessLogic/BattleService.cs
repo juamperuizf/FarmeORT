@@ -10,7 +10,8 @@ namespace BusinessLogic;
 
 public class BattleService(IBattleRepository battleRepository, ISkillRepository skillRepository,
     IPlayerSkillRepository playerSkillRepository, IEnrollmentRepository enrollmentRepository,
-    ITournamentRepository tournamentRepository, IEloCalculator eloCalculator) : IBattleService
+    ITournamentRepository tournamentRepository, IEloRuleRepository eloRuleRepository,
+    IEloCalculator eloCalculator) : IBattleService
 {
     public (ResolveBattleResponse? Response, Notification Notification) ResolveBattle(Guid actorId, Guid battleId,
         ResolveBattleRequest request)
@@ -47,6 +48,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
+        _ = eloRuleRepository.GetById(battle.Round.Tournament.EloRuleId);
         var playerAOldElo = battle.PlayerA.Elo;
         var playerBOldElo = battle.PlayerB.Elo;
         var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser, EloRule.StandardKFactor);
