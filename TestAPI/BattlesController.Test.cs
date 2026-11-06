@@ -199,7 +199,7 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
-    public void Should_ReturnLaunchResult_When_PlayerPostsDeclaredSkill()
+    public void Should_ReturnCreatedWithLocation_When_PlayerPostsDeclaredSkill()
     {
         var playerId = Guid.NewGuid();
         var battleId = Guid.NewGuid();
@@ -217,7 +217,7 @@ public class BattlesControllerTests
 
         using var result = client.Send(request);
 
-        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
         var response = JsonSerializer.Deserialize<LaunchSkillResponse>(result.Content.ReadAsStream(),
             JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
