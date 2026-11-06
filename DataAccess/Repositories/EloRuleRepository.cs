@@ -35,6 +35,7 @@ public class EloRuleRepository(FarmeOrtDbContext context) : IEloRuleRepository
 
     public void Update(EloRule rule)
     {
-        throw new NotImplementedException();
+        context.EloRules.Update(rule);
+        context.SaveChanges();
     }
 }
