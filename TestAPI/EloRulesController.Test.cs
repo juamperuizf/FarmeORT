@@ -79,4 +79,27 @@ public class EloRulesControllerTests
         Assert.AreEqual(48, response.KFactor);
         _eloRuleService.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_ReturnEloRules_When_AuthenticatedUserListsThem()
+    {
+        var rule = CreateRule();
+        _eloRuleService.Setup(s => s.GetEloRules()).Returns([rule]);
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Organizer));
+
+        using var result = client.GetAsync("/api/elo-rules").GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<List<EloRuleResponse>>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(1, response.Count);
+        Assert.AreEqual(rule.Id, response[0].Id);
+        Assert.AreEqual("Intensiva", response[0].Name);
+        Assert.AreEqual(48, response[0].KFactor);
+        _eloRuleService.VerifyAll();
+    }
 }
