@@ -25,6 +25,13 @@ public class EloRulesController(IEloRuleService eloRuleService) : ControllerBase
         return Created($"/api/elo-rules/{rule!.Id}", ToResponse(rule));
     }
 
+    [HttpGet]
+    [AuthorizationFilter]
+    public IActionResult GetAll()
+    {
+        return Ok(eloRuleService.GetEloRules().Select(ToResponse));
+    }
+
     private static EloRuleResponse ToResponse(EloRule rule)
     {
         return new EloRuleResponse(rule.Id, rule.Name, rule.KFactor);
