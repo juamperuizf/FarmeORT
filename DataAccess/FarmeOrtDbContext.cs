@@ -48,6 +48,10 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             tournament.HasOne(t => t.Champion)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
+            tournament.HasOne<EloRule>()
+                .WithMany()
+                .HasForeignKey(t => t.EloRuleId)
+                .OnDelete(DeleteBehavior.Restrict);
             tournament.HasMany(t => t.RequiredSkills)
                 .WithMany()
                 .UsingEntity("RequiredSkills");
