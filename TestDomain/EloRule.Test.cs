@@ -63,4 +63,42 @@ public class EloRuleTests
         Assert.AreEqual(name, rule.Name);
         Assert.AreEqual(kFactor, rule.KFactor);
     }
+
+    [TestMethod]
+    public void Should_ChangeNameAndKFactor_When_UpdateIsValid()
+    {
+        var (rule, _) = EloRule.Create("Intensiva", 48);
+        Assert.IsNotNull(rule);
+
+        var notification = rule.Update("  Torneo largo ", 16);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual("Torneo largo", rule.Name);
+        Assert.AreEqual(16, rule.KFactor);
+    }
+
+    [TestMethod]
+    public void Should_KeepPreviousValues_When_UpdateIsInvalid()
+    {
+        var (rule, _) = EloRule.Create("Intensiva", 48);
+        Assert.IsNotNull(rule);
+
+        var notification = rule.Update("ab", 65);
+
+        CollectionAssert.AreEqual(
+            new[] { "Name needs to be between 3 and 30 characters.", "K factor needs to be between 0 and 64." },
+            notification.Errors.Select(error => error.Message).ToArray());
+        Assert.AreEqual("Intensiva", rule.Name);
+        Assert.AreEqual(48, rule.KFactor);
+    }
+
+    [TestMethod]
+    public void Should_CreateInstanceWithDefaultValues_When_PrivateConstructorIsInvokedByEfCore()
+    {
+        var rule = (EloRule)Activator.CreateInstance(typeof(EloRule), nonPublic: true)!;
+
+        Assert.AreEqual(Guid.Empty, rule.Id);
+        Assert.AreEqual(string.Empty, rule.Name);
+        Assert.AreEqual(0, rule.KFactor);
+    }
 }
