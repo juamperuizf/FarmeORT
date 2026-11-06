@@ -146,4 +146,83 @@ public class EloRulesControllerTests
         Assert.AreEqual(rule.Id, response.Id);
         _eloRuleService.VerifyAll();
     }
+
+    [TestMethod]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Player)]
+    public void Should_ReturnForbidden_When_NonAdministratorPostsEloRule(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = client.PostAsJsonAsync("/api/elo-rules", new CreateEloRuleRequest("Intensiva", 48))
+            .GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _eloRuleService.Verify(s => s.CreateEloRule(It.IsAny<CreateEloRuleRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbidden_When_OrganizerPutsEloRule()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Organizer));
+
+        using var result = client.PutAsJsonAsync($"/api/elo-rules/{Guid.NewGuid()}",
+            new UpdateEloRuleRequest("Intensiva", 48)).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _eloRuleService.Verify(s => s.UpdateEloRule(It.IsAny<Guid>(), It.IsAny<UpdateEloRuleRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_AnonymousListsEloRules()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = client.GetAsync("/api/elo-rules").GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _eloRuleService.Verify(s => s.GetEloRules(), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_EloRuleDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Elo rule was not found.", NotificationErrorKind.NotFound);
+        _eloRuleService.Setup(s => s.GetEloRule(id)).Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = client.GetAsync($"/api/elo-rules/{id}").GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflict_When_EloRuleNameAlreadyExists()
+    {
+        var notification = new Notification();
+        notification.AddError("Name is already registered.", NotificationErrorKind.Conflict);
+        _eloRuleService.Setup(s => s.CreateEloRule(It.IsAny<CreateEloRuleRequest>())).Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = client.PostAsJsonAsync("/api/elo-rules", new CreateEloRuleRequest("Intensiva", 48))
+            .GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
+    }
 }
