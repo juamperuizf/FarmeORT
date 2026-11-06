@@ -86,4 +86,20 @@ public class EloRuleRepositoryTests
         CollectionAssert.AreEqual(new[] { "Alfa lenta", "Zeta rapida" },
             rules.Select(rule => rule.Name).Where(name => name != EloRule.StandardName).ToArray());
     }
+
+    [TestMethod]
+    public void Should_PersistChanges_When_RuleIsUpdated()
+    {
+        var rule = CreateRule();
+        _repository.Add(rule);
+        rule.Update("Torneo largo", 16);
+
+        _repository.Update(rule);
+
+        _context.ChangeTracker.Clear();
+        var stored = _repository.GetById(rule.Id);
+        Assert.IsNotNull(stored);
+        Assert.AreEqual("Torneo largo", stored.Name);
+        Assert.AreEqual(16, stored.KFactor);
+    }
 }
