@@ -584,10 +584,9 @@ public class TournamentsControllerTests
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         using var detail = JsonDocument.Parse(result.Content.ReadAsStream());
-        foreach(var battle in detail.RootElement.GetProperty("rounds")[0].GetProperty("battles").EnumerateArray())
-        {
-            Assert.AreEqual("Cancelled", battle.GetProperty("status").GetString());
-        }
+        var statuses = detail.RootElement.GetProperty("rounds")[0].GetProperty("battles")
+            .EnumerateArray().Select(battle => battle.GetProperty("status").GetString()).ToArray();
+        CollectionAssert.AreEquivalent(new[] { "Finished", "Cancelled" }, statuses);
     }
 
     [TestMethod]
