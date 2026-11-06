@@ -587,4 +587,25 @@ public class TournamentServiceTests
         _eloRuleRepository.VerifyAll();
         _tournamentRepository.Verify(r => r.Update(tournament), Times.Once);
     }
+
+    [TestMethod]
+    public void Should_ReturnErrorAndNotPersist_When_RuleToAssignOnUpdateDoesNotExist()
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateTournament(organizer);
+        var ruleId = Guid.NewGuid();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _eloRuleRepository.Setup(r => r.GetById(ruleId)).Returns((EloRule?)null);
+        var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer.Id, ruleId);
+
+        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+
+        Assert.IsNull(updated);
+        CollectionAssert.AreEqual(new[] { "Elo rule must reference an existing rule." },
+            notification.Errors.Select(error => error.Message).ToArray());
+        Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
 }
