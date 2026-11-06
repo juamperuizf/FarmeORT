@@ -48,10 +48,10 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             return (null, notification);
         }
 
-        _ = eloRuleRepository.GetById(battle.Round.Tournament.EloRuleId);
+        var eloRule = eloRuleRepository.GetById(battle.Round.Tournament.EloRuleId);
         var playerAOldElo = battle.PlayerA.Elo;
         var playerBOldElo = battle.PlayerB.Elo;
-        var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser, EloRule.StandardKFactor);
+        var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser, eloRule!.KFactor);
         var playerANewElo = winner.Id == battle.PlayerA.Id ? winnerElo : loserElo;
         var playerBNewElo = winner.Id == battle.PlayerB.Id ? winnerElo : loserElo;
         var playerAChange = playerANewElo - playerAOldElo;
