@@ -10,6 +10,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, finalize } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { UserRole } from '../models/user-role';
 import { apiErrorMessage } from '../../../platform/http/api-error';
 import { SubmissionState } from '../../../platform/http/submission-state';
 
@@ -63,13 +64,14 @@ export class LoginComponent {
         finalize(() => this.submission.next({ ...this.submission.value, pending: false })),
       )
       .subscribe({
-        next: () => {
+        next: ({ role }) => {
           this.form.controls.password.reset();
           const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+          const defaultDestination = role === UserRole.Player ? '/battle-turns' : '/tournaments';
           const destination =
             returnUrl?.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.includes('\\')
               ? returnUrl
-              : '/tournaments';
+              : defaultDestination;
           void this.router.navigateByUrl(destination);
         },
         error: (error: unknown) => {

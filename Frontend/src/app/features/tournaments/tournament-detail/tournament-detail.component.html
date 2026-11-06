@@ -52,7 +52,10 @@
           </p>
         }
         @if (tournament.rounds.length) {
-          <app-tournament-bracket [rounds]="tournament.rounds" />
+          <app-tournament-bracket
+            [rounds]="tournament.rounds"
+            (battleSelected)="openBattle($event)"
+          />
         } @else {
           <p class="tournament-detail__hint">
             El cuadro aparece cuando el organizador genera la primera ronda.

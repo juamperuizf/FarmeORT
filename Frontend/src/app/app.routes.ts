@@ -39,6 +39,24 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'battle-turns',
+    title: 'Mis turnos | FarmeORT',
+    canActivate: [roleGuard(UserRole.Player)],
+    loadComponent: () =>
+      import('./features/battles/battle-turns/battle-turns.component').then(
+        (module) => module.BattleTurnsComponent,
+      ),
+  },
+  {
+    path: 'battles/:id',
+    title: 'Batalla | FarmeORT',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/battles/battle-detail/battle-detail.component').then(
+        (module) => module.BattleDetailComponent,
+      ),
+  },
+  {
     path: 'ranking',
     title: 'Ranking | FarmeORT',
     loadComponent: () =>

@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { RoundResponse } from '../models/tournament.model';
 
 interface PlacedMatch {
@@ -7,6 +7,7 @@ interface PlacedMatch {
   playerA: string;
   playerB: string;
   winner: string | null;
+  unresolvedLabel: string;
   x: number;
   y: number;
   label: string;
@@ -59,16 +60,18 @@ function buildLayout(rounds: RoundResponse[]): BracketLayout {
       .map(({ battle, sources, y }) => {
         const top = Math.max(y, lastBottom + rowGap);
         lastBottom = top + cardHeight;
+        const unresolvedLabel = battle.status === 'Cancelled' ? 'Cancelada' : 'Pendiente';
         const match: PlacedMatch = {
           id: battle.id,
           roundNumber: round.number,
           playerA: battle.playerANickname,
           playerB: battle.playerBNickname,
           winner: battle.winnerNickname,
+          unresolvedLabel,
           x,
           y: top,
           label: `Ronda ${round.number}: ${battle.playerANickname} contra ${battle.playerBNickname}, ${
-            battle.winnerNickname ? `ganó ${battle.winnerNickname}` : 'sin resolver'
+            battle.winnerNickname ? `ganó ${battle.winnerNickname}` : unresolvedLabel
           }`,
         };
         sources.forEach((source) => {
@@ -100,6 +103,7 @@ function buildLayout(rounds: RoundResponse[]): BracketLayout {
 })
 export class TournamentBracketComponent {
   readonly rounds = input.required<RoundResponse[]>();
+  readonly battleSelected = output<string>();
 
   protected readonly layout = computed(() => buildLayout(this.rounds()));
 }

@@ -33,11 +33,22 @@
   position: absolute;
   width: 180px;
   height: 56px;
+  padding: 0;
   overflow: hidden;
   border: 1px solid var(--app-border);
   border-radius: 8px;
   background: var(--app-surface);
   box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bracket__match:hover,
+.bracket__match:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  z-index: 1;
 }
 
 .bracket__player {

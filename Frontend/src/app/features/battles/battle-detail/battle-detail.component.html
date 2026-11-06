@@ -1,0 +1,144 @@
+<section class="battle-detail" aria-labelledby="battle-title">
+  <a mat-button routerLink="/tournaments">Volver a torneos</a>
+  @if (view$ | async; as state) {
+    @switch (state.kind) {
+      @case ('loading') {
+        <app-query-status [loading]="true" />
+      }
+      @case ('error') {
+        <h1 id="battle-title">Batalla</h1>
+        <app-query-status [error]="state.message" (retry)="refresh()" />
+      }
+      @case ('ready') {
+        @let view = state.view;
+        @let battle = view.battle;
+        <header>
+          <a [routerLink]="['/tournaments', battle.tournamentId]">{{ view.tournamentName }}</a>
+          <p class="battle-detail__metadata">
+            Ronda {{ battle.round }} · {{ statusLabels[battle.status] }}
+          </p>
+          <h1 id="battle-title">{{ battle.playerA.nickname }} vs. {{ battle.playerB.nickname }}</h1>
+          <p>
+            {{ battle.playerA.nickname }}: {{ battle.playerA.elo }} ELO ·
+            {{ battle.playerB.nickname }}: {{ battle.playerB.elo }} ELO
+          </p>
+          @if (battle.currentPlayerNickname) {
+            <p>
+              Turno de <strong>{{ battle.currentPlayerNickname }}</strong
+              >.
+            </p>
+          }
+          <button mat-stroked-button type="button" [disabled]="pending()" (click)="refresh()">
+            Actualizar batalla
+          </button>
+        </header>
+
+        @if (notice(); as message) {
+          <p role="status">{{ message }}</p>
+        }
+        @if (actionError(); as message) {
+          <p class="battle-detail__error" role="alert">{{ message }}</p>
+        }
+
+        @if (view.canLaunch) {
+          <section class="battle-detail__panel">
+            <h2>Lanzar una skill</h2>
+            @if (view.requiredSkills.length) {
+              <p>Obligatorias pendientes en esta batalla:</p>
+              <ul>
+                @for (skill of view.requiredSkills; track skill.id) {
+                  <li>{{ skill.name }}</li>
+                }
+              </ul>
+            }
+            @if (view.launchableSkills.length) {
+              <form
+                class="battle-detail__form"
+                [formGroup]="launchForm"
+                (ngSubmit)="launch(battle.id)"
+              >
+                <mat-form-field>
+                  <mat-label>Skill de tu repertorio</mat-label>
+                  <mat-select formControlName="skillId">
+                    @for (skill of view.launchableSkills; track skill.skillId) {
+                      <mat-option [value]="skill.skillId">{{ skill.skillName }}</mat-option>
+                    }
+                  </mat-select>
+                  <mat-error>Elegí una skill.</mat-error>
+                </mat-form-field>
+                <button mat-flat-button type="submit" [disabled]="pending()">Lanzar</button>
+              </form>
+            } @else {
+              <p>No tenés skills del repertorio disponibles para lanzar.</p>
+              <a mat-button routerLink="/repertoire">Ver mis skills</a>
+            }
+          </section>
+        }
+
+        @if (view.canResolve) {
+          <section class="battle-detail__panel">
+            <h2>{{ battle.status === 'Pending' ? 'Fallar por abandono' : 'Fallar batalla' }}</h2>
+            <p>
+              Al confirmar se actualiza el ELO de ambos jugadores y el perdedor queda eliminado.
+            </p>
+            <form
+              class="battle-detail__form"
+              [formGroup]="resolveForm"
+              (ngSubmit)="resolve(battle.id)"
+            >
+              <mat-form-field>
+                <mat-label>Ganador</mat-label>
+                <mat-select formControlName="winnerPlayerId">
+                  <mat-option [value]="battle.playerA.id">{{ battle.playerA.nickname }}</mat-option>
+                  <mat-option [value]="battle.playerB.id">{{ battle.playerB.nickname }}</mat-option>
+                </mat-select>
+                <mat-error>Elegí al jugador ganador.</mat-error>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Comentario del fallo</mat-label>
+                <textarea matInput formControlName="comment" rows="3" maxlength="500"></textarea>
+                <mat-hint>De 10 a 500 caracteres.</mat-hint>
+                <mat-error>El comentario debe tener de 10 a 500 caracteres.</mat-error>
+              </mat-form-field>
+              <button mat-flat-button type="submit" [disabled]="pending()">Confirmar fallo</button>
+            </form>
+          </section>
+        }
+
+        @if (battle.status === 'Finished') {
+          <section class="battle-detail__panel">
+            <h2>Resultado</h2>
+            <p>
+              Ganador: <strong>{{ battle.winnerNickname }}</strong>
+            </p>
+            <p>{{ battle.comment }}</p>
+            <ul>
+              <li>{{ battle.playerA.nickname }}: {{ battle.eloChangePlayerA }} puntos de ELO</li>
+              <li>{{ battle.playerB.nickname }}: {{ battle.eloChangePlayerB }} puntos de ELO</li>
+            </ul>
+          </section>
+        }
+
+        <section class="battle-detail__panel">
+          <h2>Lanzamientos</h2>
+          @if (battle.launches.length) {
+            <ol class="battle-detail__launches">
+              @for (launch of battle.launches; track launch.id) {
+                <li>
+                  <strong>{{ launch.playerNickname }}</strong> lanzó {{ launch.skillName }}
+                  <span class="battle-detail__metadata"
+                    >· {{ launch.launchedAt | date: 'short' }}</span
+                  >
+                </li>
+              }
+            </ol>
+          } @else {
+            <p>Todavía no hay lanzamientos.</p>
+          }
+        </section>
+      }
+    }
+  } @else {
+    <app-query-status [loading]="true" />
+  }
+</section>
