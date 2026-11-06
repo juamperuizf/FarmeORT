@@ -61,4 +61,17 @@ public class EloRuleRepositoryTests
         Assert.IsTrue(_repository.ExistsByName("intensiva"));
         Assert.IsFalse(_repository.ExistsByName("Intensiva 2"));
     }
+
+    [TestMethod]
+    public void Should_IgnoreTheExcludedRule_When_CheckingNameExistenceForAnUpdate()
+    {
+        var intensive = CreateRule("Intensiva");
+        var slow = CreateRule("Pausada", 8);
+        _repository.Add(intensive);
+        _repository.Add(slow);
+
+        Assert.IsFalse(_repository.ExistsByNameExcluding("INTENSIVA", intensive.Id));
+        Assert.IsTrue(_repository.ExistsByNameExcluding("intensiva", slow.Id));
+        Assert.IsFalse(_repository.ExistsByNameExcluding("Nueva", slow.Id));
+    }
 }
