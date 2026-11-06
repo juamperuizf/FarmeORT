@@ -139,7 +139,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     {
         return new TournamentResponse(tournament.Id, tournament.Code, tournament.Name, tournament.Description,
             tournament.StartDate, tournament.EndDate, tournament.Capacity, tournament.Organizer.Id,
-            tournament.Status.ToString(), tournament.AcceptedEnrollmentsCount, GetOrganizerName(tournament), Guid.Empty);
+            tournament.Status.ToString(), tournament.AcceptedEnrollmentsCount, GetOrganizerName(tournament), tournament.EloRuleId);
     }
 
     private static string GetOrganizerName(Tournament tournament)
