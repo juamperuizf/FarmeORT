@@ -46,6 +46,20 @@ public class EloRulesController(IEloRuleService eloRuleService) : ControllerBase
         return Ok(ToResponse(rule!));
     }
 
+    [HttpPut("{id:guid}")]
+    [AuthorizationFilter(Role.Administrator)]
+    public IActionResult Update(Guid id, UpdateEloRuleRequest request)
+    {
+        var (rule, notification) = eloRuleService.UpdateEloRule(id, request);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(ToResponse(rule!));
+    }
+
     private static EloRuleResponse ToResponse(EloRule rule)
     {
         return new EloRuleResponse(rule.Id, rule.Name, rule.KFactor);
