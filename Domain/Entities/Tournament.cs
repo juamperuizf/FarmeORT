@@ -31,7 +31,6 @@ public class Tournament
         Capacity = capacity;
         Organizer = organizer;
         Status = TournamentStatus.Open;
-        EloRuleId = EloRule.StandardId;
     }
 
     public Guid Id { get; private set; }
@@ -115,6 +114,7 @@ public class Tournament
         }
 
         var tournament = new Tournament(code, name, description, startDate, endDate, capacity, organizer);
+        tournament.EloRuleId = eloRuleId ?? EloRule.StandardId;
         return (tournament, notification);
     }
 
