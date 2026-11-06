@@ -131,6 +131,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     {
         modelBuilder.Entity<EloRule>(rule =>
         {
+            rule.HasIndex(r => r.Name).IsUnique();
             rule.Property(r => r.Name).HasMaxLength(30);
             rule.HasData(new { Id = EloRule.StandardId, Name = EloRule.StandardName, KFactor = EloRule.StandardKFactor });
         });
