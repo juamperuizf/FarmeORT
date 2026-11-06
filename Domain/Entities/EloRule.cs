@@ -43,9 +43,19 @@ public class EloRule
 
     public Notification Update(string name, int kFactor)
     {
-        Name = name;
+        var notification = new Notification();
+
+        ValidateName(name, notification);
+        ValidateKFactor(kFactor, notification);
+
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
+        Name = name.Trim();
         KFactor = kFactor;
-        return new Notification();
+        return notification;
     }
 
     private static void ValidateName(string value, Notification notification)
