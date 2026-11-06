@@ -18,4 +18,16 @@ public class EloRuleTests
         CollectionAssert.AreEqual(new[] { expectedMessage },
             notification.Errors.Select(error => error.Message).ToArray());
     }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(65)]
+    public void Should_ReturnKFactorError_When_KFactorIsOutOfRange(int kFactor)
+    {
+        var (rule, notification) = EloRule.Create("Intensiva", kFactor);
+
+        Assert.IsNull(rule);
+        CollectionAssert.AreEqual(new[] { "K factor needs to be between 0 and 64." },
+            notification.Errors.Select(error => error.Message).ToArray());
+    }
 }
