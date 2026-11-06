@@ -16,6 +16,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, Observable, of, startWith, tap } from 'rxjs';
 import { UserRole } from '../../auth/models/user-role';
+import { EloRuleResponse, standardEloRuleName } from '../../elo-rules/models/elo-rule.model';
+import { EloRulesApiService } from '../../elo-rules/services/elo-rules-api.service';
 import { apiErrorMessage } from '../../../platform/http/api-error';
 import { UserResponse } from '../../users/models/user.model';
 import { UsersApiService } from '../../users/services/users-api.service';
@@ -26,10 +28,17 @@ interface FormView {
   loading: boolean;
   error: string | null;
   organizers: UserResponse[];
+  eloRules: EloRuleResponse[];
   lockedStatus: string | null;
 }
 
-const loadingView: FormView = { loading: true, error: null, organizers: [], lockedStatus: null };
+const loadingView: FormView = {
+  loading: true,
+  error: null,
+  organizers: [],
+  eloRules: [],
+  lockedStatus: null,
+};
 
 function todayIso(): string {
   const today = new Date();
@@ -62,6 +71,7 @@ function endAfterStart(group: AbstractControl): ValidationErrors | null {
 export class TournamentFormComponent {
   private readonly tournaments = inject(TournamentsApiService);
   private readonly users = inject(UsersApiService);
+  private readonly eloRules = inject(EloRulesApiService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -89,27 +99,38 @@ export class TournamentFormComponent {
       endDate: ['', Validators.required],
       capacity: [8, Validators.required],
       organizerId: ['', Validators.required],
+      eloRuleId: ['', Validators.required],
     },
     { validators: endAfterStart },
   );
 
   protected readonly view$: Observable<FormView> = forkJoin({
     organizers: this.users.getAll({ role: UserRole.Organizer }),
+    eloRules: this.eloRules.getAll(),
     tournament: this.tournamentId ? this.tournaments.getById(this.tournamentId) : of(null),
   }).pipe(
-    tap(({ tournament }) => {
+    tap(({ eloRules, tournament }) => {
       if (tournament) {
         this.fill(tournament);
+      } else {
+        this.preselectStandardRule(eloRules);
       }
     }),
-    map(({ organizers, tournament }) => ({
+    map(({ organizers, eloRules, tournament }) => ({
       loading: false,
       error: null,
       organizers,
+      eloRules,
       lockedStatus: tournament && tournament.status !== 'Open' ? tournament.status : null,
     })),
     catchError((error) =>
-      of({ loading: false, error: apiErrorMessage(error), organizers: [], lockedStatus: null }),
+      of({
+        loading: false,
+        error: apiErrorMessage(error),
+        organizers: [],
+        eloRules: [],
+        lockedStatus: null,
+      }),
     ),
     startWith(loadingView),
   );
@@ -128,13 +149,17 @@ export class TournamentFormComponent {
     return `${user.name} ${user.lastName} (${user.nickname})`;
   }
 
+  protected eloRuleLabel(rule: EloRuleResponse): string {
+    return `${rule.name} (K ${rule.kFactor})`;
+  }
+
   protected submit(): void {
     if (this.form.invalid || this.pending()) {
       this.form.markAllAsTouched();
       return;
     }
 
-    const { code, name, description, startDate, endDate, capacity, organizerId } =
+    const { code, name, description, startDate, endDate, capacity, organizerId, eloRuleId } =
       this.form.getRawValue();
     const request$ = this.tournamentId
       ? this.tournaments.update(this.tournamentId, {
@@ -144,6 +169,7 @@ export class TournamentFormComponent {
           endDate,
           capacity,
           organizerId,
+          eloRuleId,
         })
       : this.tournaments.create({
           code,
@@ -153,6 +179,7 @@ export class TournamentFormComponent {
           endDate,
           capacity,
           organizerId,
+          eloRuleId,
         });
 
     this.pending.set(true);
@@ -177,6 +204,14 @@ export class TournamentFormComponent {
       endDate: tournament.endDate.slice(0, 10),
       capacity: tournament.capacity,
       organizerId: tournament.organizerId,
+      eloRuleId: tournament.eloRuleId,
     });
+  }
+
+  private preselectStandardRule(rules: EloRuleResponse[]): void {
+    const standard = rules.find((rule) => rule.name === standardEloRuleName) ?? rules[0];
+    if (standard) {
+      this.form.patchValue({ eloRuleId: standard.id });
+    }
   }
 }

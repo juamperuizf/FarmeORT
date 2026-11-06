@@ -102,6 +102,19 @@
           }
           <mat-error>Elegí un organizador.</mat-error>
         </mat-form-field>
+        <mat-form-field appearance="outline" class="tournament-form__wide">
+          <mat-label>Regla de ELO</mat-label>
+          <mat-select formControlName="eloRuleId">
+            @for (rule of view.eloRules; track rule.id) {
+              <mat-option [value]="rule.id">{{ eloRuleLabel(rule) }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint
+            >El factor K de la regla define cuántos puntos de ELO se mueven en cada
+            batalla.</mat-hint
+          >
+          <mat-error>Elegí una regla de ELO.</mat-error>
+        </mat-form-field>
         @if (form.errors?.['endBeforeStart'] && form.touched) {
           <p class="tournament-form__error tournament-form__wide" role="alert">
             La fecha de cierre debe ser posterior a la de inicio.
