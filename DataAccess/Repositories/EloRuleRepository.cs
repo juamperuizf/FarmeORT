@@ -7,7 +7,8 @@ public class EloRuleRepository(FarmeOrtDbContext context) : IEloRuleRepository
 {
     public bool ExistsByName(string name)
     {
-        throw new NotImplementedException();
+        var normalizedName = name.ToUpperInvariant();
+        return context.EloRules.Any(rule => rule.Name.ToUpper() == normalizedName);
     }
 
     public bool ExistsByNameExcluding(string name, Guid excludedId)
