@@ -758,4 +758,18 @@ public class TournamentTest
         Assert.IsNotNull(tournament);
         Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
     }
+
+    [TestMethod]
+    public void Should_AssignGivenEloRule_When_TournamentIsCreatedWithRule()
+    {
+        var (start, end) = ValidDates();
+        var ruleId = Guid.NewGuid();
+
+        var (tournament, notification) = Tournament.Create("TORNEO1", "Copa FarmeORT",
+            "Torneo de prueba con descripcion valida", start, end, 16, CreateOrganizer(), ruleId);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(tournament);
+        Assert.AreEqual(ruleId, tournament.EloRuleId);
+    }
 }

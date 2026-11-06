@@ -97,7 +97,8 @@ public class Tournament
     }
 
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
-        string description, DateTime startDate, DateTime endDate, int capacity, User organizer)
+        string description, DateTime startDate, DateTime endDate, int capacity, User organizer,
+        Guid? eloRuleId = null)
     {
         var notification = new Notification();
 
