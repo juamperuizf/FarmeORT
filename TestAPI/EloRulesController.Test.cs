@@ -123,4 +123,27 @@ public class EloRulesControllerTests
         Assert.AreEqual(48, response.KFactor);
         _eloRuleService.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_ReturnUpdatedEloRule_When_AdministratorPutsValidChanges()
+    {
+        var rule = CreateRule();
+        _eloRuleService.Setup(s => s.UpdateEloRule(rule.Id, It.Is<UpdateEloRuleRequest>(r => r.Name == "Intensiva"
+                && r.KFactor == 64)))
+            .Returns((rule, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = client.PutAsJsonAsync($"/api/elo-rules/{rule.Id}", new UpdateEloRuleRequest("Intensiva", 64))
+            .GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<EloRuleResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(rule.Id, response.Id);
+        _eloRuleService.VerifyAll();
+    }
 }
