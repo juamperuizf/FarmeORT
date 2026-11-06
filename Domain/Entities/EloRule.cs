@@ -4,6 +4,9 @@ namespace Domain.Entities;
 
 public class EloRule
 {
+    private const int MinimumNameLength = 3;
+    private const int MaximumNameLength = 30;
+
     private EloRule()
     {
     }
@@ -23,7 +26,16 @@ public class EloRule
 
     public static (EloRule? Rule, Notification Notification) Create(string name, int kFactor)
     {
-        return (new EloRule(name, kFactor), new Notification());
+        var notification = new Notification();
+
+        ValidateName(name, notification);
+
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        return (new EloRule(name, kFactor), notification);
     }
 
     public Notification Update(string name, int kFactor)
@@ -31,5 +43,19 @@ public class EloRule
         Name = name;
         KFactor = kFactor;
         return new Notification();
+    }
+
+    private static void ValidateName(string value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Name can't be null or empty.");
+            return;
+        }
+
+        if(value.Length < MinimumNameLength || value.Length > MaximumNameLength)
+        {
+            notification.AddError("Name needs to be between 3 and 30 characters.");
+        }
     }
 }
