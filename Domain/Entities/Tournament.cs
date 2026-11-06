@@ -53,6 +53,8 @@ public class Tournament
 
     public User? Champion { get; private set; }
 
+    public Guid EloRuleId { get; private set; }
+
     public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
 
     public IReadOnlyList<Round> Rounds => _rounds;
