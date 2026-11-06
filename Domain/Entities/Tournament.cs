@@ -207,6 +207,7 @@ public class Tournament
         EndDate = endDate;
         Capacity = capacity;
         Organizer = organizer;
+        EloRuleId = eloRuleId ?? EloRuleId;
 
         return notification;
     }
