@@ -66,4 +66,22 @@ public class EloRuleServiceTests
         Assert.AreSame(rule, result);
         _eloRuleRepository.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_UpdateRuleAndPersist_When_DataIsValidAndNameIsFree()
+    {
+        var rule = CreateRule();
+        _eloRuleRepository.Setup(r => r.GetById(rule.Id)).Returns(rule);
+        _eloRuleRepository.Setup(r => r.ExistsByNameExcluding("Torneo largo", rule.Id)).Returns(false);
+        _eloRuleRepository.Setup(r => r.Update(rule));
+        var service = CreateService();
+
+        var (result, notification) = service.UpdateEloRule(rule.Id, new UpdateEloRuleRequest("Torneo largo", 16));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(rule, result);
+        Assert.AreEqual("Torneo largo", rule.Name);
+        Assert.AreEqual(16, rule.KFactor);
+        _eloRuleRepository.VerifyAll();
+    }
 }

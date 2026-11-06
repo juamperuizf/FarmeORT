@@ -25,4 +25,11 @@ public class EloRule
     {
         return (new EloRule(name, kFactor), new Notification());
     }
+
+    public Notification Update(string name, int kFactor)
+    {
+        Name = name;
+        KFactor = kFactor;
+        return new Notification();
+    }
 }
