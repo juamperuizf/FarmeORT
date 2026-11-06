@@ -606,4 +606,30 @@ public class BattleServiceTests
         _eloRules.VerifyAll();
         _eloCalculator.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundAndNotSave_When_TournamentRuleDoesNotExist()
+    {
+        var battle = CreateBattle();
+        var loserEnrollment = battle.Round.Tournament.Enrollments.Single(enrollment =>
+            enrollment.Player.Id == battle.PlayerB.Id);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _enrollments.Setup(repository => repository.GetAcceptedByTournamentId(battle.Round.Tournament.Id))
+            .Returns([loserEnrollment]);
+        _eloRules.Setup(repository => repository.GetById(battle.Round.Tournament.EloRuleId))
+            .Returns((EloRule?)null);
+
+        var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
+            battle.Id, new ResolveBattleRequest(battle.PlayerA.Id, "The opponent did not appear for the battle."));
+
+        Assert.IsNull(response);
+        CollectionAssert.AreEqual(new[] { "The Elo rule of the tournament was not found." },
+            notification.Errors.Select(error => error.Message).ToArray());
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
+        _eloCalculator.Verify(calculator => calculator.Calculate(It.IsAny<User>(), It.IsAny<User>(),
+            It.IsAny<int>()), Times.Never);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Never);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.AreEqual(EnrollmentStatus.Accepted, loserEnrollment.Status);
+    }
 }
