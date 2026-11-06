@@ -102,4 +102,25 @@ public class EloRulesControllerTests
         Assert.AreEqual(48, response[0].KFactor);
         _eloRuleService.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_ReturnEloRule_When_AuthenticatedUserRequestsExistingId()
+    {
+        var rule = CreateRule();
+        _eloRuleService.Setup(s => s.GetEloRule(rule.Id)).Returns((rule, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Player));
+
+        using var result = client.GetAsync($"/api/elo-rules/{rule.Id}").GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<EloRuleResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(rule.Id, response.Id);
+        Assert.AreEqual(48, response.KFactor);
+        _eloRuleService.VerifyAll();
+    }
 }
