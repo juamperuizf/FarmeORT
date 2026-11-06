@@ -915,6 +915,24 @@ public class TournamentsControllerTests
         Assert.IsNotNull(response);
         Assert.AreEqual(EloRule.StandardId, response.EloRuleId);
     }
+
+    [TestMethod]
+    public void Should_ReturnEloRuleId_When_TournamentDetailIsReturned()
+    {
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.GetTournament(tournament.Id, false))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = client.GetAsync($"/api/tournaments/{tournament.Id}").GetAwaiter().GetResult();
+
+        var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(EloRule.StandardId, response.EloRuleId);
+    }
 }
 #pragma warning restore CA1506
 
