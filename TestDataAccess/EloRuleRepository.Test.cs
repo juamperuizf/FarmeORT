@@ -112,4 +112,12 @@ public class EloRuleRepositoryTests
         Assert.AreEqual("Estándar", standard.Name);
         Assert.AreEqual(32, standard.KFactor);
     }
+
+    [TestMethod]
+    public void Should_RejectSecondRuleWithTheSameName_When_RulesAreStored()
+    {
+        _repository.Add(CreateRule("Intensiva"));
+
+        Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(CreateRule("Intensiva", 16)));
+    }
 }
