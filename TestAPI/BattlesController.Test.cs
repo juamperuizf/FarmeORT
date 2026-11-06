@@ -261,6 +261,46 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
+    public void Should_ReturnMyBattlesWithTurnFilter_When_PlayerConsultsOwnCollection()
+    {
+        var battle = CreateBattle();
+        var player = battle.PlayerA;
+        using var app = CreateComposedApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, player.Id);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/me/battles?myTurn=true");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var turn = ReadBody<JsonElement>(result)[0];
+        Assert.AreEqual(battle.Id, turn.GetProperty("id").GetGuid());
+        Assert.AreEqual(battle.Round.Tournament.Name, turn.GetProperty("tournamentName").GetString());
+        Assert.AreEqual(battle.Round.Number, turn.GetProperty("round").GetInt32());
+        Assert.AreEqual(battle.PlayerB.Nickname, turn.GetProperty("opponentNickname").GetString());
+        Assert.IsTrue(turn.GetProperty("isMyTurn").GetBoolean());
+    }
+
+    [TestMethod]
+    [DataRow(null, HttpStatusCode.Unauthorized)]
+    [DataRow(Role.Organizer, HttpStatusCode.Forbidden)]
+    [DataRow(Role.Administrator, HttpStatusCode.Forbidden)]
+    public void Should_RejectMyBattlesQuery_When_ActorIsNotAnAuthenticatedPlayer(Role? role, HttpStatusCode status)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = role is null
+            ? new HttpClient { BaseAddress = new Uri(app.Urls.Single()) }
+            : CreateAuthenticatedClient(app, Guid.NewGuid(), role.Value);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/me/battles?myTurn=true");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(status, result.StatusCode);
+        _battleService.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void Should_ReturnUnauthorized_When_BattlesQueryTokenIsMissing()
     {
         using var app = CreateApplication();
