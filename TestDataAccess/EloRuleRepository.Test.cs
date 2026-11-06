@@ -74,4 +74,16 @@ public class EloRuleRepositoryTests
         Assert.IsTrue(_repository.ExistsByNameExcluding("intensiva", slow.Id));
         Assert.IsFalse(_repository.ExistsByNameExcluding("Nueva", slow.Id));
     }
+
+    [TestMethod]
+    public void Should_ReturnRulesOrderedByName_When_GettingAll()
+    {
+        _repository.Add(CreateRule("Zeta rapida", 64));
+        _repository.Add(CreateRule("Alfa lenta", 8));
+
+        var rules = _repository.GetAll();
+
+        CollectionAssert.AreEqual(new[] { "Alfa lenta", "Zeta rapida" },
+            rules.Select(rule => rule.Name).Where(name => name != EloRule.StandardName).ToArray());
+    }
 }
