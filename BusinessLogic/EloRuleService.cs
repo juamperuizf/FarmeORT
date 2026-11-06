@@ -35,7 +35,14 @@ public class EloRuleService(IEloRuleRepository eloRuleRepository) : IEloRuleServ
 
     public (EloRule? Rule, Notification Notification) GetEloRule(Guid id)
     {
-        throw new NotImplementedException();
+        var rule = eloRuleRepository.GetById(id);
+        var notification = new Notification();
+        if(rule is null)
+        {
+            notification.AddError("Elo rule was not found.", NotificationErrorKind.NotFound);
+        }
+
+        return (rule, notification);
     }
 
     public (EloRule? Rule, Notification Notification) UpdateEloRule(Guid id, UpdateEloRuleRequest request)
