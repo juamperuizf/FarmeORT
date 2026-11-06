@@ -7,6 +7,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
+using IDataAccess;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Models;
 using Moq;
+using ServiceFactory;
 using WebApi;
 using WebApi.Controllers;
 
@@ -45,6 +47,23 @@ public class EloRulesControllerTests
         builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_eloRuleService.Object);
 
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+
+    private static WebApplication CreateComposedApplication(IEloRuleRepository repository)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(EloRulesController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
+        builder.Services.AddFarmeOrtServices(
+            "Server=localhost;Database=EloRuleTests;Integrated Security=True;TrustServerCertificate=True",
+            JwtTestHelper.SigningKey);
+        builder.Services.AddSingleton(repository);
         JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
@@ -224,5 +243,26 @@ public class EloRulesControllerTests
             .GetAwaiter().GetResult();
 
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
+    }
+
+    [TestMethod]
+    public void Should_ReturnRulesFromRepository_When_EloRuleDependenciesAreComposed()
+    {
+        var rule = CreateRule();
+        var repository = new Mock<IEloRuleRepository>(MockBehavior.Strict);
+        repository.Setup(r => r.GetAll()).Returns([rule]);
+        using var app = CreateComposedApplication(repository.Object);
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = client.GetAsync("/api/elo-rules").GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<List<EloRuleResponse>>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(rule.Id, response.Single().Id);
+        repository.VerifyAll();
     }
 }
