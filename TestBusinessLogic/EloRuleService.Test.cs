@@ -52,4 +52,18 @@ public class EloRuleServiceTests
         CollectionAssert.AreEqual(rules, result.ToList());
         _eloRuleRepository.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_ReturnRepositoryRule_When_GettingEloRuleById()
+    {
+        var rule = CreateRule();
+        _eloRuleRepository.Setup(r => r.GetById(rule.Id)).Returns(rule);
+        var service = CreateService();
+
+        var (result, notification) = service.GetEloRule(rule.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(rule, result);
+        _eloRuleRepository.VerifyAll();
+    }
 }
