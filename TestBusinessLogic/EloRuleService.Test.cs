@@ -1,0 +1,42 @@
+using BusinessLogic;
+using Domain.Entities;
+using Domain.Shared.Validation;
+using IDataAccess;
+using Models;
+using Moq;
+
+namespace TestBusinessLogic;
+
+[TestClass]
+public class EloRuleServiceTests
+{
+    private readonly Mock<IEloRuleRepository> _eloRuleRepository = new(MockBehavior.Strict);
+
+    private EloRuleService CreateService()
+    {
+        return new EloRuleService(_eloRuleRepository.Object);
+    }
+
+    private static EloRule CreateRule(string name = "Intensiva", int kFactor = 48)
+    {
+        var (rule, _) = EloRule.Create(name, kFactor);
+        Assert.IsNotNull(rule);
+        return rule;
+    }
+
+    [TestMethod]
+    public void Should_AddRuleAndReturnIt_When_DataIsValidAndNameIsFree()
+    {
+        _eloRuleRepository.Setup(r => r.ExistsByName("Intensiva")).Returns(false);
+        _eloRuleRepository.Setup(r => r.Add(It.Is<EloRule>(rule => rule.Name == "Intensiva" && rule.KFactor == 48)));
+        var service = CreateService();
+
+        var (rule, notification) = service.CreateEloRule(new CreateEloRuleRequest("Intensiva", 48));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(rule);
+        Assert.AreEqual("Intensiva", rule.Name);
+        Assert.AreEqual(48, rule.KFactor);
+        _eloRuleRepository.VerifyAll();
+    }
+}
