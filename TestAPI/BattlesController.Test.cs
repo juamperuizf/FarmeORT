@@ -378,8 +378,10 @@ public class BattlesControllerTests
         var actorId = Guid.NewGuid();
         var skillId = Guid.NewGuid();
         var launchedAt = new DateTime(2026, 10, 2, 18, 30, 0, DateTimeKind.Utc);
-        var detail = new BattleDetailResponse(Guid.NewGuid(), 2, new PlayerSummaryResponse("alpha", 1216),
-            new PlayerSummaryResponse("beta", 1184), "Finished", null, "alpha", "Alpha landed the better skills.",
+        var detail = new BattleDetailResponse(Guid.NewGuid(), Guid.NewGuid(), 2,
+            new BattleParticipantResponse(Guid.NewGuid(), "alpha", 1216),
+            new BattleParticipantResponse(Guid.NewGuid(), "beta", 1184), "Finished", null, null, "alpha",
+            "Alpha landed the better skills.",
             16, -16, [new SkillLaunchResponse(1, "alpha", skillId, "Six-Seven", launchedAt)]);
         _battleService.Setup(service => service.GetBattle(actorId, role, detail.Id))
             .Returns((detail, new Notification()));
@@ -401,6 +403,7 @@ public class BattlesControllerTests
         Assert.AreEqual("beta", response.PlayerB.Nickname);
         Assert.AreEqual(1184, response.PlayerB.Elo);
         Assert.AreEqual("Finished", response.Status);
+        Assert.IsNull(response.CurrentPlayerId);
         Assert.IsNull(response.CurrentPlayerNickname);
         Assert.AreEqual("alpha", response.WinnerNickname);
         Assert.AreEqual("Alpha landed the better skills.", response.Comment);

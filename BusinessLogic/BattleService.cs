@@ -203,9 +203,15 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
     private static BattleDetailResponse ToDetailResponse(Battle battle)
     {
         var launches = battle.Launches.OrderBy(launch => launch.TurnNumber).Select(ToLaunchResponse).ToList();
-        return new BattleDetailResponse(battle.Id, battle.Round.Number, ToSummary(battle.PlayerA),
-            ToSummary(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
+        return new BattleDetailResponse(battle.Id, battle.Round.Tournament.Id, battle.Round.Number,
+            ToParticipant(battle.PlayerA), ToParticipant(battle.PlayerB), battle.Status.ToString(),
+            battle.CurrentPlayer?.Id, battle.CurrentPlayer?.Nickname,
             battle.Winner?.Nickname, battle.Comment, battle.EloChangePlayerA, battle.EloChangePlayerB, launches);
+    }
+
+    private static BattleParticipantResponse ToParticipant(User player)
+    {
+        return new BattleParticipantResponse(player.Id, player.Nickname, player.Elo);
     }
 
     private static SkillLaunchResponse ToLaunchResponse(SkillLaunch launch)
