@@ -16,7 +16,7 @@ namespace DataAccess.Migrations
                 table: "Tournaments",
                 type: "uniqueidentifier",
                 nullable: false,
-                defaultValue: new Guid("00000000-0000-0000-0000-000000000000"));
+                defaultValue: new Guid("6f1f2a54-3b0e-4d57-9a38-0c7f4b6f2d11"));
 
             migrationBuilder.CreateTable(
                 name: "EloRules",
