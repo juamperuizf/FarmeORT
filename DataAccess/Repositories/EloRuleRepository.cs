@@ -17,8 +17,8 @@ public class EloRuleRepository(FarmeOrtDbContext context) : IEloRuleRepository
 
     public void Add(EloRule rule)
     {
-        _ = context;
-        throw new NotImplementedException();
+        context.EloRules.Add(rule);
+        context.SaveChanges();
     }
 
     public IReadOnlyList<EloRule> GetAll()
@@ -28,7 +28,7 @@ public class EloRuleRepository(FarmeOrtDbContext context) : IEloRuleRepository
 
     public EloRule? GetById(Guid id)
     {
-        throw new NotImplementedException();
+        return context.EloRules.SingleOrDefault(rule => rule.Id == id);
     }
 
     public void Update(EloRule rule)
