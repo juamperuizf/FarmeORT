@@ -46,6 +46,11 @@
 
       <section class="tournament-detail__panel" aria-labelledby="bracket-title">
         <h2 id="bracket-title" class="tournament-detail__panel-title">Cuadro del torneo</h2>
+        @if (view.role) {
+          <a mat-button [routerLink]="['/tournaments', tournament.id, 'battles']"
+            >Consultar batallas</a
+          >
+        }
         @if (tournament.championNickname; as champion) {
           <p class="tournament-detail__champion">
             Campeón: <strong>{{ champion }}</strong>

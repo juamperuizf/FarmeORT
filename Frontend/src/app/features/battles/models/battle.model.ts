@@ -31,16 +31,25 @@ export interface SkillLaunch {
   launchedAt: string;
 }
 
-export interface BattleDetailResponse {
+export interface BattleResponse {
   id: string;
-  tournamentId: string;
   round: number;
   playerA: BattleParticipant;
   playerB: BattleParticipant;
   status: BattleStatus;
-  currentPlayerId: string | null;
   currentPlayerNickname: string | null;
   winnerNickname: string | null;
+}
+
+export interface BattleFilters {
+  status?: BattleStatus;
+  round?: number;
+  playerId?: string;
+}
+
+export interface BattleDetailResponse extends BattleResponse {
+  tournamentId: string;
+  currentPlayerId: string | null;
   comment: string | null;
   eloChangePlayerA: number | null;
   eloChangePlayerB: number | null;

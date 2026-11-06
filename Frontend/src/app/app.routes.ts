@@ -31,6 +31,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'tournaments/:id/battles',
+    title: 'Batallas del torneo | FarmeORT',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/battles/tournament-battles/tournament-battles.component').then(
+        (module) => module.TournamentBattlesComponent,
+      ),
+  },
+  {
     path: 'tournaments/:id',
     title: 'Detalle del torneo | FarmeORT',
     loadComponent: () =>
