@@ -51,4 +51,14 @@ public class EloRuleRepositoryTests
         Assert.AreEqual("Intensiva", stored.Name);
         Assert.AreEqual(48, stored.KFactor);
     }
+
+    [TestMethod]
+    public void Should_FindRuleByNameIgnoringCase_When_CheckingNameExistence()
+    {
+        _repository.Add(CreateRule("Intensiva"));
+
+        Assert.IsTrue(_repository.ExistsByName("INTENSIVA"));
+        Assert.IsTrue(_repository.ExistsByName("intensiva"));
+        Assert.IsFalse(_repository.ExistsByName("Intensiva 2"));
+    }
 }
