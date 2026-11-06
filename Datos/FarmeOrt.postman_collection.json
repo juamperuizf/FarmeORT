@@ -29190,7 +29190,7 @@
           "response": []
         },
         {
-          "name": "Lanzar skill - turno 1 de 8 (jugador inicial) (200)",
+          "name": "Lanzar skill - turno 1 de 8 (jugador inicial) (201)",
           "event": [
             {
               "listen": "prerequest",
@@ -29211,11 +29211,16 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 200 OK\", function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test(\"Estado HTTP 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
                   "});",
                   "",
                   "const body = pm.response.json();",
+                  "pm.test('Location identifica el lanzamiento creado', function () {",
+                  "    pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "    const battleId = pm.collectionVariables.get('b1Id');",
+                  "    pm.expect(pm.response.headers.get('Location')).to.equal('/api/battles/' + battleId + '/launches/' + body.id);",
+                  "});",
                   "const turn = pm.collectionVariables.get('turnNick');",
                   "const a = pm.collectionVariables.get('b1A');",
                   "const b = pm.collectionVariables.get('b1B');",
@@ -29278,7 +29283,7 @@
           "response": []
         },
         {
-          "name": "Lanzar skill - turno 2 de 8 (rival) (200)",
+          "name": "Lanzar skill - turno 2 de 8 (rival) (201)",
           "event": [
             {
               "listen": "prerequest",
@@ -29299,8 +29304,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 200 OK\", function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test(\"Estado HTTP 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
                   "});",
                   "",
                   "const body = pm.response.json();",
@@ -29441,7 +29446,7 @@
           "response": []
         },
         {
-          "name": "Lanzar skill - turno 3 de 8 (jugador inicial) (200)",
+          "name": "Lanzar skill - turno 3 de 8 (jugador inicial) (201)",
           "event": [
             {
               "listen": "prerequest",
@@ -29462,8 +29467,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 200 OK\", function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test(\"Estado HTTP 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
                   "});",
                   "",
                   "const body = pm.response.json();",
@@ -29529,7 +29534,7 @@
           "response": []
         },
         {
-          "name": "Lanzar skill - turno 4 de 8 (rival) (200)",
+          "name": "Lanzar skill - turno 4 de 8 (rival) (201)",
           "event": [
             {
               "listen": "prerequest",
@@ -29550,8 +29555,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 200 OK\", function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test(\"Estado HTTP 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
                   "});",
                   "",
                   "const body = pm.response.json();",
@@ -29617,7 +29622,7 @@
           "response": []
         },
         {
-          "name": "Lanzar skill - turno 5 de 8 (jugador inicial) (200)",
+          "name": "Lanzar skill - turno 5 de 8 (jugador inicial) (201)",
           "event": [
             {
               "listen": "prerequest",
@@ -29638,8 +29643,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 200 OK\", function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test(\"Estado HTTP 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
                   "});",
                   "",
                   "const body = pm.response.json();",
@@ -29705,7 +29710,7 @@
           "response": []
         },
         {
-          "name": "Lanzar skill - turno 6 de 8 (rival) (200)",
+          "name": "Lanzar skill - turno 6 de 8 (rival) (201)",
           "event": [
             {
               "listen": "prerequest",
@@ -29726,8 +29731,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 200 OK\", function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test(\"Estado HTTP 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
                   "});",
                   "",
                   "const body = pm.response.json();",
@@ -29868,7 +29873,7 @@
           "response": []
         },
         {
-          "name": "Lanzar skill - turno 7 de 8 (jugador inicial) (200)",
+          "name": "Lanzar skill - turno 7 de 8 (jugador inicial) (201)",
           "event": [
             {
               "listen": "prerequest",
@@ -29889,8 +29894,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 200 OK\", function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test(\"Estado HTTP 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
                   "});",
                   "",
                   "const body = pm.response.json();",
@@ -29956,7 +29961,7 @@
           "response": []
         },
         {
-          "name": "Lanzar skill - turno 8 de 8 (rival) (200)",
+          "name": "Lanzar skill - turno 8 de 8 (rival) (201)",
           "event": [
             {
               "listen": "prerequest",
@@ -29977,8 +29982,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Estado HTTP 200 OK\", function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test(\"Estado HTTP 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
                   "});",
                   "",
                   "const body = pm.response.json();",
