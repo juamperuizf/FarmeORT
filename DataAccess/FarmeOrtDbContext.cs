@@ -13,6 +13,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     public DbSet<Round> Rounds => Set<Round>();
     public DbSet<Battle> Battles => Set<Battle>();
     public DbSet<SkillLaunch> SkillLaunches => Set<SkillLaunch>();
+    public DbSet<EloRule> EloRules => Set<EloRule>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
