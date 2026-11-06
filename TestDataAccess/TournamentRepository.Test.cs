@@ -399,6 +399,17 @@ public class TournamentRepositoryTests
         Assert.IsNotNull(found.Champion);
         Assert.AreEqual(player.Id, found.Champion.Id);
     }
+
+    [TestMethod]
+    public void Should_RejectTournament_When_EloRuleDoesNotExist()
+    {
+        var organizer = AddOrganizer();
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer, Guid.NewGuid());
+        Assert.IsNotNull(tournament);
+
+        Assert.ThrowsExactly<DbUpdateException>(() => _repository.Add(tournament));
+    }
 }
 
 [TestClass]
