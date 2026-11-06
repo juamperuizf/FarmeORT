@@ -513,6 +513,24 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
+    public void Should_ReturnParticipantIds_When_ListingBattlesOfTournament()
+    {
+        var (battle, player) = ArrangeBattleConsultedByParticipant();
+        using var app = CreateComposedApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, player.Id);
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"/api/battles?tournamentId={battle.Round.Tournament.Id}&round=1");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var summary = ReadBody<JsonElement>(result)[0];
+        Assert.AreEqual(battle.PlayerA.Id, summary.GetProperty("playerA").GetProperty("id").GetGuid());
+        Assert.AreEqual(battle.PlayerB.Id, summary.GetProperty("playerB").GetProperty("id").GetGuid());
+    }
+
+    [TestMethod]
     public void Should_ReturnBattlesAndDetailToParticipant_When_BattleDependenciesAreComposed()
     {
         var (battle, player) = ArrangeBattleConsultedByParticipant();
