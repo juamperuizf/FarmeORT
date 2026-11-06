@@ -98,9 +98,16 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, organizerNotification);
         }
 
+        if(request.EloRuleId is not null && eloRuleRepository.GetById(request.EloRuleId.Value) is null)
+        {
+            var ruleNotification = new Notification();
+            ruleNotification.AddError("Elo rule must reference an existing rule.");
+            return (null, ruleNotification);
+        }
+
         var acceptedCount = enrollmentRepository.CountAccepted(id);
         var notification = tournament.Update(request.Name, request.Description, request.StartDate,
-            request.EndDate, request.Capacity, organizer, acceptedCount);
+            request.EndDate, request.Capacity, organizer, acceptedCount, request.EloRuleId);
 
         if(notification.HasErrors)
         {
