@@ -49,9 +49,15 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         }
 
         var eloRule = eloRuleRepository.GetById(battle.Round.Tournament.EloRuleId);
+        if(eloRule is null)
+        {
+            notification.AddError("The Elo rule of the tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
         var playerAOldElo = battle.PlayerA.Elo;
         var playerBOldElo = battle.PlayerB.Elo;
-        var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser, eloRule!.KFactor);
+        var (winnerElo, loserElo) = eloCalculator.Calculate(winner, loser, eloRule.KFactor);
         var playerANewElo = winner.Id == battle.PlayerA.Id ? winnerElo : loserElo;
         var playerBNewElo = winner.Id == battle.PlayerB.Id ? winnerElo : loserElo;
         var playerAChange = playerANewElo - playerAOldElo;
