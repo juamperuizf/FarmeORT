@@ -200,6 +200,71 @@ public class BattleRepositoryTests
         Assert.AreEqual(0, context.ChangeTracker.Entries().Count());
     }
 
+    [TestMethod]
+    public void Should_FilterOwnPendingTurnsAcrossTournaments_When_MyTurnIsRequested()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        SeedTwoRoundTournament(context, "OTHER", "unrelated");
+        var player = CreateUser("turnPlayer", Role.Player);
+        var organizer = CreateUser("turnOrganizer", Role.Organizer);
+        var first = SeedRoundForPlayer(context, "FIRST", organizer, player, true);
+        var second = SeedRoundForPlayer(context, "SECOND", organizer, player, true);
+        var waiting = SeedRoundForPlayer(context, "WAITING", organizer, player, false);
+        var finished = SeedRoundForPlayer(context, "FINISH", organizer, player, true);
+        var cancelled = SeedRoundForPlayer(context, "CANCEL", organizer, player, true);
+        var winner = finished.PlayerA.Id == player.Id ? finished.PlayerB : finished.PlayerA;
+        Assert.IsFalse(finished.Resolve(winner.Id, "The opponent won the battle by decision.", 0, 0).HasErrors);
+        var enrollment = finished.Round.Tournament.Enrollments.Single(item => item.Player.Id == player.Id);
+        Assert.IsFalse(enrollment.Eliminate().HasErrors);
+        var cancelledTournament = cancelled.Round.Tournament;
+        Assert.IsFalse(cancelledTournament.Cancel(cancelledTournament.Enrollments).HasErrors);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        var repository = new BattleRepository(context);
+
+        var turns = repository.GetByParticipant(player.Id, true);
+        var all = repository.GetByParticipant(player.Id, false);
+
+        CollectionAssert.AreEquivalent(new[] { first.Id, second.Id }, turns.Select(battle => battle.Id).ToArray());
+        CollectionAssert.AreEquivalent(new[] { first.Id, second.Id, waiting.Id, finished.Id },
+            all.Select(battle => battle.Id).ToArray());
+        Assert.AreEqual(2, turns.Select(battle => battle.Round.Tournament.Id).Distinct().Count());
+        Assert.IsFalse(context.ChangeTracker.Entries().Any());
+    }
+
+    private static Battle SeedRoundForPlayer(FarmeOrtDbContext context, string code, User organizer, User player,
+        bool starts)
+    {
+        var tournament = Tournament.Create(code, $"Tournament {code}", "Tournament for the battle turns test",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament;
+        Assert.IsNotNull(tournament);
+        List<User> players = [player, .. Enumerable.Range(1, 3).Select(i => CreateUser($"{code}{i}", Role.Player))];
+        foreach(var participant in players)
+        {
+            Assert.IsNotNull(Enrollment.Create(participant, tournament, DateTime.UtcNow, false,
+                tournament.AcceptedEnrollmentsCount, []).Enrollment);
+        }
+
+        var matchmaking = new EloDescendingPairing();
+        var selector = new Mock<IRandomPlayerSelector>(MockBehavior.Strict);
+        foreach(var pair in matchmaking.Pair(players))
+        {
+            var chosen = (pair.PlayerA.Id == player.Id && !starts) || (pair.PlayerB.Id == player.Id && starts)
+                ? pair.PlayerB
+                : pair.PlayerA;
+            selector.Setup(random => random.Select(pair.PlayerA, pair.PlayerB)).Returns(chosen);
+        }
+
+        var round = tournament.GenerateRound(players, matchmaking, selector.Object).Round!;
+        context.Rounds.Add(round);
+        context.Enrollments.AddRange(tournament.Enrollments);
+        return round.Battles.Single(battle => battle.PlayerA.Id == player.Id || battle.PlayerB.Id == player.Id);
+    }
+
     private sealed record SeededTournament(Guid TournamentId, IReadOnlyList<Guid> BattleIds,
         IReadOnlyList<Guid> FirstRoundBattleIds, Guid SecondRoundBattleId, IReadOnlyList<Guid> FirstRoundWinnerIds);
 

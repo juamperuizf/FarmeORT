@@ -46,13 +46,21 @@
 
       <section class="tournament-detail__panel" aria-labelledby="bracket-title">
         <h2 id="bracket-title" class="tournament-detail__panel-title">Cuadro del torneo</h2>
+        @if (view.role) {
+          <a mat-button [routerLink]="['/tournaments', tournament.id, 'battles']"
+            >Consultar batallas</a
+          >
+        }
         @if (tournament.championNickname; as champion) {
           <p class="tournament-detail__champion">
             Campeón: <strong>{{ champion }}</strong>
           </p>
         }
         @if (tournament.rounds.length) {
-          <app-tournament-bracket [rounds]="tournament.rounds" />
+          <app-tournament-bracket
+            [rounds]="tournament.rounds"
+            (battleSelected)="openBattle($event)"
+          />
         } @else {
           <p class="tournament-detail__hint">
             El cuadro aparece cuando el organizador genera la primera ronda.

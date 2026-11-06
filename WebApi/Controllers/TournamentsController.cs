@@ -125,7 +125,8 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     private static RoundResponse ToRoundResponse(Round round)
     {
         return new RoundResponse(round.Number, round.Battles.Select(battle => new BattleSummaryResponse(battle.Id,
-            battle.PlayerA.Nickname, battle.PlayerB.Nickname, battle.Winner?.Nickname)).ToList());
+            battle.PlayerA.Nickname, battle.PlayerB.Nickname, battle.Winner?.Nickname, battle.Status.ToString()))
+            .ToList());
     }
 
     private static SkillResponse ToSkillResponse(Skill skill)

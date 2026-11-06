@@ -53,6 +53,15 @@
             <span class="app-shell__link-number" aria-hidden="true">04</span> Mis skills
             <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
           </a>
+          <a
+            routerLink="/battle-turns"
+            routerLinkActive="app-shell__link--active"
+            ariaCurrentWhenActive="page"
+            class="app-shell__link"
+          >
+            <span class="app-shell__link-number" aria-hidden="true">05</span> Mis turnos
+            <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
+          </a>
         }
         @if (session.role === roles.Administrator) {
           <a
@@ -72,7 +81,7 @@
           class="app-shell__link"
         >
           <span class="app-shell__link-number" aria-hidden="true">{{
-            session.role === roles.Organizer ? '04' : '05'
+            session.role === roles.Player ? '06' : session.role === roles.Organizer ? '04' : '05'
           }}</span>
           {{ session.role === roles.Player ? 'Mis inscripciones' : 'Inscripciones' }}
           <span class="app-shell__link-arrow" aria-hidden="true">↗</span>

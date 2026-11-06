@@ -18,13 +18,15 @@
       <h3 class="bracket__round" [style.left.px]="header.x">{{ header.label }}</h3>
     }
     @for (match of layout().matches; track match.id) {
-      <article
+      <button
+        type="button"
         class="bracket__match"
         [style.left.px]="match.x"
         [style.top.px]="match.y"
         [attr.aria-label]="match.label"
+        (click)="battleSelected.emit(match.id)"
       >
-        <div
+        <span
           class="bracket__player"
           [class.bracket__player--winner]="match.winner === match.playerA"
         >
@@ -32,10 +34,10 @@
           @if (match.winner === match.playerA) {
             <span class="bracket__tag">Ganador</span>
           } @else if (!match.winner) {
-            <span class="bracket__tag">Pendiente</span>
+            <span class="bracket__tag">{{ match.unresolvedLabel }}</span>
           }
-        </div>
-        <div
+        </span>
+        <span
           class="bracket__player"
           [class.bracket__player--winner]="match.winner === match.playerB"
         >
@@ -43,8 +45,8 @@
           @if (match.winner === match.playerB) {
             <span class="bracket__tag">Ganador</span>
           }
-        </div>
-      </article>
+        </span>
+      </button>
     }
   </div>
 </div>

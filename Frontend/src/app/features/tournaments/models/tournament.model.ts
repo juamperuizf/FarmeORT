@@ -1,4 +1,5 @@
 import { SkillResponse } from '../../skills/models/skill.model';
+import type { BattleStatus } from '../../battles/models/battle.model';
 
 export type TournamentStatus = 'Open' | 'InProgress' | 'Finished' | 'Cancelled';
 
@@ -28,6 +29,7 @@ export interface BattleSummaryResponse {
   playerANickname: string;
   playerBNickname: string;
   winnerNickname: string | null;
+  status: BattleStatus;
 }
 
 export interface RoundResponse {

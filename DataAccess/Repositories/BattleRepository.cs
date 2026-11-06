@@ -51,6 +51,27 @@ public class BattleRepository(FarmeOrtDbContext context) : IBattleRepository
         return battles.OrderBy(battle => battle.Round.Number).ThenBy(battle => battle.Id).ToList();
     }
 
+    public IReadOnlyList<Battle> GetByParticipant(Guid playerId, bool myTurn)
+    {
+        var battles = context.Battles.AsNoTracking()
+            .Include(battle => battle.PlayerA)
+            .Include(battle => battle.PlayerB)
+            .Include(battle => battle.CurrentPlayer)
+            .Include(battle => battle.Round).ThenInclude(round => round.Tournament)
+            .Where(battle => battle.PlayerA.Id == playerId || battle.PlayerB.Id == playerId)
+            .Where(battle => battle.Round.Tournament.Enrollments.Any(enrollment => enrollment.Player.Id == playerId
+                && (enrollment.Status == EnrollmentStatus.Accepted || enrollment.Status == EnrollmentStatus.Eliminated)));
+
+        if(myTurn)
+        {
+            battles = battles.Where(battle => battle.Status == BattleStatus.Pending
+                && battle.CurrentPlayer != null && battle.CurrentPlayer.Id == playerId);
+        }
+
+        return battles.OrderBy(battle => battle.Round.Tournament.Name)
+            .ThenBy(battle => battle.Round.Number).ThenBy(battle => battle.Id).ToList();
+    }
+
     public IReadOnlyList<Battle> GetUnresolvedByPlayerId(Guid playerId)
     {
         return context.Battles.AsNoTracking()

@@ -101,6 +101,18 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         return (battles.Select(ToResponse).ToList(), notification);
     }
 
+    public IReadOnlyList<MyBattleResponse> GetMyBattles(Guid playerId, bool myTurn)
+    {
+        return battleRepository.GetByParticipant(playerId, myTurn)
+            .Select(battle =>
+            {
+                var opponent = battle.PlayerA.Id == playerId ? battle.PlayerB : battle.PlayerA;
+                var isMyTurn = battle.Status == BattleStatus.Pending && battle.CurrentPlayer?.Id == playerId;
+                return new MyBattleResponse(battle.Id, battle.Round.Tournament.Name, battle.Round.Number,
+                    opponent.Nickname, battle.Status.ToString(), isMyTurn);
+            }).ToList();
+    }
+
     public (BattleDetailResponse? Battle, Notification Notification) GetBattle(Guid actorId, Role actorRole,
         Guid battleId)
     {
@@ -153,7 +165,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         }
 
         battleRepository.AddLaunch(launch!);
-        return (new LaunchSkillResponse(launch!.TurnNumber, battle.Status.ToString(),
+        return (new LaunchSkillResponse(launch!.Id, launch.TurnNumber, battle.Status.ToString(),
             battle.CurrentPlayer?.Nickname), notification);
     }
 
@@ -203,26 +215,27 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
     private static BattleDetailResponse ToDetailResponse(Battle battle)
     {
         var launches = battle.Launches.OrderBy(launch => launch.TurnNumber).Select(ToLaunchResponse).ToList();
-        return new BattleDetailResponse(battle.Id, battle.Round.Number, ToSummary(battle.PlayerA),
-            ToSummary(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
+        return new BattleDetailResponse(battle.Id, battle.Round.Tournament.Id, battle.Round.Number,
+            ToParticipant(battle.PlayerA), ToParticipant(battle.PlayerB), battle.Status.ToString(),
+            battle.CurrentPlayer?.Id, battle.CurrentPlayer?.Nickname,
             battle.Winner?.Nickname, battle.Comment, battle.EloChangePlayerA, battle.EloChangePlayerB, launches);
+    }
+
+    private static BattleParticipantResponse ToParticipant(User player)
+    {
+        return new BattleParticipantResponse(player.Id, player.Nickname, player.Elo);
     }
 
     private static SkillLaunchResponse ToLaunchResponse(SkillLaunch launch)
     {
-        return new SkillLaunchResponse(launch.TurnNumber, launch.Player.Nickname, launch.Skill.Id,
+        return new SkillLaunchResponse(launch.Id, launch.TurnNumber, launch.Player.Nickname, launch.Skill.Id,
             launch.Skill.Name, launch.LaunchedAt);
     }
 
     private static BattleResponse ToResponse(Battle battle)
     {
-        return new BattleResponse(battle.Id, battle.Round.Number, ToSummary(battle.PlayerA),
-            ToSummary(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
+        return new BattleResponse(battle.Id, battle.Round.Number, ToParticipant(battle.PlayerA),
+            ToParticipant(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
             battle.Winner?.Nickname);
-    }
-
-    private static PlayerSummaryResponse ToSummary(User player)
-    {
-        return new PlayerSummaryResponse(player.Nickname, player.Elo);
     }
 }

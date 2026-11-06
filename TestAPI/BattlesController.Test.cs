@@ -27,7 +27,7 @@ namespace TestAPI;
 public class BattlesControllerTests
 {
     private readonly Mock<IBattleService> _battleService = new();
-    private readonly Mock<IBattleRepository> _battleRepository = new();
+    private readonly Mock<IBattleRepository> _battleRepository = new(MockBehavior.Strict);
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
 
@@ -199,14 +199,15 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
-    public void Should_ReturnLaunchResult_When_PlayerPostsDeclaredSkill()
+    public void Should_ReturnCreatedWithLocation_When_PlayerPostsDeclaredSkill()
     {
         var playerId = Guid.NewGuid();
         var battleId = Guid.NewGuid();
         var skillId = Guid.NewGuid();
+        var launchId = Guid.NewGuid();
         _battleService.Setup(service => service.LaunchSkill(playerId, battleId,
                 It.Is<LaunchSkillRequest>(request => request.SkillId == skillId)))
-            .Returns((new LaunchSkillResponse(1, "Pending", "secondPlayer"), new Notification()));
+            .Returns((new LaunchSkillResponse(launchId, 1, "Pending", "secondPlayer"), new Notification()));
         using var app = CreateApplication();
         app.Start();
         using var client = CreateAuthenticatedClient(app, playerId);
@@ -217,10 +218,12 @@ public class BattlesControllerTests
 
         using var result = client.Send(request);
 
-        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        Assert.AreEqual($"/api/battles/{battleId}/launches/{launchId}", result.Headers.Location?.OriginalString);
         var response = JsonSerializer.Deserialize<LaunchSkillResponse>(result.Content.ReadAsStream(),
             JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
+        Assert.AreEqual(launchId, response.Id);
         Assert.AreEqual(1, response.TurnNumber);
         Assert.AreEqual("Pending", response.BattleStatus);
         Assert.AreEqual("secondPlayer", response.NextPlayerNickname);
@@ -258,6 +261,52 @@ public class BattlesControllerTests
     }
 
     [TestMethod]
+    [DataRow("?myTurn=true", true)]
+    [DataRow("?myTurn=false", false)]
+    [DataRow("", false)]
+    public void Should_ReturnMyBattlesWithTurnFilter_When_PlayerConsultsOwnCollection(string query, bool myTurn)
+    {
+        var battle = CreateBattle();
+        var player = battle.CurrentPlayer!;
+        var opponent = battle.PlayerA.Id == player.Id ? battle.PlayerB : battle.PlayerA;
+        _battleRepository.Setup(repository => repository.GetByParticipant(player.Id, myTurn)).Returns([battle]);
+        using var app = CreateComposedApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, player.Id);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/me/battles{query}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var turn = ReadBody<JsonElement>(result)[0];
+        Assert.AreEqual(battle.Id, turn.GetProperty("id").GetGuid());
+        Assert.AreEqual(battle.Round.Tournament.Name, turn.GetProperty("tournamentName").GetString());
+        Assert.AreEqual(battle.Round.Number, turn.GetProperty("round").GetInt32());
+        Assert.AreEqual(opponent.Nickname, turn.GetProperty("opponentNickname").GetString());
+        Assert.IsTrue(turn.GetProperty("isMyTurn").GetBoolean());
+        _battleRepository.VerifyAll();
+    }
+
+    [TestMethod]
+    [DataRow(null, HttpStatusCode.Unauthorized)]
+    [DataRow(Role.Organizer, HttpStatusCode.Forbidden)]
+    [DataRow(Role.Administrator, HttpStatusCode.Forbidden)]
+    public void Should_RejectMyBattlesQuery_When_ActorIsNotAnAuthenticatedPlayer(Role? role, HttpStatusCode status)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = role is null
+            ? new HttpClient { BaseAddress = new Uri(app.Urls.Single()) }
+            : CreateAuthenticatedClient(app, Guid.NewGuid(), role.Value);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/me/battles?myTurn=true");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(status, result.StatusCode);
+        _battleService.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void Should_ReturnUnauthorized_When_BattlesQueryTokenIsMissing()
     {
         using var app = CreateApplication();
@@ -280,8 +329,8 @@ public class BattlesControllerTests
         var actorId = Guid.NewGuid();
         var tournamentId = Guid.NewGuid();
         var playerId = Guid.NewGuid();
-        var battle = new BattleResponse(Guid.NewGuid(), 1, new PlayerSummaryResponse("alpha", 1250),
-            new PlayerSummaryResponse("beta", 1150), "Pending", "alpha", null);
+        var battle = new BattleResponse(Guid.NewGuid(), 1, new BattleParticipantResponse(playerId, "alpha", 1250),
+            new BattleParticipantResponse(Guid.NewGuid(), "beta", 1150), "Pending", "alpha", null);
         _battleService.Setup(service => service.GetBattles(actorId, role, It.Is<GetBattlesQuery>(query =>
                 query.TournamentId == tournamentId && query.Status == "Pending" && query.Round == 1
                 && query.PlayerId == playerId)))
@@ -378,9 +427,11 @@ public class BattlesControllerTests
         var actorId = Guid.NewGuid();
         var skillId = Guid.NewGuid();
         var launchedAt = new DateTime(2026, 10, 2, 18, 30, 0, DateTimeKind.Utc);
-        var detail = new BattleDetailResponse(Guid.NewGuid(), 2, new PlayerSummaryResponse("alpha", 1216),
-            new PlayerSummaryResponse("beta", 1184), "Finished", null, "alpha", "Alpha landed the better skills.",
-            16, -16, [new SkillLaunchResponse(1, "alpha", skillId, "Six-Seven", launchedAt)]);
+        var detail = new BattleDetailResponse(Guid.NewGuid(), Guid.NewGuid(), 2,
+            new BattleParticipantResponse(Guid.NewGuid(), "alpha", 1216),
+            new BattleParticipantResponse(Guid.NewGuid(), "beta", 1184), "Finished", null, null, "alpha",
+            "Alpha landed the better skills.",
+            16, -16, [new SkillLaunchResponse(Guid.NewGuid(), 1, "alpha", skillId, "Six-Seven", launchedAt)]);
         _battleService.Setup(service => service.GetBattle(actorId, role, detail.Id))
             .Returns((detail, new Notification()));
         using var app = CreateApplication();
@@ -401,12 +452,14 @@ public class BattlesControllerTests
         Assert.AreEqual("beta", response.PlayerB.Nickname);
         Assert.AreEqual(1184, response.PlayerB.Elo);
         Assert.AreEqual("Finished", response.Status);
+        Assert.IsNull(response.CurrentPlayerId);
         Assert.IsNull(response.CurrentPlayerNickname);
         Assert.AreEqual("alpha", response.WinnerNickname);
         Assert.AreEqual("Alpha landed the better skills.", response.Comment);
         Assert.AreEqual(16, response.EloChangePlayerA);
         Assert.AreEqual(-16, response.EloChangePlayerB);
         var launch = response.Launches.Single();
+        Assert.AreEqual(detail.Launches.Single().Id, launch.Id);
         Assert.AreEqual(1, launch.TurnNumber);
         Assert.AreEqual("alpha", launch.PlayerNickname);
         Assert.AreEqual(skillId, launch.SkillId);
@@ -438,6 +491,43 @@ public class BattlesControllerTests
         using var responseBody = new StreamReader(result.Content.ReadAsStream());
         StringAssert.Contains(responseBody.ReadToEnd(), "Expected battle detail failure.");
         _battleService.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_ReturnParticipantIdsAndCurrentTurn_When_GettingBattleDetail()
+    {
+        var (battle, player) = ArrangeBattleConsultedByParticipant();
+        using var app = CreateComposedApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, player.Id);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/battles/{battle.Id}");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var detail = ReadBody<JsonElement>(result);
+        Assert.AreEqual(battle.Round.Tournament.Id, detail.GetProperty("tournamentId").GetGuid());
+        Assert.AreEqual(battle.PlayerA.Id, detail.GetProperty("playerA").GetProperty("id").GetGuid());
+        Assert.AreEqual(battle.PlayerB.Id, detail.GetProperty("playerB").GetProperty("id").GetGuid());
+        Assert.AreEqual(battle.CurrentPlayer!.Id, detail.GetProperty("currentPlayerId").GetGuid());
+    }
+
+    [TestMethod]
+    public void Should_ReturnParticipantIds_When_ListingBattlesOfTournament()
+    {
+        var (battle, player) = ArrangeBattleConsultedByParticipant();
+        using var app = CreateComposedApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, player.Id);
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"/api/battles?tournamentId={battle.Round.Tournament.Id}&round=1");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var summary = ReadBody<JsonElement>(result)[0];
+        Assert.AreEqual(battle.PlayerA.Id, summary.GetProperty("playerA").GetProperty("id").GetGuid());
+        Assert.AreEqual(battle.PlayerB.Id, summary.GetProperty("playerB").GetProperty("id").GetGuid());
     }
 
     [TestMethod]

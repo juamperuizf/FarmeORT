@@ -1,0 +1,68 @@
+<section class="tournament-battles" aria-labelledby="tournament-battles-title">
+  <h1 id="tournament-battles-title">Batallas del torneo</h1>
+  @if (view$ | async; as view) {
+    <a mat-button [routerLink]="['/tournaments', view.tournamentId]">Volver al torneo</a>
+    @if (view.options; as options) {
+      <form class="tournament-battles__filters" (ngSubmit)="search()" aria-label="Filtrar batallas">
+        <mat-form-field>
+          <mat-label>Estado</mat-label>
+          <mat-select name="status" [(ngModel)]="status">
+            <mat-option value="">Todos</mat-option>
+            @for (status of statuses; track status) {
+              <mat-option [value]="status">{{ statusLabels[status] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Ronda</mat-label>
+          <mat-select name="round" [(ngModel)]="round">
+            <mat-option value="">Todas</mat-option>
+            @for (round of options.rounds; track round) {
+              <mat-option [value]="round">{{ round }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Jugador</mat-label>
+          <mat-select name="playerId" [(ngModel)]="playerId">
+            <mat-option value="">Todos</mat-option>
+            @for (player of options.players; track player.id) {
+              <mat-option [value]="player.id">{{ player.nickname }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <div class="tournament-battles__actions">
+          <button mat-flat-button type="submit">Filtrar</button>
+          <button mat-button type="button" (click)="clear()">Limpiar</button>
+        </div>
+      </form>
+    }
+    @if (view.loading || view.error || !view.data.length) {
+      <app-query-status
+        [loading]="view.loading"
+        [error]="view.error"
+        emptyMessage="No hay batallas para esta consulta."
+        (retry)="retry(view.options)"
+      />
+    } @else {
+      <ul class="tournament-battles__list">
+        @for (battle of view.data; track battle.id) {
+          <li class="tournament-battles__battle">
+            <div>
+              <strong>{{ battle.playerA.nickname }} vs. {{ battle.playerB.nickname }}</strong>
+              <p>{{ battle.playerA.elo }} ELO · {{ battle.playerB.elo }} ELO</p>
+              <p>Ronda {{ battle.round }} · {{ statusLabels[battle.status] }}</p>
+              @if (battle.currentPlayerNickname) {
+                <p>Turno de {{ battle.currentPlayerNickname }}</p>
+              }
+              @if (battle.winnerNickname) {
+                <p>Ganó {{ battle.winnerNickname }}</p>
+              }
+            </div>
+            <a mat-stroked-button [routerLink]="['/battles', battle.id]">Ver batalla</a>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

@@ -172,7 +172,8 @@ public class BattleServiceTests
         Assert.AreEqual(battle.PlayerA.Id == player.Id ? battle.PlayerB.Nickname : battle.PlayerA.Nickname,
             response.NextPlayerNickname);
         _battles.Verify(repository => repository.AddLaunch(It.Is<SkillLaunch>(launch =>
-            launch.TurnNumber == 1 && launch.Player.Id == player.Id && launch.Skill.Id == skill.Id)), Times.Once);
+            launch.Id == response.Id && launch.TurnNumber == 1 && launch.Player.Id == player.Id
+            && launch.Skill.Id == skill.Id)), Times.Once);
     }
 
     [TestMethod]

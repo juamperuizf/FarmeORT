@@ -31,11 +31,38 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'tournaments/:id/battles',
+    title: 'Batallas del torneo | FarmeORT',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/battles/tournament-battles/tournament-battles.component').then(
+        (module) => module.TournamentBattlesComponent,
+      ),
+  },
+  {
     path: 'tournaments/:id',
     title: 'Detalle del torneo | FarmeORT',
     loadComponent: () =>
       import('./features/tournaments/tournament-detail/tournament-detail.component').then(
         (module) => module.TournamentDetailComponent,
+      ),
+  },
+  {
+    path: 'battle-turns',
+    title: 'Mis turnos | FarmeORT',
+    canActivate: [roleGuard(UserRole.Player)],
+    loadComponent: () =>
+      import('./features/battles/battle-turns/battle-turns.component').then(
+        (module) => module.BattleTurnsComponent,
+      ),
+  },
+  {
+    path: 'battles/:id',
+    title: 'Batalla | FarmeORT',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/battles/battle-detail/battle-detail.component').then(
+        (module) => module.BattleDetailComponent,
       ),
   },
   {

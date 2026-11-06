@@ -1,18 +1,23 @@
 namespace Models;
 
-public class BattleDetailResponse(Guid id, int round, PlayerSummaryResponse playerA, PlayerSummaryResponse playerB,
-    string status, string? currentPlayerNickname, string? winnerNickname, string? comment, int? eloChangePlayerA,
-    int? eloChangePlayerB, IReadOnlyList<SkillLaunchResponse> launches)
+public class BattleDetailResponse(Guid id, Guid tournamentId, int round, BattleParticipantResponse playerA,
+    BattleParticipantResponse playerB, string status, Guid? currentPlayerId, string? currentPlayerNickname,
+    string? winnerNickname, string? comment, int? eloChangePlayerA, int? eloChangePlayerB,
+    IReadOnlyList<SkillLaunchResponse> launches)
 {
     public Guid Id { get; } = id;
 
+    public Guid TournamentId { get; } = tournamentId;
+
     public int Round { get; } = round;
 
-    public PlayerSummaryResponse PlayerA { get; } = playerA;
+    public BattleParticipantResponse PlayerA { get; } = playerA;
 
-    public PlayerSummaryResponse PlayerB { get; } = playerB;
+    public BattleParticipantResponse PlayerB { get; } = playerB;
 
     public string Status { get; } = status;
+
+    public Guid? CurrentPlayerId { get; } = currentPlayerId;
 
     public string? CurrentPlayerNickname { get; } = currentPlayerNickname;
 

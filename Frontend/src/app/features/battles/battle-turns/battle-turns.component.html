@@ -1,0 +1,32 @@
+<section class="battle-turns" aria-labelledby="battle-turns-title">
+  <header>
+    <h1 id="battle-turns-title">Mis turnos</h1>
+    <p>Batallas de tus torneos en las que te toca lanzar una skill.</p>
+  </header>
+
+  @if (state$ | async; as state) {
+    @if (state.loading || state.error || !state.data.length) {
+      <app-query-status
+        [loading]="state.loading"
+        [error]="state.error"
+        emptyMessage="Por ahora no tenés turnos pendientes."
+        (retry)="refresh()"
+      />
+    } @else {
+      <ul class="battle-turns__list">
+        @for (battle of state.data; track battle.id) {
+          <li class="battle-turns__item">
+            <div>
+              <strong>{{ battle.tournamentName }}</strong>
+              <p>Ronda {{ battle.round }} · vs. {{ battle.opponentNickname }}</p>
+            </div>
+            <a mat-stroked-button [routerLink]="['/battles', battle.id]">Ver batalla</a>
+          </li>
+        }
+      </ul>
+    }
+    @if (!state.loading && !state.error) {
+      <button mat-button type="button" (click)="refresh()">Actualizar turnos</button>
+    }
+  }
+</section>
