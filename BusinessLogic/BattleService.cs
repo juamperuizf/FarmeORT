@@ -234,13 +234,8 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
 
     private static BattleResponse ToResponse(Battle battle)
     {
-        return new BattleResponse(battle.Id, battle.Round.Number, ToSummary(battle.PlayerA),
-            ToSummary(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
+        return new BattleResponse(battle.Id, battle.Round.Number, ToParticipant(battle.PlayerA),
+            ToParticipant(battle.PlayerB), battle.Status.ToString(), battle.CurrentPlayer?.Nickname,
             battle.Winner?.Nickname);
-    }
-
-    private static PlayerSummaryResponse ToSummary(User player)
-    {
-        return new PlayerSummaryResponse(player.Nickname, player.Elo);
     }
 }

@@ -1,15 +1,15 @@
 namespace Models;
 
-public class BattleResponse(Guid id, int round, PlayerSummaryResponse playerA, PlayerSummaryResponse playerB,
+public class BattleResponse(Guid id, int round, BattleParticipantResponse playerA, BattleParticipantResponse playerB,
     string status, string? currentPlayerNickname, string? winnerNickname)
 {
     public Guid Id { get; } = id;
 
     public int Round { get; } = round;
 
-    public PlayerSummaryResponse PlayerA { get; } = playerA;
+    public BattleParticipantResponse PlayerA { get; } = playerA;
 
-    public PlayerSummaryResponse PlayerB { get; } = playerB;
+    public BattleParticipantResponse PlayerB { get; } = playerB;
 
     public string Status { get; } = status;
 

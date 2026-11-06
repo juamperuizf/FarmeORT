@@ -329,8 +329,8 @@ public class BattlesControllerTests
         var actorId = Guid.NewGuid();
         var tournamentId = Guid.NewGuid();
         var playerId = Guid.NewGuid();
-        var battle = new BattleResponse(Guid.NewGuid(), 1, new PlayerSummaryResponse("alpha", 1250),
-            new PlayerSummaryResponse("beta", 1150), "Pending", "alpha", null);
+        var battle = new BattleResponse(Guid.NewGuid(), 1, new BattleParticipantResponse(playerId, "alpha", 1250),
+            new BattleParticipantResponse(Guid.NewGuid(), "beta", 1150), "Pending", "alpha", null);
         _battleService.Setup(service => service.GetBattles(actorId, role, It.Is<GetBattlesQuery>(query =>
                 query.TournamentId == tournamentId && query.Status == "Pending" && query.Round == 1
                 && query.PlayerId == playerId)))
