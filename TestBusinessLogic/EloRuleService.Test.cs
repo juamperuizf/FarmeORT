@@ -39,4 +39,17 @@ public class EloRuleServiceTests
         Assert.AreEqual(48, rule.KFactor);
         _eloRuleRepository.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_ReturnRepositoryRules_When_GettingEloRules()
+    {
+        var rules = new List<EloRule> { CreateRule("Estandar", 32), CreateRule() };
+        _eloRuleRepository.Setup(r => r.GetAll()).Returns(rules);
+        var service = CreateService();
+
+        var result = service.GetEloRules();
+
+        CollectionAssert.AreEqual(rules, result.ToList());
+        _eloRuleRepository.VerifyAll();
+    }
 }
