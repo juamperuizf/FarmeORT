@@ -1,7 +1,6 @@
 using Domain.Enums;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Mvc;
-using Models;
 using WebApi.Filters;
 
 namespace WebApi.Controllers;
@@ -14,7 +13,6 @@ public class SkillImportersController(ISkillImportService skillImportService) : 
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult GetAll()
     {
-        skillImportService.GetImporters();
-        return Ok(new List<ImporterResponse>());
+        return Ok(skillImportService.GetImporters());
     }
 }
