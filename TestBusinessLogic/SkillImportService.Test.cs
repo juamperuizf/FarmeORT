@@ -160,6 +160,38 @@ public class SkillImportServiceTests
         _skillService.VerifyAll();
     }
 
+    [TestMethod]
+    public void Should_ListRejectionsOfTheImporterAndTheCreationByPosition_When_BothRejectRecords()
+    {
+        var importer = new DummyImporter("json", [new ImporterParameter("path", "JSON file path",
+            ParameterType.FilePath, true)], _ => new ImportReadResult([
+            new ImportedSkill(2, "FIRE1", "Fire blast", "Throws a ball of fire at the rival.", "Fire", 3),
+            new ImportedSkill(3, "ICE01", "Ice wall", "Raises a wall of ice in front of you.", "Ice", 2),
+        ], [new ImportRejection(4, "Difficulty is not a number."), new ImportRejection(1, "Code is missing.")]));
+        _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
+        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "FIRE1")))
+            .Returns((CreateSkill("FIRE1"), new Notification()));
+        var duplicated = new Notification();
+        duplicated.AddError("Code is already registered.", NotificationErrorKind.Conflict);
+        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "ICE01")))
+            .Returns((null, duplicated));
+        var service = CreateService();
+
+        var (response, notification) = service.Import("json",
+            new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "skills.json" }));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(1, response.Imported);
+        CollectionAssert.AreEqual(new[] { 1, 3, 4 }, response.Rejected.Select(r => r.Position).ToArray());
+        Assert.IsNull(response.Rejected[0].Code);
+        Assert.AreEqual("Code is missing.", response.Rejected[0].Reason);
+        Assert.AreEqual("ICE01", response.Rejected[1].Code);
+        Assert.IsNull(response.Rejected[2].Code);
+        Assert.AreEqual("Difficulty is not a number.", response.Rejected[2].Reason);
+        _skillService.VerifyAll();
+    }
+
     private static Skill CreateSkill(string code)
     {
         var (skill, _) = Skill.Create(code, "Some skill", "A description with enough characters.", "Category", 1);
