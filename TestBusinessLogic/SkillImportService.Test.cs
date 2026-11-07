@@ -192,6 +192,24 @@ public class SkillImportServiceTests
         _skillService.VerifyAll();
     }
 
+    [TestMethod]
+    public void Should_ReturnValidationErrorAndNotCreateSkills_When_ImporterCannotReadTheSource()
+    {
+        var importer = new DummyImporter("json", [new ImporterParameter("path", "JSON file path",
+            ParameterType.FilePath, true)], _ => throw new ImportSourceException("The file does not exist."));
+        _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
+        var service = CreateService();
+
+        var (response, notification) = service.Import("json",
+            new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "missing.json" }));
+
+        Assert.IsNull(response);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
+        Assert.AreEqual("The file does not exist.", notification.Errors[0].Message);
+        _skillService.VerifyNoOtherCalls();
+    }
+
     private static Skill CreateSkill(string code)
     {
         var (skill, _) = Skill.Create(code, "Some skill", "A description with enough characters.", "Category", 1);
