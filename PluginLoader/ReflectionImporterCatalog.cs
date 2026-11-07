@@ -17,16 +17,30 @@ public class ReflectionImporterCatalog(string pluginsDirectory) : IImporterCatal
 
         foreach(var file in Directory.GetFiles(pluginsDirectory, "*.dll").Order())
         {
-            var assembly = Assembly.LoadFrom(file);
-            var importerTypes = assembly.GetTypes()
-                .Where(type => typeof(ISkillImporter).IsAssignableFrom(type) && type.IsClass);
-
-            foreach(var type in importerTypes)
+            foreach(var type in LoadImporterTypes(file))
             {
                 importers.Add((ISkillImporter)Activator.CreateInstance(type)!);
             }
         }
 
         return importers;
+    }
+
+    private static IReadOnlyList<Type> LoadImporterTypes(string file)
+    {
+        try
+        {
+            return Assembly.LoadFrom(file).GetTypes().Where(IsImporterType).ToList();
+        }
+        catch(Exception exception) when (exception is BadImageFormatException or FileLoadException
+            or FileNotFoundException or ReflectionTypeLoadException)
+        {
+            return [];
+        }
+    }
+
+    private static bool IsImporterType(Type type)
+    {
+        return typeof(ISkillImporter).IsAssignableFrom(type) && type.IsClass;
     }
 }
