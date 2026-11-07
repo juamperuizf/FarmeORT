@@ -38,6 +38,17 @@ public class ReflectionImporterCatalogTests
     }
 
     [TestMethod]
+    public void Should_IgnoreAbstractAndNonPublicTypes_When_AssemblyAlsoHasAValidImporter()
+    {
+        CopyFixture("TestFixtureImporters", _pluginsDirectory);
+        var catalog = new ReflectionImporterCatalog(_pluginsDirectory);
+
+        var importers = catalog.GetImporters();
+
+        CollectionAssert.AreEqual(new[] { "fixture" }, importers.Select(importer => importer.Name).ToArray());
+    }
+
+    [TestMethod]
     public void Should_SkipTheFile_When_DllIsNotAnAssembly()
     {
         File.WriteAllText(Path.Combine(_pluginsDirectory, "broken.dll"), "this is not an assembly");
