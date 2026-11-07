@@ -39,15 +39,25 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
 
         var read = importer.Read(values);
         var imported = 0;
+        var rejected = new List<RejectedSkillResponse>();
 
         foreach(var skill in read.Skills)
         {
-            skillService.CreateSkill(new CreateSkillRequest(skill.Code, skill.Name, skill.Description, skill.Category,
-                skill.Difficulty));
-            imported++;
+            var (_, creation) = skillService.CreateSkill(new CreateSkillRequest(skill.Code, skill.Name,
+                skill.Description, skill.Category, skill.Difficulty));
+
+            if(creation.HasErrors)
+            {
+                rejected.Add(new RejectedSkillResponse(skill.Position, skill.Code,
+                    string.Join(" ", creation.Errors.Select(error => error.Message))));
+            }
+            else
+            {
+                imported++;
+            }
         }
 
-        return (new ImportSkillsResponse(imported, []), new Notification());
+        return (new ImportSkillsResponse(imported, rejected), new Notification());
     }
 
     private static ImporterResponse ToResponse(ISkillImporter importer)
