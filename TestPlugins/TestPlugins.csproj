@@ -24,9 +24,18 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PluginLoader\PluginLoader.csproj" />
-    <ProjectReference Include="..\TestFixtureImporters\TestFixtureImporters.csproj" />
-    <ProjectReference Include="..\TestFixtureDuplicateImporters\TestFixtureDuplicateImporters.csproj" />
+    <ProjectReference Include="..\TestFixtureImporters\TestFixtureImporters.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\TestFixtureDuplicateImporters\TestFixtureDuplicateImporters.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\JsonSkillImporter\JsonSkillImporter.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <FixtureAssembly Include="..\TestFixtureImporters\bin\$(Configuration)\$(TargetFramework)\TestFixtureImporters.dll" />
+    <FixtureAssembly Include="..\TestFixtureDuplicateImporters\bin\$(Configuration)\$(TargetFramework)\TestFixtureDuplicateImporters.dll" />
+  </ItemGroup>
+
+  <Target Name="CopyFixtureAssemblies" AfterTargets="Build">
+    <Copy SourceFiles="@(FixtureAssembly)" DestinationFolder="$(OutDir)Fixtures" />
+  </Target>
 
 </Project>

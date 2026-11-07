@@ -33,7 +33,7 @@ public class ReflectionImporterCatalogTests
 
     private static void CopyFixture(string assemblyName, string directory)
     {
-        File.Copy(Path.Combine(AppContext.BaseDirectory, assemblyName + ".dll"),
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", assemblyName + ".dll"),
             Path.Combine(directory, assemblyName + ".dll"));
     }
 
@@ -61,7 +61,7 @@ public class ReflectionImporterCatalogTests
         Assert.HasCount(1, importers);
         Assert.AreEqual("fixture", importers[0].Name);
         Assert.IsFalse(importers.Any(importer => importer.Name == "failing-constructor-fixture"));
-        Assert.IsFalse(importers.Any(importer => importer is TestFixtureImporters.FixtureImporterWithoutDefaultConstructor));
+        Assert.IsFalse(importers.Any(importer => importer.GetType().Name == "FixtureImporterWithoutDefaultConstructor"));
     }
 
     [TestMethod]

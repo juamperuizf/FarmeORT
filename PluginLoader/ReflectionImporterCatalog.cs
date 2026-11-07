@@ -38,15 +38,7 @@ public class ReflectionImporterCatalog(string pluginsDirectory) : IImporterCatal
         {
             return Assembly.LoadFrom(file).GetTypes().Where(IsImporterType).ToList();
         }
-        catch(BadImageFormatException)
-        {
-            return [];
-        }
-        catch(IOException)
-        {
-            return [];
-        }
-        catch(ReflectionTypeLoadException)
+        catch(SystemException)
         {
             return [];
         }
