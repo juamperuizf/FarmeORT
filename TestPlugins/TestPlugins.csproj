@@ -26,6 +26,7 @@
     <ProjectReference Include="..\PluginLoader\PluginLoader.csproj" />
     <ProjectReference Include="..\TestFixtureImporters\TestFixtureImporters.csproj" />
     <ProjectReference Include="..\TestFixtureDuplicateImporters\TestFixtureDuplicateImporters.csproj" />
+    <ProjectReference Include="..\JsonSkillImporter\JsonSkillImporter.csproj" />
   </ItemGroup>
 
 </Project>
