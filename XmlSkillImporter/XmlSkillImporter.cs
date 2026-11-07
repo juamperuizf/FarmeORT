@@ -45,7 +45,7 @@ public class XmlImporter : ISkillImporter
     {
         var document = LoadDocument(path);
 
-        if(document.Root?.Name.LocalName != RootElement)
+        if(document.Root!.Name.LocalName != RootElement)
         {
             throw new ImportSourceException($"The XML root element must be '{RootElement}'.");
         }

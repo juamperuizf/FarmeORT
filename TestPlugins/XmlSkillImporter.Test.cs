@@ -121,17 +121,25 @@ public class XmlSkillImporterTests
                 <difficulty>high</difficulty>
               </skill>
               <weapon />
+              <skill>
+                <code>WIND1</code>
+                <name>Wind gust</name>
+                <description>Pushes the rival away.</description>
+                <category>Wind</category>
+              </skill>
             </skills>
             """);
 
         Assert.HasCount(1, result.Skills);
         Assert.AreEqual(1, result.Skills[0].Position);
-        Assert.HasCount(2, result.Rejections);
+        Assert.HasCount(3, result.Rejections);
         Assert.AreEqual(2, result.Rejections[0].Position);
         Assert.AreEqual("Element 'description' is missing or is empty. "
             + "Element 'difficulty' is missing or is not a whole number.", result.Rejections[0].Reason);
         Assert.AreEqual(3, result.Rejections[1].Position);
         Assert.AreEqual("The element 'weapon' is not a 'skill'.", result.Rejections[1].Reason);
+        Assert.AreEqual(4, result.Rejections[2].Position);
+        Assert.AreEqual("Element 'difficulty' is missing or is not a whole number.", result.Rejections[2].Reason);
     }
 
     [TestMethod]
