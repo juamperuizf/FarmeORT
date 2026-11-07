@@ -1,5 +1,5 @@
 using ImporterContract;
-using XmlImporter;
+using XmlSkillImporter;
 
 namespace TestPlugins;
 
@@ -25,13 +25,13 @@ public class XmlSkillImporterTests
     {
         var path = Path.Combine(_directory, "skills.xml");
         File.WriteAllText(path, content);
-        return new XmlSkillImporter().Read(new Dictionary<string, string> { ["path"] = path });
+        return new XmlImporter().Read(new Dictionary<string, string> { ["path"] = path });
     }
 
     [TestMethod]
     public void Should_DeclareItsNameAndTheFilePathParameter_When_AskedForItsDescription()
     {
-        var importer = new XmlSkillImporter();
+        var importer = new XmlImporter();
 
         Assert.AreEqual("xml", importer.Name);
         Assert.HasCount(1, importer.Parameters);
@@ -185,7 +185,7 @@ public class XmlSkillImporterTests
     public void Should_ThrowSourceException_When_FileDoesNotExist()
     {
         var path = Path.Combine(_directory, "missing.xml");
-        var importer = new XmlSkillImporter();
+        var importer = new XmlImporter();
 
         var exception = Assert.Throws<ImportSourceException>(() =>
             importer.Read(new Dictionary<string, string> { ["path"] = path }));

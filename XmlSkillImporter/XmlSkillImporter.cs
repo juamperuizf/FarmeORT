@@ -2,9 +2,9 @@ using System.Xml;
 using System.Xml.Linq;
 using ImporterContract;
 
-namespace XmlImporter;
+namespace XmlSkillImporter;
 
-public class XmlSkillImporter : ISkillImporter
+public class XmlImporter : ISkillImporter
 {
     private const string PathParameter = "path";
     private const string RootElement = "skills";
@@ -66,8 +66,7 @@ public class XmlSkillImporter : ISkillImporter
         {
             throw new ImportSourceException("The file is not valid XML.", exception);
         }
-        catch(Exception exception) when (exception is IOException or UnauthorizedAccessException
-            or ArgumentException or NotSupportedException)
+        catch(SystemException exception)
         {
             throw new ImportSourceException($"The file '{path}' could not be read.", exception);
         }
