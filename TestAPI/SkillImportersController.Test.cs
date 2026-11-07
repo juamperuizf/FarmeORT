@@ -113,4 +113,41 @@ public class SkillImportersControllerTests
         Assert.AreEqual("Difficulty is invalid.", response.Rejected[0].Reason);
         _skillImportService.VerifyAll();
     }
+
+    [TestMethod]
+    [DataRow(NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow(NotificationErrorKind.Validation, HttpStatusCode.BadRequest)]
+    public void Should_ReturnTheErrorOfTheService_When_TheImportFails(NotificationErrorKind kind,
+        HttpStatusCode expectedStatus)
+    {
+        var notification = new Notification();
+        notification.AddError("The import failed.", kind);
+        _skillImportService.Setup(s => s.Import("json", It.IsAny<ImportSkillsRequest>()))
+            .Returns((null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateClient(app, Role.Administrator);
+
+        using var result = PostImport(client);
+
+        Assert.AreEqual(expectedStatus, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "The import failed." }, response.Errors.ToArray());
+        _skillImportService.VerifyAll();
+    }
+
+    private static HttpClient CreateClient(WebApplication app, Role role)
+    {
+        var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+        return client;
+    }
+
+    private static HttpResponseMessage PostImport(HttpClient client)
+    {
+        return client.PostAsJsonAsync("/api/skill-importers/json/imports",
+            new ImportSkillsRequest(new Dictionary<string, string>())).GetAwaiter().GetResult();
+    }
 }
