@@ -21,7 +21,13 @@ public class SkillImportersController(ISkillImportService skillImportService) : 
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Import(string name, ImportSkillsRequest request)
     {
-        var (response, _) = skillImportService.Import(name, request);
+        var (response, notification) = skillImportService.Import(name, request);
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
         return Ok(response);
     }
 }
