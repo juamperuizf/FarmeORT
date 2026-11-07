@@ -4,7 +4,20 @@
     <ProjectReference Include="..\IBusinessLogic\IBusinessLogic.csproj" />
     <ProjectReference Include="..\Models\Models.csproj" />
     <ProjectReference Include="..\ServiceFactory\ServiceFactory.csproj" />
+    <ProjectReference Include="..\JsonSkillImporter\JsonSkillImporter.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+
+  <ItemGroup>
+    <PluginAssembly Include="..\JsonSkillImporter\bin\$(Configuration)\$(TargetFramework)\JsonSkillImporter.dll" />
+  </ItemGroup>
+
+  <Target Name="CopyPluginsToOutput" AfterTargets="Build">
+    <Copy SourceFiles="@(PluginAssembly)" DestinationFolder="$(OutDir)Plugins" />
+  </Target>
+
+  <Target Name="CopyPluginsToPublish" AfterTargets="Publish">
+    <Copy SourceFiles="@(PluginAssembly)" DestinationFolder="$(PublishDir)Plugins" />
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
