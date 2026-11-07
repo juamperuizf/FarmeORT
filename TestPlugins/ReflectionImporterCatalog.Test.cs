@@ -38,6 +38,19 @@ public class ReflectionImporterCatalogTests
     }
 
     [TestMethod]
+    public void Should_KeepOnlyTheFirstImporter_When_TwoImportersShareTheNameIgnoringCase()
+    {
+        CopyFixture("TestFixtureImporters", _pluginsDirectory);
+        CopyFixture("TestFixtureDuplicateImporters", _pluginsDirectory);
+        var catalog = new ReflectionImporterCatalog(_pluginsDirectory);
+
+        var importers = catalog.GetImporters();
+
+        Assert.HasCount(1, importers);
+        Assert.AreEqual("FIXTURE", importers[0].Name);
+    }
+
+    [TestMethod]
     public void Should_IgnoreTypesThatCannotBeCreated_When_AssemblyAlsoHasAValidImporter()
     {
         CopyFixture("TestFixtureImporters", _pluginsDirectory);
