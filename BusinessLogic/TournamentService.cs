@@ -8,7 +8,7 @@ using Models;
 namespace BusinessLogic;
 
 public class TournamentService(ITournamentRepository tournamentRepository, IUserRepository userRepository,
-    IEnrollmentRepository enrollmentRepository)
+    IEnrollmentRepository enrollmentRepository, IEloRuleRepository eloRuleRepository)
     : ITournamentService
 {
     public (Tournament? Tournament, Notification Notification) CreateTournament(
@@ -28,8 +28,14 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
+        if(request.EloRuleId is not null && eloRuleRepository.GetById(request.EloRuleId.Value) is null)
+        {
+            notification.AddError("Elo rule must reference an existing rule.");
+            return (null, notification);
+        }
+
         var (tournament, domainNotification) = Tournament.Create(request.Code, request.Name,
-            request.Description, request.StartDate, request.EndDate, request.Capacity, organizer);
+            request.Description, request.StartDate, request.EndDate, request.Capacity, organizer, request.EloRuleId);
 
         notification.Merge(domainNotification);
 
@@ -92,9 +98,16 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, organizerNotification);
         }
 
+        if(request.EloRuleId is not null && eloRuleRepository.GetById(request.EloRuleId.Value) is null)
+        {
+            var ruleNotification = new Notification();
+            ruleNotification.AddError("Elo rule must reference an existing rule.");
+            return (null, ruleNotification);
+        }
+
         var acceptedCount = enrollmentRepository.CountAccepted(id);
         var notification = tournament.Update(request.Name, request.Description, request.StartDate,
-            request.EndDate, request.Capacity, organizer, acceptedCount);
+            request.EndDate, request.Capacity, organizer, acceptedCount, request.EloRuleId);
 
         if(notification.HasErrors)
         {

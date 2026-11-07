@@ -13,6 +13,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     public DbSet<Round> Rounds => Set<Round>();
     public DbSet<Battle> Battles => Set<Battle>();
     public DbSet<SkillLaunch> SkillLaunches => Set<SkillLaunch>();
+    public DbSet<EloRule> EloRules => Set<EloRule>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,6 +25,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         ConfigureRound(modelBuilder);
         ConfigureBattle(modelBuilder);
         ConfigureSkillLaunch(modelBuilder);
+        ConfigureEloRule(modelBuilder);
     }
 
     private static void ConfigureUser(ModelBuilder modelBuilder)
@@ -45,6 +47,10 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
                 .OnDelete(DeleteBehavior.Restrict);
             tournament.HasOne(t => t.Champion)
                 .WithMany()
+                .OnDelete(DeleteBehavior.Restrict);
+            tournament.HasOne<EloRule>()
+                .WithMany()
+                .HasForeignKey(t => t.EloRuleId)
                 .OnDelete(DeleteBehavior.Restrict);
             tournament.HasMany(t => t.RequiredSkills)
                 .WithMany()
@@ -122,6 +128,16 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
             launch.HasOne(l => l.Player).WithMany().OnDelete(DeleteBehavior.Restrict);
             launch.HasOne(l => l.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
             launch.HasIndex("BattleId", nameof(SkillLaunch.TurnNumber)).IsUnique();
+        });
+    }
+
+    private static void ConfigureEloRule(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<EloRule>(rule =>
+        {
+            rule.HasIndex(r => r.Name).IsUnique();
+            rule.Property(r => r.Name).HasMaxLength(30);
+            rule.HasData(new { Id = EloRule.StandardId, Name = EloRule.StandardName, KFactor = EloRule.StandardKFactor });
         });
     }
 }

@@ -746,4 +746,90 @@ public class TournamentTest
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.Champion);
     }
+
+    [TestMethod]
+    public void Should_AssignStandardEloRule_When_TournamentIsCreatedWithoutRule()
+    {
+        var (start, end) = ValidDates();
+
+        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
+            "Torneo de prueba con descripcion valida", start, end, 16, CreateOrganizer());
+
+        Assert.IsNotNull(tournament);
+        Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
+    }
+
+    [TestMethod]
+    public void Should_AssignGivenEloRule_When_TournamentIsCreatedWithRule()
+    {
+        var (start, end) = ValidDates();
+        var ruleId = Guid.NewGuid();
+
+        var (tournament, notification) = Tournament.Create("TORNEO1", "Copa FarmeORT",
+            "Torneo de prueba con descripcion valida", start, end, 16, CreateOrganizer(), ruleId);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(tournament);
+        Assert.AreEqual(ruleId, tournament.EloRuleId);
+    }
+
+    [TestMethod]
+    public void Should_ChangeEloRule_When_OpenTournamentIsUpdatedWithAnotherRule()
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateOpenTournament(organizer);
+        var ruleId = Guid.NewGuid();
+
+        var notification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer, 0, ruleId);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(ruleId, tournament.EloRuleId);
+    }
+
+    [TestMethod]
+    public void Should_KeepEloRule_When_UpdateDoesNotGiveOne()
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateOpenTournament(organizer);
+
+        var notification = UpdateWith(tournament, organizer: organizer);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
+    }
+
+    [TestMethod]
+    public void Should_KeepEloRule_When_TournamentIsNotOpen()
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateOpenTournament(organizer);
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.InProgress);
+
+        var notification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer, 0, Guid.NewGuid());
+
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
+    }
+
+    [TestMethod]
+    public void Should_RejectEmptyEloRuleId_When_TournamentIsCreatedOrUpdated()
+    {
+        var organizer = CreateOrganizer();
+        var (start, end) = ValidDates();
+        var (created, createNotification) = Tournament.Create("TORNEO1", "Copa FarmeORT",
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer, Guid.Empty);
+        var tournament = CreateOpenTournament(organizer);
+
+        var updateNotification = tournament.Update("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer, 0, Guid.Empty);
+
+        Assert.IsNull(created);
+        CollectionAssert.AreEqual(new[] { "Elo rule is required." },
+            createNotification.Errors.Select(error => error.Message).ToArray());
+        CollectionAssert.AreEqual(new[] { "Elo rule is required." },
+            updateNotification.Errors.Select(error => error.Message).ToArray());
+        Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
+    }
 }

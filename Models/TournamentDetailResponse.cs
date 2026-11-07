@@ -15,7 +15,8 @@ public class TournamentDetailResponse(
     IReadOnlyList<SkillResponse> requiredSkills,
     IReadOnlyList<PlayerSummaryResponse> acceptedPlayers,
     IReadOnlyList<RoundResponse> rounds,
-    string? championNickname)
+    string? championNickname,
+    Guid eloRuleId)
 {
     public Guid Id { get; } = id;
 
@@ -46,4 +47,6 @@ public class TournamentDetailResponse(
     public IReadOnlyList<RoundResponse> Rounds { get; } = rounds;
 
     public string? ChampionNickname { get; } = championNickname;
+
+    public Guid EloRuleId { get; } = eloRuleId;
 }

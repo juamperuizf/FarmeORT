@@ -11,7 +11,8 @@ public class TournamentResponse(
     Guid organizerId,
     string status,
     int acceptedEnrollments,
-    string organizerName)
+    string organizerName,
+    Guid eloRuleId)
 {
     public Guid Id { get; } = id;
 
@@ -34,4 +35,6 @@ public class TournamentResponse(
     public int AcceptedEnrollments { get; } = acceptedEnrollments;
 
     public string OrganizerName { get; } = organizerName;
+
+    public Guid EloRuleId { get; } = eloRuleId;
 }

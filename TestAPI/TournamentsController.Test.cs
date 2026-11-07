@@ -899,6 +899,98 @@ public class TournamentsControllerTests
         Assert.IsNotNull(response);
         CollectionAssert.AreEqual(new[] { "Finish was rejected." }, response.Errors.ToArray());
     }
+
+    [TestMethod]
+    public void Should_ReturnEloRuleId_When_TournamentResponseIsBuilt()
+    {
+        var request = ValidRequest();
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.CreateTournament(request)).Returns((tournament, new Notification()));
+        var controller = CreateController();
+
+        var result = controller.Create(request) as ObjectResult;
+
+        Assert.IsNotNull(result);
+        var response = result.Value as TournamentResponse;
+        Assert.IsNotNull(response);
+        Assert.AreEqual(EloRule.StandardId, response.EloRuleId);
+    }
+
+    [TestMethod]
+    public void Should_ReturnEloRuleId_When_TournamentDetailIsReturned()
+    {
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.GetTournament(tournament.Id, false))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = client.GetAsync($"/api/tournaments/{tournament.Id}").GetAwaiter().GetResult();
+
+        var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(EloRule.StandardId, response.EloRuleId);
+    }
+
+    [TestMethod]
+    public void Should_PassEloRuleIdToService_When_AdministratorPostsTournamentWithRule()
+    {
+        var ruleId = Guid.NewGuid();
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.CreateTournament(It.Is<CreateTournamentRequest>(r => r.EloRuleId == ruleId)))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+        var body = new
+        {
+            code = "TORNEO1",
+            name = "Copa FarmeORT",
+            description = "Torneo de prueba con descripcion valida",
+            startDate = DateTime.Now.AddDays(7),
+            endDate = DateTime.Now.AddDays(21),
+            capacity = 16,
+            organizerId = Guid.NewGuid(),
+            eloRuleId = ruleId
+        };
+
+        using var result = client.PostAsJsonAsync("/api/tournaments", body).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        _tournamentService.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_PassEloRuleIdToService_When_AdministratorPutsTournamentWithRule()
+    {
+        var ruleId = Guid.NewGuid();
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.UpdateTournament(tournament.Id,
+                It.Is<UpdateTournamentRequest>(r => r.EloRuleId == ruleId)))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+        var body = new
+        {
+            name = "Copa FarmeORT 2",
+            description = "Descripcion actualizada del torneo valida",
+            startDate = DateTime.Now.AddDays(10),
+            endDate = DateTime.Now.AddDays(30),
+            capacity = 32,
+            organizerId = Guid.NewGuid(),
+            eloRuleId = ruleId
+        };
+
+        using var result = client.PutAsJsonAsync($"/api/tournaments/{tournament.Id}", body).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _tournamentService.VerifyAll();
+    }
 }
 #pragma warning restore CA1506
 

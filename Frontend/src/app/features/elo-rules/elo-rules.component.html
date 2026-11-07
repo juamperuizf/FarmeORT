@@ -1,0 +1,55 @@
+<section class="elo-rules" aria-labelledby="elo-rules-title">
+  <header class="elo-rules__heading">
+    <div>
+      <p class="page-eyebrow">ADMINISTRACIÓN</p>
+      <h1 id="elo-rules-title" class="page-title">Reglas de ELO</h1>
+      <p class="page-description">
+        El factor K de la regla de cada torneo define cuántos puntos de ELO se ganan o se pierden al
+        resolver una batalla. Cambiarlo afecta solo a las batallas que se resuelvan después.
+      </p>
+    </div>
+    <a mat-flat-button routerLink="/elo-rules/new">Nueva regla</a>
+  </header>
+
+  @if (state$ | async; as state) {
+    <div class="elo-rules__results-heading" aria-live="polite">
+      <h2 class="elo-rules__results-title">Reglas</h2>
+      @if (!state.loading && !state.error) {
+        <span class="elo-rules__count"
+          >{{ state.data.length }} {{ state.data.length === 1 ? 'regla' : 'reglas' }}</span
+        >
+      }
+    </div>
+    @if (state.loading || state.error || !state.data.length) {
+      <app-query-status
+        [loading]="state.loading"
+        [error]="state.error"
+        emptyMessage="Todavía no hay reglas de ELO."
+        (retry)="retry()"
+      />
+    } @else {
+      <div class="elo-rules__grid">
+        @for (rule of state.data; track rule.id) {
+          <mat-card appearance="outlined" class="elo-rule-card">
+            <mat-card-content class="elo-rule-card__content">
+              <h3 class="elo-rule-card__title">{{ rule.name }}</h3>
+              <dl class="elo-rule-card__details">
+                <div>
+                  <dt>Factor K</dt>
+                  <dd>{{ rule.kFactor }}</dd>
+                </div>
+              </dl>
+              <a
+                mat-stroked-button
+                class="elo-rule-card__edit"
+                [routerLink]="['/elo-rules', rule.id, 'edit']"
+                [attr.aria-label]="'Editar ' + rule.name"
+                >Editar</a
+              >
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    }
+  }
+</section>

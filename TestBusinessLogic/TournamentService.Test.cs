@@ -16,6 +16,7 @@ public class TournamentServiceTests
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<IEloRuleRepository> _eloRuleRepository = new(MockBehavior.Strict);
 
     private static CreateTournamentRequest ValidRequest(Guid organizerId)
     {
@@ -33,7 +34,8 @@ public class TournamentServiceTests
 
     private TournamentService CreateService()
     {
-        return new TournamentService(_tournamentRepository.Object, _userRepository.Object, _enrollmentRepository.Object);
+        return new TournamentService(_tournamentRepository.Object, _userRepository.Object, _enrollmentRepository.Object,
+            _eloRuleRepository.Object);
     }
 
     [TestMethod]
@@ -524,5 +526,86 @@ public class TournamentServiceTests
         }
 
         return (tournament, tournament.Enrollments[0]);
+    }
+
+    [TestMethod]
+    public void Should_CreateTournamentWithGivenRule_When_RuleExists()
+    {
+        var organizer = CreateOrganizer();
+        var (rule, _) = EloRule.Create("Intensiva", 48);
+        Assert.IsNotNull(rule);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _eloRuleRepository.Setup(r => r.GetById(rule.Id)).Returns(rule);
+        var request = new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer.Id, rule.Id);
+
+        var (tournament, notification) = CreateService().CreateTournament(request);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(tournament);
+        Assert.AreEqual(rule.Id, tournament.EloRuleId);
+        _eloRuleRepository.VerifyAll();
+        _tournamentRepository.Verify(r => r.Add(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnErrorAndNotPersist_When_RuleToAssignOnCreateDoesNotExist()
+    {
+        var organizer = CreateOrganizer();
+        var ruleId = Guid.NewGuid();
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _eloRuleRepository.Setup(r => r.GetById(ruleId)).Returns((EloRule?)null);
+        var request = new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer.Id, ruleId);
+
+        var (tournament, notification) = CreateService().CreateTournament(request);
+
+        Assert.IsNull(tournament);
+        CollectionAssert.AreEqual(new[] { "Elo rule must reference an existing rule." },
+            notification.Errors.Select(error => error.Message).ToArray());
+        _tournamentRepository.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_UpdateTournamentRule_When_RequestGivesExistingRule()
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateTournament(organizer);
+        var (rule, _) = EloRule.Create("Intensiva", 48);
+        Assert.IsNotNull(rule);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _eloRuleRepository.Setup(r => r.GetById(rule.Id)).Returns(rule);
+        var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer.Id, rule.Id);
+
+        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(updated);
+        Assert.AreEqual(rule.Id, updated.EloRuleId);
+        _eloRuleRepository.VerifyAll();
+        _tournamentRepository.Verify(r => r.Update(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnErrorAndNotPersist_When_RuleToAssignOnUpdateDoesNotExist()
+    {
+        var organizer = CreateOrganizer();
+        var tournament = CreateTournament(organizer);
+        var ruleId = Guid.NewGuid();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _eloRuleRepository.Setup(r => r.GetById(ruleId)).Returns((EloRule?)null);
+        var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer.Id, ruleId);
+
+        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+
+        Assert.IsNull(updated);
+        CollectionAssert.AreEqual(new[] { "Elo rule must reference an existing rule." },
+            notification.Errors.Select(error => error.Message).ToArray());
+        Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
+        _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 }

@@ -22,6 +22,7 @@ export interface TournamentResponse {
   status: TournamentStatus;
   acceptedEnrollments: number;
   organizerName: string;
+  eloRuleId: string;
 }
 
 export interface BattleSummaryResponse {
@@ -68,6 +69,7 @@ export interface CreateTournamentRequest {
   endDate: string;
   capacity: number;
   organizerId: string;
+  eloRuleId: string;
 }
 
 export interface AddRequiredSkillRequest {
@@ -81,4 +83,5 @@ export interface UpdateTournamentRequest {
   endDate: string;
   capacity: number;
   organizerId: string;
+  eloRuleId: string;
 }

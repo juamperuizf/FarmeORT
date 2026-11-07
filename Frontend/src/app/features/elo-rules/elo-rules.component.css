@@ -1,0 +1,68 @@
+.elo-rules__heading,
+.elo-rules__results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.elo-rules__results-heading {
+  margin: 30px 0 18px;
+}
+
+.elo-rules__results-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.elo-rules__count {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.elo-rules__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+}
+
+.elo-rule-card {
+  border-color: var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface);
+}
+
+.elo-rule-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+}
+
+.elo-rule-card__title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.elo-rule-card__details {
+  margin: 0;
+}
+
+.elo-rule-card__details dt {
+  color: var(--app-muted);
+  font-size: 11px;
+  letter-spacing: 0.6px;
+}
+
+.elo-rule-card__details dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.elo-rule-card__edit {
+  align-self: flex-start;
+}

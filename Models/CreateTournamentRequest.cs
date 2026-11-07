@@ -7,7 +7,8 @@ public class CreateTournamentRequest(
     DateTime startDate,
     DateTime endDate,
     int capacity,
-    Guid organizerId)
+    Guid organizerId,
+    Guid? eloRuleId = null)
 {
     public string Code { get; } = code;
 
@@ -22,4 +23,6 @@ public class CreateTournamentRequest(
     public int Capacity { get; } = capacity;
 
     public Guid OrganizerId { get; } = organizerId;
+
+    public Guid? EloRuleId { get; } = eloRuleId;
 }

@@ -14,7 +14,7 @@ public class StandardEloCalculatorTests
         var loser = CreatePlayer("loser");
         IEloCalculator calculator = new StandardEloCalculator();
 
-        var (winnerElo, loserElo) = calculator.Calculate(winner, loser);
+        var (winnerElo, loserElo) = calculator.Calculate(winner, loser, 32);
 
         Assert.AreEqual(1216, winnerElo);
         Assert.AreEqual(1184, loserElo);
@@ -29,7 +29,7 @@ public class StandardEloCalculatorTests
         var loser = CreatePlayer("loser", 100);
         IEloCalculator calculator = new StandardEloCalculator();
 
-        var (winnerElo, loserElo) = calculator.Calculate(winner, loser);
+        var (winnerElo, loserElo) = calculator.Calculate(winner, loser, 32);
 
         Assert.AreEqual(116, winnerElo);
         Assert.AreEqual(100, loserElo);
@@ -47,7 +47,7 @@ public class StandardEloCalculatorTests
         var loser = CreatePlayer("loser", loserBefore);
         IEloCalculator calculator = new StandardEloCalculator();
 
-        var (winnerElo, loserElo) = calculator.Calculate(winner, loser);
+        var (winnerElo, loserElo) = calculator.Calculate(winner, loser, 32);
 
         Assert.AreEqual(expectedWinner, winnerElo);
         Assert.AreEqual(expectedLoser, loserElo);
@@ -63,5 +63,22 @@ public class StandardEloCalculatorTests
         Assert.IsNotNull(player);
         typeof(User).GetProperty(nameof(User.Elo))!.SetValue(player, elo);
         return player;
+    }
+
+    [TestMethod]
+    [DataRow(0, 1200, 1200)]
+    [DataRow(16, 1208, 1192)]
+    [DataRow(48, 1224, 1176)]
+    [DataRow(64, 1232, 1168)]
+    public void Should_ScaleEloChange_When_KFactorIsGiven(int kFactor, int expectedWinner, int expectedLoser)
+    {
+        var winner = CreatePlayer("winner");
+        var loser = CreatePlayer("loser");
+        IEloCalculator calculator = new StandardEloCalculator();
+
+        var (winnerElo, loserElo) = calculator.Calculate(winner, loser, kFactor);
+
+        Assert.AreEqual(expectedWinner, winnerElo);
+        Assert.AreEqual(expectedLoser, loserElo);
     }
 }

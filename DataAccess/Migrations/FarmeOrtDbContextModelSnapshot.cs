@@ -76,6 +76,36 @@ namespace DataAccess.Migrations
                     b.ToTable("Battles");
                 });
 
+            modelBuilder.Entity("Domain.Entities.EloRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("KFactor")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("EloRules");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("6f1f2a54-3b0e-4d57-9a38-0c7f4b6f2d11"),
+                            KFactor = 32,
+                            Name = "Estándar"
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Enrollment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -235,6 +265,9 @@ namespace DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid>("EloRuleId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
@@ -257,6 +290,8 @@ namespace DataAccess.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("EloRuleId");
 
                     b.HasIndex("OrganizerId");
 
@@ -458,6 +493,12 @@ namespace DataAccess.Migrations
                         .WithMany()
                         .HasForeignKey("ChampionId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.EloRule", null)
+                        .WithMany()
+                        .HasForeignKey("EloRuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("Domain.Entities.User", "Organizer")
                         .WithMany()

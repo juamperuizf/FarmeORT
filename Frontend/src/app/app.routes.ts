@@ -113,6 +113,31 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'elo-rules',
+    title: 'Reglas de ELO | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/elo-rules/elo-rules.component').then((module) => module.EloRulesComponent),
+  },
+  {
+    path: 'elo-rules/new',
+    title: 'Nueva regla de ELO | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/elo-rules/elo-rule-form/elo-rule-form.component').then(
+        (module) => module.EloRuleFormComponent,
+      ),
+  },
+  {
+    path: 'elo-rules/:id/edit',
+    title: 'Editar regla de ELO | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/elo-rules/elo-rule-form/elo-rule-form.component').then(
+        (module) => module.EloRuleFormComponent,
+      ),
+  },
+  {
     path: 'repertoire',
     title: 'Mis skills | FarmeORT',
     canActivate: [roleGuard(UserRole.Player)],

@@ -53,6 +53,8 @@ public class Tournament
 
     public User? Champion { get; private set; }
 
+    public Guid EloRuleId { get; private set; }
+
     public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
 
     public IReadOnlyList<Round> Rounds => _rounds;
@@ -94,7 +96,8 @@ public class Tournament
     }
 
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
-        string description, DateTime startDate, DateTime endDate, int capacity, User organizer)
+        string description, DateTime startDate, DateTime endDate, int capacity, User organizer,
+        Guid? eloRuleId = null)
     {
         var notification = new Notification();
 
@@ -104,6 +107,7 @@ public class Tournament
         ValidateDates(startDate, endDate, notification);
         ValidateCapacity(capacity, notification);
         ValidateOrganizer(organizer, notification);
+        ValidateEloRule(eloRuleId, notification);
 
         if(notification.HasErrors)
         {
@@ -111,6 +115,7 @@ public class Tournament
         }
 
         var tournament = new Tournament(code, name, description, startDate, endDate, capacity, organizer);
+        tournament.EloRuleId = eloRuleId ?? EloRule.StandardId;
         return (tournament, notification);
     }
 
@@ -175,7 +180,7 @@ public class Tournament
     }
 
     public Notification Update(string name, string description, DateTime startDate, DateTime endDate,
-        int capacity, User organizer, int acceptedCount)
+        int capacity, User organizer, int acceptedCount, Guid? eloRuleId = null)
     {
         var notification = new Notification();
 
@@ -191,6 +196,7 @@ public class Tournament
         ValidateCapacity(capacity, notification);
         ValidateAcceptedCount(capacity, acceptedCount, notification);
         ValidateOrganizer(organizer, notification);
+        ValidateEloRule(eloRuleId, notification);
 
         if(notification.HasErrors)
         {
@@ -203,6 +209,7 @@ public class Tournament
         EndDate = endDate;
         Capacity = capacity;
         Organizer = organizer;
+        EloRuleId = eloRuleId ?? EloRuleId;
 
         return notification;
     }
@@ -384,6 +391,14 @@ public class Tournament
         if(!isPowerOfTwo || value < MinimumCapacity || value > MaximumCapacity)
         {
             notification.AddError("Capacity must be a power of two between 4 and 64.");
+        }
+    }
+
+    private static void ValidateEloRule(Guid? eloRuleId, Notification notification)
+    {
+        if(eloRuleId == Guid.Empty)
+        {
+            notification.AddError("Elo rule is required.");
         }
     }
 
