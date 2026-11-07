@@ -38,6 +38,20 @@ public class ReflectionImporterCatalogTests
     }
 
     [TestMethod]
+    public void Should_FindTheImporter_When_DllIsCopiedAfterTheFirstQuery()
+    {
+        var catalog = new ReflectionImporterCatalog(_pluginsDirectory);
+        var beforeCopy = catalog.GetImporters();
+
+        CopyFixture("TestFixtureImporters", _pluginsDirectory);
+        var afterCopy = catalog.GetImporters();
+
+        Assert.IsEmpty(beforeCopy);
+        Assert.HasCount(1, afterCopy);
+        Assert.AreEqual("fixture", afterCopy[0].Name);
+    }
+
+    [TestMethod]
     public void Should_ReturnNoImporters_When_PluginsFolderDoesNotExist()
     {
         var catalog = new ReflectionImporterCatalog(Path.Combine(_pluginsDirectory, "missing"));
