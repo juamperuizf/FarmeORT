@@ -41,6 +41,6 @@ public class ReflectionImporterCatalog(string pluginsDirectory) : IImporterCatal
 
     private static bool IsImporterType(Type type)
     {
-        return typeof(ISkillImporter).IsAssignableFrom(type) && type.IsClass;
+        return typeof(ISkillImporter).IsAssignableFrom(type) && type is { IsClass: true, IsAbstract: false, IsPublic: true };
     }
 }
