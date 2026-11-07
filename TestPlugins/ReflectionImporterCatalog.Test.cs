@@ -38,6 +38,19 @@ public class ReflectionImporterCatalogTests
     }
 
     [TestMethod]
+    public void Should_SkipTheFile_When_DllIsNotAnAssembly()
+    {
+        File.WriteAllText(Path.Combine(_pluginsDirectory, "broken.dll"), "this is not an assembly");
+        CopyFixture("TestFixtureImporters", _pluginsDirectory);
+        var catalog = new ReflectionImporterCatalog(_pluginsDirectory);
+
+        var importers = catalog.GetImporters();
+
+        Assert.HasCount(1, importers);
+        Assert.AreEqual("fixture", importers[0].Name);
+    }
+
+    [TestMethod]
     public void Should_FindTheImporter_When_DllIsCopiedAfterTheFirstQuery()
     {
         var catalog = new ReflectionImporterCatalog(_pluginsDirectory);
