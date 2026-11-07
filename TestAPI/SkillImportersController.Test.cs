@@ -1,0 +1,70 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using DataAccess.Security;
+using Domain.Enums;
+using IBusinessLogic;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Models;
+using Moq;
+using WebApi;
+using WebApi.Controllers;
+
+namespace TestAPI;
+
+[TestClass]
+public class SkillImportersControllerTests
+{
+    private readonly Mock<ISkillImportService> _skillImportService = new(MockBehavior.Strict);
+
+    private static string TokenFor(Role role)
+    {
+        return new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(Guid.NewGuid(), role);
+    }
+
+    private WebApplication CreateApplication()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(SkillImportersController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
+        builder.Services.AddSingleton(_skillImportService.Object);
+
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
+        var app = builder.Build();
+        app.MapControllers();
+        return app;
+    }
+
+    [TestMethod]
+    public void Should_ReturnImportersWithTheirParameters_When_AdministratorListsImporters()
+    {
+        _skillImportService.Setup(s => s.GetImporters()).Returns([
+            new ImporterResponse("json", [new ImporterParameterResponse("path", "JSON file path", "FilePath", true)])
+        ]);
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = client.GetAsync("/api/skill-importers").GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<List<ImporterResponse>>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.HasCount(1, response);
+        Assert.AreEqual("json", response[0].Name);
+        Assert.HasCount(1, response[0].Parameters);
+        Assert.AreEqual("path", response[0].Parameters[0].Name);
+        Assert.AreEqual("JSON file path", response[0].Parameters[0].Label);
+        Assert.AreEqual("FilePath", response[0].Parameters[0].Type);
+        Assert.IsTrue(response[0].Parameters[0].IsRequired);
+        _skillImportService.VerifyAll();
+    }
+}
