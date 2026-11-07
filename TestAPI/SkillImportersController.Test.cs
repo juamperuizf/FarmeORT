@@ -13,6 +13,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Models;
 using Moq;
+using ServiceFactory;
 using WebApi;
 using WebApi.Controllers;
 
@@ -149,5 +150,34 @@ public class SkillImportersControllerTests
     {
         return client.PostAsJsonAsync("/api/skill-importers/json/imports",
             new ImportSkillsRequest(new Dictionary<string, string>())).GetAwaiter().GetResult();
+    }
+
+    [TestMethod]
+    public void Should_ReturnNoImporters_When_ComposedApplicationHasAnEmptyPluginsFolder()
+    {
+        var pluginsDirectory = Path.Combine(Path.GetTempPath(), "farmeort-empty-plugins-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(pluginsDirectory);
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddFarmeOrtControllers().AddApplicationPart(typeof(SkillImportersController).Assembly);
+        builder.Services.AddFarmeOrtAuthorization(JwtTestHelper.SigningKey);
+        builder.Services.AddFarmeOrtServices(
+            "Server=localhost;Database=ImporterTests;Integrated Security=True;TrustServerCertificate=True",
+            JwtTestHelper.SigningKey, pluginsDirectory);
+        JwtTestHelper.AllowCurrentUsers(builder.Services);
+        using var app = builder.Build();
+        app.MapControllers();
+        app.Start();
+        using var client = CreateClient(app, Role.Administrator);
+
+        using var result = client.GetAsync("/api/skill-importers").GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<List<ImporterResponse>>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.IsEmpty(response);
+        Directory.Delete(pluginsDirectory);
     }
 }

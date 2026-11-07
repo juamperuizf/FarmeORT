@@ -16,8 +16,9 @@ namespace ServiceFactory;
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddFarmeOrtServices(this IServiceCollection services, string connectionString,
-        string jwtSigningKey)
+        string jwtSigningKey, string? pluginsDirectory = null)
     {
+        _ = pluginsDirectory;
         services.AddDbContext<FarmeOrtDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ITournamentRepository, TournamentRepository>();
