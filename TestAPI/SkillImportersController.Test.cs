@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using DataAccess.Security;
 using Domain.Enums;
@@ -66,5 +67,22 @@ public class SkillImportersControllerTests
         Assert.AreEqual("FilePath", response[0].Parameters[0].Type);
         Assert.IsTrue(response[0].Parameters[0].IsRequired);
         _skillImportService.VerifyAll();
+    }
+
+    [TestMethod]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Player)]
+    public void Should_ReturnForbiddenAndNotImport_When_NonAdministratorImportsSkills(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var result = client.PostAsJsonAsync("/api/skill-importers/json/imports",
+            new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "skills.json" })).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _skillImportService.Verify(s => s.Import(It.IsAny<string>(), It.IsAny<ImportSkillsRequest>()), Times.Never);
     }
 }
