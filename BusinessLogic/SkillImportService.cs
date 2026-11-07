@@ -26,6 +26,17 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
             return (null, notification);
         }
 
+        var values = request.Values ?? new Dictionary<string, string>();
+        var missing = importer.Parameters.Where(parameter => parameter.IsRequired &&
+            string.IsNullOrWhiteSpace(values.GetValueOrDefault(parameter.Name))).ToList();
+
+        if(missing.Count > 0)
+        {
+            var validation = new Notification();
+            missing.ForEach(parameter => validation.AddError($"Parameter '{parameter.Name}' is required."));
+            return (null, validation);
+        }
+
         _ = skillService;
         throw new NotImplementedException();
     }
