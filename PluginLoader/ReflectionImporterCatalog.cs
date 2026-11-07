@@ -21,7 +21,8 @@ public class ReflectionImporterCatalog(string pluginsDirectory) : IImporterCatal
             {
                 var importer = TryCreate(type);
 
-                if(importer is not null)
+                if(importer is not null && !importers.Any(known => string.Equals(known.Name, importer.Name,
+                        StringComparison.OrdinalIgnoreCase)))
                 {
                     importers.Add(importer);
                 }
