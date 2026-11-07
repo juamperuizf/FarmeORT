@@ -15,6 +15,17 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
     public (ImportSkillsResponse? Response, Notification Notification) Import(string importerName,
         ImportSkillsRequest request)
     {
+        var importer = importerCatalog.GetImporters()
+            .FirstOrDefault(candidate => string.Equals(candidate.Name, importerName,
+                StringComparison.OrdinalIgnoreCase));
+
+        if(importer is null)
+        {
+            var notification = new Notification();
+            notification.AddError("Importer was not found.", NotificationErrorKind.NotFound);
+            return (null, notification);
+        }
+
         _ = skillService;
         throw new NotImplementedException();
     }
