@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using DataAccess.Security;
 using Domain.Enums;
+using Domain.Shared.Validation;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -84,5 +85,32 @@ public class SkillImportersControllerTests
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
         _skillImportService.Verify(s => s.Import(It.IsAny<string>(), It.IsAny<ImportSkillsRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnTheImportReport_When_AdministratorImportsSkills()
+    {
+        _skillImportService.Setup(s => s.Import("json", It.Is<ImportSkillsRequest>(r =>
+                r.Values != null && r.Values["path"] == "skills.json")))
+            .Returns((new ImportSkillsResponse(2, [new RejectedSkillResponse(3, "SKILL3", "Difficulty is invalid.")]),
+                new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
+
+        using var result = client.PostAsJsonAsync("/api/skill-importers/json/imports",
+            new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "skills.json" })).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ImportSkillsResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(2, response.Imported);
+        Assert.HasCount(1, response.Rejected);
+        Assert.AreEqual(3, response.Rejected[0].Position);
+        Assert.AreEqual("SKILL3", response.Rejected[0].Code);
+        Assert.AreEqual("Difficulty is invalid.", response.Rejected[0].Reason);
+        _skillImportService.VerifyAll();
     }
 }
