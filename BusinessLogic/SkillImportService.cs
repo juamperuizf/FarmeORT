@@ -39,7 +39,8 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
 
         var read = importer.Read(values);
         var imported = 0;
-        var rejected = new List<RejectedSkillResponse>();
+        var rejected = read.Rejections
+            .Select(rejection => new RejectedSkillResponse(rejection.Position, null, rejection.Reason)).ToList();
 
         foreach(var skill in read.Skills)
         {
@@ -57,7 +58,8 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
             }
         }
 
-        return (new ImportSkillsResponse(imported, rejected), new Notification());
+        var ordered = rejected.OrderBy(rejection => rejection.Position).ToList();
+        return (new ImportSkillsResponse(imported, ordered), new Notification());
     }
 
     private static ImporterResponse ToResponse(ISkillImporter importer)
