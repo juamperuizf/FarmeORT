@@ -27,6 +27,7 @@
     <ProjectReference Include="..\TestFixtureImporters\TestFixtureImporters.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\TestFixtureDuplicateImporters\TestFixtureDuplicateImporters.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\JsonSkillImporter\JsonSkillImporter.csproj" />
+    <ProjectReference Include="..\XmlSkillImporter\XmlSkillImporter.csproj" />
   </ItemGroup>
 
   <ItemGroup>
