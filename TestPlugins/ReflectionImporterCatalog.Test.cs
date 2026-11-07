@@ -1,0 +1,53 @@
+using PluginLoader;
+
+namespace TestPlugins;
+
+[TestClass]
+public class ReflectionImporterCatalogTests
+{
+    private string _pluginsDirectory = string.Empty;
+
+    [TestInitialize]
+    public void CreatePluginsDirectory()
+    {
+        _pluginsDirectory = Path.Combine(Path.GetTempPath(), "farmeort-plugins-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_pluginsDirectory);
+    }
+
+    [TestCleanup]
+    public void DeletePluginsDirectory()
+    {
+        try
+        {
+            Directory.Delete(_pluginsDirectory, true);
+        }
+        catch(IOException)
+        {
+            // Loaded assemblies stay locked until the test process ends; the folder is temporary.
+        }
+        catch(UnauthorizedAccessException)
+        {
+            // Same as above.
+        }
+    }
+
+    private static void CopyFixture(string assemblyName, string directory)
+    {
+        File.Copy(Path.Combine(AppContext.BaseDirectory, assemblyName + ".dll"),
+            Path.Combine(directory, assemblyName + ".dll"));
+    }
+
+    [TestMethod]
+    public void Should_ReturnTheImporter_When_DllWithAValidImporterIsInTheFolder()
+    {
+        CopyFixture("TestFixtureImporters", _pluginsDirectory);
+        var catalog = new ReflectionImporterCatalog(_pluginsDirectory);
+
+        var importers = catalog.GetImporters();
+
+        Assert.HasCount(1, importers);
+        Assert.AreEqual("fixture", importers[0].Name);
+        Assert.HasCount(1, importers[0].Parameters);
+        Assert.AreEqual("path", importers[0].Parameters[0].Name);
+    }
+}
