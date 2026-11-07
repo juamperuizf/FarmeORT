@@ -37,7 +37,19 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
             return (null, validation);
         }
 
-        var read = importer.Read(values);
+        ImportReadResult read;
+
+        try
+        {
+            read = importer.Read(values);
+        }
+        catch(ImportSourceException exception)
+        {
+            var unreadable = new Notification();
+            unreadable.AddError(exception.Message);
+            return (null, unreadable);
+        }
+
         var imported = 0;
         var rejected = read.Rejections
             .Select(rejection => new RejectedSkillResponse(rejection.Position, null, rejection.Reason)).ToList();
