@@ -10,6 +10,11 @@ public class ReflectionImporterCatalog(string pluginsDirectory) : IImporterCatal
     {
         var importers = new List<ISkillImporter>();
 
+        if(!Directory.Exists(pluginsDirectory))
+        {
+            return importers;
+        }
+
         foreach(var file in Directory.GetFiles(pluginsDirectory, "*.dll").Order())
         {
             var assembly = Assembly.LoadFrom(file);
