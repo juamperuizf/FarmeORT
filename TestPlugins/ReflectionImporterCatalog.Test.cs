@@ -38,6 +38,20 @@ public class ReflectionImporterCatalogTests
     }
 
     [TestMethod]
+    public void Should_IgnoreTypesThatCannotBeCreated_When_AssemblyAlsoHasAValidImporter()
+    {
+        CopyFixture("TestFixtureImporters", _pluginsDirectory);
+        var catalog = new ReflectionImporterCatalog(_pluginsDirectory);
+
+        var importers = catalog.GetImporters();
+
+        Assert.HasCount(1, importers);
+        Assert.AreEqual("fixture", importers[0].Name);
+        Assert.IsFalse(importers.Any(importer => importer.Name == "failing-constructor-fixture"));
+        Assert.IsFalse(importers.Any(importer => importer is TestFixtureImporters.FixtureImporterWithoutDefaultConstructor));
+    }
+
+    [TestMethod]
     public void Should_IgnoreAbstractAndNonPublicTypes_When_AssemblyAlsoHasAValidImporter()
     {
         CopyFixture("TestFixtureImporters", _pluginsDirectory);
