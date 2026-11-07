@@ -54,4 +54,31 @@ public class SkillImportServiceTests
         _importerCatalog.VerifyAll();
         _skillService.VerifyNoOtherCalls();
     }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("   ")]
+    public void Should_ReturnValidationErrorAndNotReadTheSource_When_RequiredParameterIsMissing(string? pathValue)
+    {
+        var wasRead = false;
+        var importer = new DummyImporter("json", [new ImporterParameter("path", "JSON file path",
+            ParameterType.FilePath, true)], _ =>
+        {
+            wasRead = true;
+            return new ImportReadResult([], []);
+        });
+        _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
+        var service = CreateService();
+        var values = pathValue is null ? null : new Dictionary<string, string> { ["path"] = pathValue };
+
+        var (response, notification) = service.Import("json", new ImportSkillsRequest(values));
+
+        Assert.IsNull(response);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
+        Assert.AreEqual("Parameter 'path' is required.", notification.Errors[0].Message);
+        Assert.IsFalse(wasRead);
+        _skillService.VerifyNoOtherCalls();
+    }
 }
