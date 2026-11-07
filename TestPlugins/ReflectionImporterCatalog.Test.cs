@@ -38,6 +38,16 @@ public class ReflectionImporterCatalogTests
     }
 
     [TestMethod]
+    public void Should_ReturnNoImporters_When_PluginsFolderDoesNotExist()
+    {
+        var catalog = new ReflectionImporterCatalog(Path.Combine(_pluginsDirectory, "missing"));
+
+        var importers = catalog.GetImporters();
+
+        Assert.IsEmpty(importers);
+    }
+
+    [TestMethod]
     public void Should_ReturnTheImporter_When_DllWithAValidImporterIsInTheFolder()
     {
         CopyFixture("TestFixtureImporters", _pluginsDirectory);
