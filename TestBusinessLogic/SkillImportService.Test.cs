@@ -1,4 +1,5 @@
 using BusinessLogic;
+using Domain.Entities;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using ImporterContract;
@@ -80,5 +81,49 @@ public class SkillImportServiceTests
         Assert.AreEqual("Parameter 'path' is required.", notification.Errors[0].Message);
         Assert.IsFalse(wasRead);
         _skillService.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Should_CreateEverySkillAndReportThem_When_AllRecordsAreValid()
+    {
+        IReadOnlyDictionary<string, string>? receivedValues = null;
+        var importer = new DummyImporter("json", [new ImporterParameter("path", "JSON file path",
+            ParameterType.FilePath, true)], values =>
+        {
+            receivedValues = values;
+            return new ImportReadResult([
+                new ImportedSkill(1, "FIRE1", "Fire blast", "Throws a ball of fire at the rival.", "Fire", 3),
+                new ImportedSkill(2, "ICE01", "Ice wall", "Raises a wall of ice in front of you.", "Ice", 2),
+            ], []);
+        });
+        _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
+        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "FIRE1"
+                && r.Name == "Fire blast" && r.Description == "Throws a ball of fire at the rival."
+                && r.Category == "Fire" && r.Difficulty == 3)))
+            .Returns((CreateSkill("FIRE1"), new Notification()));
+        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "ICE01"
+                && r.Name == "Ice wall" && r.Description == "Raises a wall of ice in front of you."
+                && r.Category == "Ice" && r.Difficulty == 2)))
+            .Returns((CreateSkill("ICE01"), new Notification()));
+        var service = CreateService();
+
+        var (response, notification) = service.Import("json",
+            new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "skills.json" }));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(2, response.Imported);
+        Assert.IsEmpty(response.Rejected);
+        Assert.IsNotNull(receivedValues);
+        Assert.AreEqual("skills.json", receivedValues["path"]);
+        _importerCatalog.VerifyAll();
+        _skillService.VerifyAll();
+    }
+
+    private static Skill CreateSkill(string code)
+    {
+        var (skill, _) = Skill.Create(code, "Some skill", "A description with enough characters.", "Category", 1);
+        Assert.IsNotNull(skill);
+        return skill;
     }
 }
