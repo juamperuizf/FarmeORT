@@ -37,8 +37,17 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
             return (null, validation);
         }
 
-        _ = skillService;
-        throw new NotImplementedException();
+        var read = importer.Read(values);
+        var imported = 0;
+
+        foreach(var skill in read.Skills)
+        {
+            skillService.CreateSkill(new CreateSkillRequest(skill.Code, skill.Name, skill.Description, skill.Category,
+                skill.Difficulty));
+            imported++;
+        }
+
+        return (new ImportSkillsResponse(imported, []), new Notification());
     }
 
     private static ImporterResponse ToResponse(ISkillImporter importer)
