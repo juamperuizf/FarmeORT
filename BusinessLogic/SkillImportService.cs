@@ -1,5 +1,6 @@
 using Domain.Shared.Validation;
 using IBusinessLogic;
+using ImporterContract;
 using Models;
 
 namespace BusinessLogic;
@@ -8,8 +9,7 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
 {
     public IReadOnlyList<ImporterResponse> GetImporters()
     {
-        importerCatalog.GetImporters();
-        return [];
+        return importerCatalog.GetImporters().Select(ToResponse).ToList();
     }
 
     public (ImportSkillsResponse? Response, Notification Notification) Import(string importerName,
@@ -17,5 +17,12 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
     {
         _ = skillService;
         throw new NotImplementedException();
+    }
+
+    private static ImporterResponse ToResponse(ISkillImporter importer)
+    {
+        var parameters = importer.Parameters.Select(parameter => new ImporterParameterResponse(parameter.Name,
+            parameter.Label, parameter.Type.ToString(), parameter.IsRequired)).ToList();
+        return new ImporterResponse(importer.Name, parameters);
     }
 }
