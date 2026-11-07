@@ -1,5 +1,5 @@
 using ImporterContract;
-using JsonImporter;
+using JsonSkillImporter;
 
 namespace TestPlugins;
 
@@ -25,13 +25,13 @@ public class JsonSkillImporterTests
     {
         var path = Path.Combine(_directory, "skills.json");
         File.WriteAllText(path, content);
-        return new JsonSkillImporter().Read(new Dictionary<string, string> { ["path"] = path });
+        return new JsonImporter().Read(new Dictionary<string, string> { ["path"] = path });
     }
 
     [TestMethod]
     public void Should_DeclareItsNameAndTheFilePathParameter_When_AskedForItsDescription()
     {
-        var importer = new JsonSkillImporter();
+        var importer = new JsonImporter();
 
         Assert.AreEqual("json", importer.Name);
         Assert.HasCount(1, importer.Parameters);
@@ -119,7 +119,7 @@ public class JsonSkillImporterTests
     public void Should_ThrowSourceException_When_FileDoesNotExist()
     {
         var path = Path.Combine(_directory, "missing.json");
-        var importer = new JsonSkillImporter();
+        var importer = new JsonImporter();
 
         var exception = Assert.Throws<ImportSourceException>(() =>
             importer.Read(new Dictionary<string, string> { ["path"] = path }));

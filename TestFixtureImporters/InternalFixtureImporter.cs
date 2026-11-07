@@ -2,7 +2,7 @@ using ImporterContract;
 
 namespace TestFixtureImporters;
 
-internal class InternalFixtureImporter : ISkillImporter
+internal sealed class InternalFixtureImporter : ISkillImporter
 {
     public string Name => "internal-fixture";
 

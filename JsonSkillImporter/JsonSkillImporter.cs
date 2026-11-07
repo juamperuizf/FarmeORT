@@ -1,9 +1,9 @@
 using System.Text.Json;
 using ImporterContract;
 
-namespace JsonImporter;
+namespace JsonSkillImporter;
 
-public class JsonSkillImporter : ISkillImporter
+public class JsonImporter : ISkillImporter
 {
     private const string PathParameter = "path";
 
@@ -65,11 +65,27 @@ public class JsonSkillImporter : ISkillImporter
         {
             return File.ReadAllText(path);
         }
-        catch(Exception exception) when (exception is IOException or UnauthorizedAccessException
-            or ArgumentException or NotSupportedException)
+        catch(IOException exception)
         {
-            throw new ImportSourceException($"The file '{path}' could not be read.", exception);
+            throw Unreadable(path, exception);
         }
+        catch(UnauthorizedAccessException exception)
+        {
+            throw Unreadable(path, exception);
+        }
+        catch(ArgumentException exception)
+        {
+            throw Unreadable(path, exception);
+        }
+        catch(NotSupportedException exception)
+        {
+            throw Unreadable(path, exception);
+        }
+    }
+
+    private static ImportSourceException Unreadable(string path, Exception cause)
+    {
+        return new ImportSourceException($"The file '{path}' could not be read.", cause);
     }
 
     private static ImportedSkill? ReadSkill(JsonElement record, int position, List<string> problems)
