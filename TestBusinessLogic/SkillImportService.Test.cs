@@ -1,6 +1,8 @@
 using BusinessLogic;
+using Domain.Shared.Validation;
 using IBusinessLogic;
 using ImporterContract;
+using Models;
 using Moq;
 
 namespace TestBusinessLogic;
@@ -34,5 +36,22 @@ public class SkillImportServiceTests
         Assert.AreEqual("FilePath", result[0].Parameters[0].Type);
         Assert.IsTrue(result[0].Parameters[0].IsRequired);
         _importerCatalog.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFoundAndNotCreateSkills_When_ImporterDoesNotExist()
+    {
+        var importer = new DummyImporter("json", []);
+        _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
+        var service = CreateService();
+
+        var (response, notification) = service.Import("csv", new ImportSkillsRequest(new Dictionary<string, string>()));
+
+        Assert.IsNull(response);
+        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
+        Assert.AreEqual("Importer was not found.", notification.Errors[0].Message);
+        _importerCatalog.VerifyAll();
+        _skillService.VerifyNoOtherCalls();
     }
 }
