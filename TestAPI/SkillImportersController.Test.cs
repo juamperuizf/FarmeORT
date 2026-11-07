@@ -180,4 +180,32 @@ public class SkillImportersControllerTests
         Assert.IsEmpty(response);
         Directory.Delete(pluginsDirectory);
     }
+
+    [TestMethod]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Player)]
+    public void Should_ReturnForbiddenAndNotList_When_NonAdministratorListsImporters(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateClient(app, role);
+
+        using var result = client.GetAsync("/api/skill-importers").GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _skillImportService.Verify(s => s.GetImporters(), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_AnonymousUserListsImporters()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = client.GetAsync("/api/skill-importers").GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _skillImportService.Verify(s => s.GetImporters(), Times.Never);
+    }
 }
