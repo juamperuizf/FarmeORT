@@ -12,7 +12,7 @@ var jwtSigningKey = builder.Configuration["Jwt:Key"]
 builder.Services.AddFarmeOrtControllers();
 builder.Services.AddFarmeOrtCors(builder.Configuration);
 builder.Services.AddFarmeOrtAuthorization(jwtSigningKey);
-builder.Services.AddFarmeOrtServices(connectionString, jwtSigningKey);
+builder.Services.AddFarmeOrtServices(connectionString, jwtSigningKey, builder.Configuration["Plugins:Directory"]);
 
 var app = builder.Build();
 
