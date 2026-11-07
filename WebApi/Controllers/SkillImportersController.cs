@@ -18,6 +18,7 @@ public class SkillImportersController(ISkillImportService skillImportService) : 
     }
 
     [HttpPost("{name}/imports")]
+    [AuthorizationFilter(Role.Administrator)]
     public IActionResult Import(string name, ImportSkillsRequest request)
     {
         return Ok();
