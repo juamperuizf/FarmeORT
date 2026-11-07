@@ -120,6 +120,46 @@ public class SkillImportServiceTests
         _skillService.VerifyAll();
     }
 
+    [TestMethod]
+    public void Should_RejectOnlyTheRecordsTheCreationRejects_When_SomeRecordsAreInvalid()
+    {
+        var importer = new DummyImporter("json", [new ImporterParameter("path", "JSON file path",
+            ParameterType.FilePath, true)], _ => new ImportReadResult([
+            new ImportedSkill(1, "FIRE1", "Fire blast", "Throws a ball of fire at the rival.", "Fire", 3),
+            new ImportedSkill(2, "ICE01", "Ice wall", "Raises a wall of ice in front of you.", "Ice", 2),
+            new ImportedSkill(3, "BAD01", "X", "Short", "Wind", 9),
+        ], []));
+        _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
+        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "FIRE1")))
+            .Returns((CreateSkill("FIRE1"), new Notification()));
+        var duplicated = new Notification();
+        duplicated.AddError("Code is already registered.", NotificationErrorKind.Conflict);
+        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "ICE01")))
+            .Returns((null, duplicated));
+        var invalid = new Notification();
+        invalid.AddError("Name needs to be between 3 and 40 characters.");
+        invalid.AddError("Difficulty needs to be between 1 and 5.");
+        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "BAD01")))
+            .Returns((null, invalid));
+        var service = CreateService();
+
+        var (response, notification) = service.Import("json",
+            new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "skills.json" }));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(1, response.Imported);
+        Assert.HasCount(2, response.Rejected);
+        Assert.AreEqual(2, response.Rejected[0].Position);
+        Assert.AreEqual("ICE01", response.Rejected[0].Code);
+        Assert.AreEqual("Code is already registered.", response.Rejected[0].Reason);
+        Assert.AreEqual(3, response.Rejected[1].Position);
+        Assert.AreEqual("BAD01", response.Rejected[1].Code);
+        Assert.AreEqual("Name needs to be between 3 and 40 characters. Difficulty needs to be between 1 and 5.",
+            response.Rejected[1].Reason);
+        _skillService.VerifyAll();
+    }
+
     private static Skill CreateSkill(string code)
     {
         var (skill, _) = Skill.Create(code, "Some skill", "A description with enough characters.", "Category", 1);
