@@ -10,14 +10,16 @@ using IBusinessLogic;
 using IDataAccess;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PluginLoader;
 
 namespace ServiceFactory;
 
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddFarmeOrtServices(this IServiceCollection services, string connectionString,
-        string jwtSigningKey)
+        string jwtSigningKey, string? pluginsDirectory = null)
     {
+        var importersDirectory = pluginsDirectory ?? Path.Combine(AppContext.BaseDirectory, "Plugins");
         services.AddDbContext<FarmeOrtDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ITournamentRepository, TournamentRepository>();
@@ -43,6 +45,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBattleService, BattleService>();
         services.AddScoped<IEloRuleService, EloRuleService>();
         services.AddScoped<IRankingService, RankingService>();
+        services.AddSingleton<IImporterCatalog>(new ReflectionImporterCatalog(importersDirectory));
+        services.AddScoped<ISkillImportService, SkillImportService>();
 
         return services;
     }
