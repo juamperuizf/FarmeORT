@@ -5,10 +5,12 @@
     <ProjectReference Include="..\Models\Models.csproj" />
     <ProjectReference Include="..\ServiceFactory\ServiceFactory.csproj" />
     <ProjectReference Include="..\JsonSkillImporter\JsonSkillImporter.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\XmlSkillImporter\XmlSkillImporter.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
     <PluginAssembly Include="..\JsonSkillImporter\bin\$(Configuration)\$(TargetFramework)\JsonSkillImporter.dll" />
+    <PluginAssembly Include="..\XmlSkillImporter\bin\$(Configuration)\$(TargetFramework)\XmlSkillImporter.dll" />
   </ItemGroup>
 
   <Target Name="CopyPluginsToOutput" AfterTargets="Build">
