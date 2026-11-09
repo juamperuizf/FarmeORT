@@ -179,6 +179,17 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     public (Tournament? Tournament, Notification Notification) SuspendTournament(Guid actorId, Guid id,
         string? reason)
     {
+        return ChangeStatusAsOrganizer(actorId, id, "suspend", tournament => tournament.Suspend(reason));
+    }
+
+    public (Tournament? Tournament, Notification Notification) ResumeTournament(Guid actorId, Guid id)
+    {
+        return ChangeStatusAsOrganizer(actorId, id, "resume", tournament => tournament.Resume());
+    }
+
+    private (Tournament? Tournament, Notification Notification) ChangeStatusAsOrganizer(Guid actorId, Guid id,
+        string action, Func<Tournament, Notification> changeStatus)
+    {
         var tournament = tournamentRepository.GetById(id);
         if(tournament is null)
         {
@@ -190,32 +201,17 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         if(tournament.Organizer.Id != actorId)
         {
             var forbiddenNotification = new Notification();
-            forbiddenNotification.AddError("Only the tournament organizer can suspend this tournament.",
+            forbiddenNotification.AddError($"Only the tournament organizer can {action} this tournament.",
                 NotificationErrorKind.Forbidden);
             return (null, forbiddenNotification);
         }
 
-        var notification = tournament.Suspend(reason);
+        var notification = changeStatus(tournament);
         if(notification.HasErrors)
         {
             return (null, notification);
         }
 
-        tournamentRepository.Update(tournament);
-        return (tournament, notification);
-    }
-
-    public (Tournament? Tournament, Notification Notification) ResumeTournament(Guid actorId, Guid id)
-    {
-        var tournament = tournamentRepository.GetById(id);
-        if(tournament is null)
-        {
-            var missingNotification = new Notification();
-            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
-            return (null, missingNotification);
-        }
-
-        var notification = tournament.Resume();
         tournamentRepository.Update(tournament);
         return (tournament, notification);
     }
