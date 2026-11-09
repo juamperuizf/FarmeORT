@@ -457,6 +457,16 @@ public class TournamentRepositoryTests
         Assert.AreEqual(TournamentStatus.Suspended, reloaded.Status);
         Assert.AreEqual("Corte de luz en el estadio", reloaded.SuspensionReason);
     }
+
+    [TestMethod]
+    public void Should_LimitSuspensionReasonColumnTo200Characters_When_ModelIsBuilt()
+    {
+        var property = _context.Model.FindEntityType(typeof(Tournament))!
+            .FindProperty(nameof(Tournament.SuspensionReason))!;
+
+        Assert.AreEqual(200, property.GetMaxLength());
+        Assert.IsTrue(property.IsNullable);
+    }
 }
 
 [TestClass]
