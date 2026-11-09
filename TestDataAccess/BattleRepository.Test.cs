@@ -400,4 +400,30 @@ public class BattleRepositoryTests
         Assert.IsNotNull(user);
         return user;
     }
+
+    [TestMethod]
+    public void Should_ExcludeSuspendedTournamentBattlesFromTurns_When_MyTurnIsRequested()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var player = CreateUser("turnPlayer", Role.Player);
+        var organizer = CreateUser("turnOrganizer", Role.Organizer);
+        var active = SeedRoundForPlayer(context, "ACTIVE", organizer, player, true);
+        var suspended = SeedRoundForPlayer(context, "PAUSED", organizer, player, true);
+        Assert.IsFalse(suspended.Round.Tournament.Suspend("Corte de luz en el estadio").HasErrors);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+        var repository = new BattleRepository(context);
+
+        var turns = repository.GetByParticipant(player.Id, true);
+        var all = repository.GetByParticipant(player.Id, false);
+
+        CollectionAssert.AreEqual(new[] { active.Id }, turns.Select(battle => battle.Id).ToArray());
+        CollectionAssert.AreEquivalent(new[] { active.Id, suspended.Id }, all.Select(battle => battle.Id).ToArray());
+        Assert.AreEqual(TournamentStatus.Suspended,
+            all.Single(battle => battle.Id == suspended.Id).Round.Tournament.Status);
+    }
 }

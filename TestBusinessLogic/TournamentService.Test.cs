@@ -128,9 +128,10 @@ public class TournamentServiceTests
 
         CollectionAssert.AreEqual(new[] { tournament }, tournaments.ToArray());
         _tournamentRepository.Verify(r => r.GetAll(It.Is<TournamentFilter>(f =>
-            f.VisibleStatuses.Count == 3
+            f.VisibleStatuses.Count == 4
             && f.VisibleStatuses.Contains(TournamentStatus.Open)
             && f.VisibleStatuses.Contains(TournamentStatus.InProgress)
+            && f.VisibleStatuses.Contains(TournamentStatus.Suspended)
             && f.VisibleStatuses.Contains(TournamentStatus.Finished)
             && !f.VisibleStatuses.Contains(TournamentStatus.Cancelled))), Times.Once);
     }
@@ -144,7 +145,8 @@ public class TournamentServiceTests
         service.GetTournaments(new GetTournamentsQuery(), isAuthenticated: true);
 
         _tournamentRepository.Verify(r => r.GetAll(It.Is<TournamentFilter>(f =>
-            f.VisibleStatuses.Count == 4 && f.VisibleStatuses.Contains(TournamentStatus.Cancelled))), Times.Once);
+            f.VisibleStatuses.Count == 5 && f.VisibleStatuses.Contains(TournamentStatus.Suspended)
+            && f.VisibleStatuses.Contains(TournamentStatus.Cancelled))), Times.Once);
     }
 
     [TestMethod]
@@ -607,5 +609,130 @@ public class TournamentServiceTests
             notification.Errors.Select(error => error.Message).ToArray());
         Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
         _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_SuspendTournamentAndPersistOnce_When_OrganizerSuspendsTournamentInProgress()
+    {
+        var tournament = CreateTournamentWithRound();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (suspended, notification) = CreateService().SuspendTournament(tournament.Organizer.Id, tournament.Id,
+            "Corte de luz en el estadio");
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, suspended);
+        Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
+        Assert.AreEqual("Corte de luz en el estadio", tournament.SuspensionReason);
+        _tournamentRepository.Verify(repository => repository.Update(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_TournamentToSuspendDoesNotExist()
+    {
+        _tournamentRepository.Setup(repository => repository.GetById(It.IsAny<Guid>())).Returns((Tournament?)null);
+
+        var (suspended, notification) = CreateService().SuspendTournament(Guid.NewGuid(), Guid.NewGuid(),
+            "Corte de luz en el estadio");
+
+        Assert.IsNull(suspended);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_ActorIsNotTheOrganizerOfTournamentToSuspend()
+    {
+        var tournament = CreateTournamentWithRound();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (suspended, notification) = CreateService().SuspendTournament(Guid.NewGuid(), tournament.Id,
+            "Corte de luz en el estadio");
+
+        Assert.IsNull(suspended);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only the tournament organizer can suspend this tournament.",
+            notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_NotPersist_When_TournamentCannotBeSuspended()
+    {
+        var tournament = CreateTournament(CreateOrganizer());
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (suspended, notification) = CreateService().SuspendTournament(tournament.Organizer.Id, tournament.Id,
+            "Corte de luz en el estadio");
+
+        Assert.IsNull(suspended);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    private static Tournament CreateSuspendedTournament()
+    {
+        var tournament = CreateTournamentWithRound();
+        Assert.IsFalse(tournament.Suspend("Corte de luz en el estadio").HasErrors);
+        return tournament;
+    }
+
+    [TestMethod]
+    public void Should_ResumeTournamentAndPersistOnce_When_OrganizerResumesSuspendedTournament()
+    {
+        var tournament = CreateSuspendedTournament();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (resumed, notification) = CreateService().ResumeTournament(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, resumed);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.SuspensionReason);
+        _tournamentRepository.Verify(repository => repository.Update(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_ReturnNotFound_When_TournamentToResumeDoesNotExist()
+    {
+        _tournamentRepository.Setup(repository => repository.GetById(It.IsAny<Guid>())).Returns((Tournament?)null);
+
+        var (resumed, notification) = CreateService().ResumeTournament(Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.IsNull(resumed);
+        Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
+        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_ActorIsNotTheOrganizerOfTournamentToResume()
+    {
+        var tournament = CreateSuspendedTournament();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (resumed, notification) = CreateService().ResumeTournament(Guid.NewGuid(), tournament.Id);
+
+        Assert.IsNull(resumed);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only the tournament organizer can resume this tournament.",
+            notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnTournament_When_TournamentIsSuspendedAndCallerIsAnonymous()
+    {
+        var tournament = CreateSuspendedTournament();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (found, notification) = CreateService().GetTournament(tournament.Id, isAuthenticated: false);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, found);
     }
 }

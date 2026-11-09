@@ -35,6 +35,7 @@
         <mat-option value="">Todos los estados visibles</mat-option>
         <mat-option value="Open">Abierto</mat-option>
         <mat-option value="InProgress">En curso</mat-option>
+        <mat-option value="Suspended">Suspendido</mat-option>
         <mat-option value="Finished">Finalizado</mat-option>
       </mat-select>
     </mat-form-field>
@@ -69,6 +70,7 @@
                   class="tournament-card__status"
                   [class.tournament-card__status--open]="tournament.status === 'Open'"
                   [class.tournament-card__status--in-progress]="tournament.status === 'InProgress'"
+                  [class.tournament-card__status--suspended]="tournament.status === 'Suspended'"
                 >
                   {{ statusLabels[tournament.status] || tournament.status }}
                 </span>

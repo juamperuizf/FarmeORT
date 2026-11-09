@@ -65,7 +65,8 @@ public class BattleRepository(FarmeOrtDbContext context) : IBattleRepository
         if(myTurn)
         {
             battles = battles.Where(battle => battle.Status == BattleStatus.Pending
-                && battle.CurrentPlayer != null && battle.CurrentPlayer.Id == playerId);
+                && battle.CurrentPlayer != null && battle.CurrentPlayer.Id == playerId
+                && battle.Round.Tournament.Status != TournamentStatus.Suspended);
         }
 
         return battles.OrderBy(battle => battle.Round.Tournament.Name)

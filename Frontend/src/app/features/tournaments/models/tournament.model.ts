@@ -1,11 +1,12 @@
 import { SkillResponse } from '../../skills/models/skill.model';
 import type { BattleStatus } from '../../battles/models/battle.model';
 
-export type TournamentStatus = 'Open' | 'InProgress' | 'Finished' | 'Cancelled';
+export type TournamentStatus = 'Open' | 'InProgress' | 'Suspended' | 'Finished' | 'Cancelled';
 
 export const tournamentStatusLabels: Record<TournamentStatus, string> = {
   Open: 'Abierto',
   InProgress: 'En curso',
+  Suspended: 'Suspendido',
   Finished: 'Finalizado',
   Cancelled: 'Cancelado',
 };
@@ -48,13 +49,19 @@ export interface TournamentDetailResponse extends TournamentResponse {
   acceptedPlayers: PlayerSummaryResponse[];
   rounds: RoundResponse[];
   championNickname: string | null;
+  suspensionReason: string | null;
 }
 
 export interface RoundGenerationResponse {
   roundNumber: number;
 }
 
-export type TournamentFinalStatus = 'Finished' | 'Cancelled';
+export type TournamentStatusChange = 'Finished' | 'Cancelled' | 'Suspended' | 'InProgress';
+
+export interface ChangeTournamentStatusRequest {
+  status: TournamentStatusChange;
+  reason?: string;
+}
 
 export interface TournamentQuery {
   name?: string;

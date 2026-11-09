@@ -15,10 +15,22 @@
           class="tournament-detail__status"
           [class.tournament-detail__status--open]="tournament.status === 'Open'"
           [class.tournament-detail__status--in-progress]="tournament.status === 'InProgress'"
+          [class.tournament-detail__status--suspended]="tournament.status === 'Suspended'"
         >
           {{ statusLabels[tournament.status] || tournament.status }}
         </span>
       </header>
+
+      @if (tournament.status === 'Suspended') {
+        <p class="tournament-detail__suspension" role="status">
+          <strong>Torneo suspendido.</strong>
+          @if (tournament.suspensionReason; as reason) {
+            Motivo: {{ reason }}.
+          }
+          Mientras siga suspendido no se pueden lanzar skills, fallar batallas, generar rondas ni
+          finalizarlo.
+        </p>
+      }
 
       <dl class="tournament-detail__facts">
         <div>
@@ -89,6 +101,22 @@
           @if (pendingAction(); as pending) {
             <div class="tournament-detail__confirm" role="group" aria-label="Confirmar acción">
               <span>{{ confirmMessages[pending] }}</span>
+              @if (pending === 'suspend') {
+                <form class="tournament-detail__reason" [formGroup]="suspensionForm">
+                  <mat-form-field appearance="outline" class="tournament-detail__reason-field">
+                    <mat-label>Motivo de la suspensión</mat-label>
+                    <textarea matInput formControlName="reason" rows="3"></textarea>
+                    <mat-hint align="end"
+                      >{{ suspensionForm.controls.reason.value.trim().length }} /
+                      {{ maximumReasonLength }}</mat-hint
+                    >
+                    <mat-error
+                      >El motivo debe tener entre {{ minimumReasonLength }} y
+                      {{ maximumReasonLength }} caracteres.</mat-error
+                    >
+                  </mat-form-field>
+                </form>
+              }
               <button
                 mat-flat-button
                 type="button"

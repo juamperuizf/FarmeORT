@@ -33,6 +33,12 @@
           </button>
         </header>
 
+        @if (view.tournamentSuspended) {
+          <p class="battle-detail__suspended" role="status">
+            El torneo está suspendido: la batalla conserva su estado, pero no se pueden lanzar
+            skills ni fallarla hasta que se reanude.
+          </p>
+        }
         @if (notice(); as message) {
           <p role="status">{{ message }}</p>
         }

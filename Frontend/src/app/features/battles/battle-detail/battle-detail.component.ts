@@ -33,6 +33,7 @@ import { BattlesApiService } from '../services/battles-api.service';
 interface BattleDetailView {
   battle: BattleDetailResponse;
   tournamentName: string;
+  tournamentSuspended: boolean;
   canLaunch: boolean;
   canResolve: boolean;
   launchableSkills: PlayerSkillResponse[];
@@ -134,16 +135,19 @@ export class BattleDetailComponent {
             const requiredSkills = tournament.requiredSkills.filter(
               (skill) => !usedSkillIds.has(skill.id),
             );
+            const tournamentSuspended = tournament.status === 'Suspended';
             const canResolve =
               session?.role === UserRole.Organizer &&
               tournament.organizerId === session.userId &&
+              !tournamentSuspended &&
               (battle.status === 'Pending' || battle.status === 'Arbitration');
             return {
               kind: 'ready',
               view: {
                 battle,
                 tournamentName: tournament.name,
-                canLaunch,
+                tournamentSuspended,
+                canLaunch: canLaunch && !tournamentSuspended,
                 canResolve,
                 launchableSkills: repertoire.filter((skill) => !usedSkillIds.has(skill.skillId)),
                 requiredSkills,

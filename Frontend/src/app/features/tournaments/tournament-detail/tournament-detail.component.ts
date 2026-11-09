@@ -1,9 +1,15 @@
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -35,11 +41,13 @@ import { RoundsApiService } from '../services/rounds-api.service';
 import { TournamentsApiService } from '../services/tournaments-api.service';
 import { TournamentBracketComponent } from '../tournament-bracket/tournament-bracket.component';
 
-type TournamentAction = 'round' | 'finish' | 'cancel';
+type TournamentAction = 'round' | 'finish' | 'suspend' | 'resume' | 'cancel';
 
 const actionLabels: Record<TournamentAction, string> = {
   round: 'Generar ronda',
   finish: 'Finalizar torneo',
+  suspend: 'Suspender torneo',
+  resume: 'Reanudar torneo',
   cancel: 'Cancelar torneo',
 };
 
@@ -47,13 +55,28 @@ const confirmMessages: Record<TournamentAction, string> = {
   round: '¿Generar la próxima ronda con los jugadores que siguen en el torneo?',
   finish:
     '¿Finalizar el torneo? Solo se puede si todas las batallas están resueltas y queda un único jugador.',
+  suspend:
+    'Indicá el motivo de la suspensión. Mientras esté suspendido no se pueden lanzar skills, fallar batallas, generar rondas ni finalizarlo.',
+  resume: '¿Reanudar el torneo? Vuelve a estar en curso y se pueden jugar sus batallas.',
   cancel: '¿Cancelar el torneo? Se cancelan las inscripciones y las batallas sin resolver.',
 };
 
 const actionNotices: Record<TournamentAction, string> = {
   round: 'Se generó la ronda.',
   finish: 'El torneo quedó finalizado.',
+  suspend: 'El torneo quedó suspendido.',
+  resume: 'El torneo se reanudó.',
   cancel: 'El torneo quedó cancelado.',
+};
+
+const minimumSuspensionReasonLength = 10;
+const maximumSuspensionReasonLength = 200;
+
+const suspensionReasonLength: ValidatorFn = (control) => {
+  const length = String(control.value ?? '').trim().length;
+  return length >= minimumSuspensionReasonLength && length <= maximumSuspensionReasonLength
+    ? null
+    : { suspensionReasonLength: true };
 };
 
 interface DetailView {
@@ -92,6 +115,7 @@ const emptyView: DetailView = {
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
+    MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
     QueryStatusComponent,
@@ -133,6 +157,11 @@ export class TournamentDetailComponent {
   protected readonly removingSkillId = signal<string | null>(null);
   protected readonly removeError = signal<string | null>(null);
   protected readonly form = this.builder.group({ skillId: ['', Validators.required] });
+  protected readonly minimumReasonLength = minimumSuspensionReasonLength;
+  protected readonly maximumReasonLength = maximumSuspensionReasonLength;
+  protected readonly suspensionForm = this.builder.group({
+    reason: ['', suspensionReasonLength],
+  });
 
   protected readonly view$: Observable<DetailView> = combineLatest([
     this.route.paramMap,
@@ -146,6 +175,7 @@ export class TournamentDetailComponent {
   protected askAction(action: TournamentAction): void {
     this.actionError.set(null);
     this.actionNotice.set(null);
+    this.suspensionForm.reset({ reason: '' });
     this.pendingAction.set(action);
   }
 
@@ -156,6 +186,14 @@ export class TournamentDetailComponent {
   protected confirmAction(tournamentId: string): void {
     const action = this.pendingAction();
     if (!action || this.acting()) {
+      return;
+    }
+
+    if (action === 'suspend' && this.suspensionForm.invalid) {
+      this.suspensionForm.markAllAsTouched();
+      this.actionError.set(
+        `El motivo debe tener entre ${minimumSuspensionReasonLength} y ${maximumSuspensionReasonLength} caracteres.`,
+      );
       return;
     }
 
@@ -264,9 +302,16 @@ export class TournamentDetailComponent {
       case 'round':
         return this.rounds.generate(tournamentId);
       case 'finish':
-        return this.tournaments.changeStatus(tournamentId, 'Finished');
+        return this.tournaments.changeStatus(tournamentId, { status: 'Finished' });
+      case 'suspend':
+        return this.tournaments.changeStatus(tournamentId, {
+          status: 'Suspended',
+          reason: this.suspensionForm.getRawValue().reason.trim(),
+        });
+      case 'resume':
+        return this.tournaments.changeStatus(tournamentId, { status: 'InProgress' });
       case 'cancel':
-        return this.tournaments.changeStatus(tournamentId, 'Cancelled');
+        return this.tournaments.changeStatus(tournamentId, { status: 'Cancelled' });
     }
   }
 
@@ -281,9 +326,12 @@ export class TournamentDetailComponent {
       actions.push('round');
     }
     if (isOwnerOrganizer && tournament.status === 'InProgress') {
-      actions.push('finish');
+      actions.push('finish', 'suspend');
     }
-    if (role === UserRole.Administrator && running) {
+    if (isOwnerOrganizer && tournament.status === 'Suspended') {
+      actions.push('resume');
+    }
+    if (role === UserRole.Administrator && (running || tournament.status === 'Suspended')) {
       actions.push('cancel');
     }
     return actions;

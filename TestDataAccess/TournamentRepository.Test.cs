@@ -439,6 +439,34 @@ public class TournamentRepositoryTests
         _context.ChangeTracker.Clear();
         Assert.AreEqual(EloRule.StandardId, _repository.GetById(tournament.Id)!.EloRuleId);
     }
+
+    [TestMethod]
+    public void Should_PersistSuspendedStatusAndReason_When_SuspendedTournamentIsUpdated()
+    {
+        var tournament = CreateTournament(AddOrganizer());
+        SetStatus(tournament, TournamentStatus.InProgress);
+        _repository.Add(tournament);
+        _context.ChangeTracker.Clear();
+        var stored = _repository.GetById(tournament.Id)!;
+        Assert.IsFalse(stored.Suspend("Corte de luz en el estadio").HasErrors);
+
+        _repository.Update(stored);
+
+        _context.ChangeTracker.Clear();
+        var reloaded = _context.Tournaments.Single();
+        Assert.AreEqual(TournamentStatus.Suspended, reloaded.Status);
+        Assert.AreEqual("Corte de luz en el estadio", reloaded.SuspensionReason);
+    }
+
+    [TestMethod]
+    public void Should_LimitSuspensionReasonColumnTo200Characters_When_ModelIsBuilt()
+    {
+        var property = _context.Model.FindEntityType(typeof(Tournament))!
+            .FindProperty(nameof(Tournament.SuspensionReason))!;
+
+        Assert.AreEqual(200, property.GetMaxLength());
+        Assert.IsTrue(property.IsNullable);
+    }
 }
 
 [TestClass]

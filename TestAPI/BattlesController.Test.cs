@@ -585,4 +585,25 @@ public class BattlesControllerTests
             new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(playerId, role));
         return client;
     }
+
+    [TestMethod]
+    public void Should_MarkSuspendedTournamentAndNoTurn_When_PlayerConsultsBattleOfSuspendedTournament()
+    {
+        var battle = CreateBattle();
+        var player = battle.CurrentPlayer!;
+        Assert.IsFalse(battle.Round.Tournament.Suspend("Corte de luz en el estadio").HasErrors);
+        _battleRepository.Setup(repository => repository.GetByParticipant(player.Id, false)).Returns([battle]);
+        using var app = CreateComposedApplication();
+        app.Start();
+        using var client = CreateAuthenticatedClient(app, player.Id);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/me/battles");
+
+        using var result = client.Send(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var turn = ReadBody<JsonElement>(result)[0];
+        Assert.AreEqual("Suspended", turn.GetProperty("tournamentStatus").GetString());
+        Assert.IsFalse(turn.GetProperty("isMyTurn").GetBoolean());
+        _battleRepository.VerifyAll();
+    }
 }

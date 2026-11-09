@@ -6,6 +6,8 @@ namespace Domain.Entities;
 
 public class Battle
 {
+    private const string SuspendedTournamentMessage = "Battles of a suspended tournament cannot be played.";
+
     private readonly List<SkillLaunch> _launches = [];
 
     private Battle()
@@ -69,6 +71,12 @@ public class Battle
     public Notification ValidateResolution(Guid winnerPlayerId, string? comment)
     {
         var notification = new Notification();
+        if(Round.Tournament.IsSuspended)
+        {
+            notification.AddError(SuspendedTournamentMessage, NotificationErrorKind.Conflict);
+            return notification;
+        }
+
         if(Status != BattleStatus.Pending && Status != BattleStatus.Arbitration)
         {
             notification.AddError("Only a pending or arbitration battle can be resolved.",
@@ -94,6 +102,12 @@ public class Battle
         PlayerSkill? declaration, DateTime launchedAt)
     {
         var notification = new Notification();
+        if(Round.Tournament.IsSuspended)
+        {
+            notification.AddError(SuspendedTournamentMessage, NotificationErrorKind.Conflict);
+            return (null, notification);
+        }
+
         if(Status != BattleStatus.Pending)
         {
             notification.AddError("Skills can only be launched in a pending battle.", NotificationErrorKind.Conflict);

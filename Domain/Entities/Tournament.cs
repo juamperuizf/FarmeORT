@@ -10,6 +10,8 @@ public class Tournament
     private const int MinimumCapacity = 4;
     private const int MaximumCapacity = 64;
     private const int MaximumRequiredSkills = 2;
+    private const int MinimumSuspensionReasonLength = 10;
+    private const int MaximumSuspensionReasonLength = 200;
 
     private readonly List<Skill> _requiredSkills = [];
     private readonly List<Round> _rounds = [];
@@ -55,11 +57,15 @@ public class Tournament
 
     public Guid EloRuleId { get; private set; }
 
+    public string? SuspensionReason { get; private set; }
+
     public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
 
     public IReadOnlyList<Round> Rounds => _rounds;
 
     public IReadOnlyList<Enrollment> Enrollments => _enrollments;
+
+    public bool IsSuspended => Status == TournamentStatus.Suspended;
 
     public int AcceptedEnrollmentsCount => _enrollments.Count(enrollment => enrollment.Status == EnrollmentStatus.Accepted);
 
@@ -218,14 +224,16 @@ public class Tournament
     {
         var notification = new Notification();
 
-        if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress)
+        if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress
+            && Status != TournamentStatus.Suspended)
         {
-            notification.AddError("Only an open or in progress tournament can be cancelled.",
+            notification.AddError("Only an open, in progress or suspended tournament can be cancelled.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
 
         Status = TournamentStatus.Cancelled;
+        SuspensionReason = null;
 
         foreach(var enrollment in acceptedEnrollments)
         {
@@ -270,6 +278,43 @@ public class Tournament
         Champion = acceptedEnrollments[0].Player;
         Status = TournamentStatus.Finished;
 
+        return notification;
+    }
+
+    public Notification Suspend(string? reason)
+    {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.InProgress)
+        {
+            notification.AddError("Only a tournament in progress can be suspended.", NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        var trimmedReason = reason?.Trim();
+        ValidateSuspensionReason(trimmedReason, notification);
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
+        Status = TournamentStatus.Suspended;
+        SuspensionReason = trimmedReason;
+        return notification;
+    }
+
+    public Notification Resume()
+    {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.Suspended)
+        {
+            notification.AddError("Only a suspended tournament can be resumed.", NotificationErrorKind.Conflict);
+            return notification;
+        }
+
+        Status = TournamentStatus.InProgress;
+        SuspensionReason = null;
         return notification;
     }
 
@@ -399,6 +444,20 @@ public class Tournament
         if(eloRuleId == Guid.Empty)
         {
             notification.AddError("Elo rule is required.");
+        }
+    }
+
+    private static void ValidateSuspensionReason(string? value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Suspension reason can't be null or empty.");
+            return;
+        }
+
+        if(value.Length < MinimumSuspensionReasonLength || value.Length > MaximumSuspensionReasonLength)
+        {
+            notification.AddError("Suspension reason needs to be between 10 and 200 characters.");
         }
     }
 

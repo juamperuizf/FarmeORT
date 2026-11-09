@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -73,35 +74,69 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     public IActionResult ChangeStatus(Guid id, ChangeTournamentStatusRequest request)
     {
         var role = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
-        if(request.Status == nameof(TournamentStatus.Finished))
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        return request.Status switch
         {
-            if(role != Role.Organizer)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden);
-            }
+            nameof(TournamentStatus.Finished) => Finish(id, role, actorId),
+            nameof(TournamentStatus.Cancelled) => Cancel(id, role),
+            nameof(TournamentStatus.Suspended) => Suspend(id, role, actorId, request.Reason),
+            nameof(TournamentStatus.InProgress) => Resume(id, role, actorId),
+            _ => BadRequest(new ErrorResponse(["Status must be Cancelled, Finished, Suspended or InProgress."]))
+        };
+    }
 
-            var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var (response, finishNotification) = tournamentService.FinishTournament(actorId, id);
-            if(finishNotification.HasErrors)
-            {
-                return NotificationHttpResult.From(finishNotification);
-            }
-
-            return Ok(response);
+    private IActionResult Finish(Guid id, Role role, Guid actorId)
+    {
+        if(role != Role.Organizer)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        if(request.Status != nameof(TournamentStatus.Cancelled))
+        var (response, notification) = tournamentService.FinishTournament(actorId, id);
+        if(notification.HasErrors)
         {
-            return BadRequest(new ErrorResponse(["Status must be Cancelled or Finished."]));
+            return NotificationHttpResult.From(notification);
         }
 
+        return Ok(response);
+    }
+
+    private IActionResult Cancel(Guid id, Role role)
+    {
         if(role != Role.Administrator)
         {
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
         var (tournament, notification) = tournamentService.CancelTournament(id);
+        return ToStatusChangeResult(tournament, notification);
+    }
 
+    private IActionResult Suspend(Guid id, Role role, Guid actorId, string? reason)
+    {
+        if(role != Role.Organizer)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var (tournament, notification) = tournamentService.SuspendTournament(actorId, id, reason);
+        return ToStatusChangeResult(tournament, notification);
+    }
+
+    private IActionResult Resume(Guid id, Role role, Guid actorId)
+    {
+        if(role != Role.Organizer)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var (tournament, notification) = tournamentService.ResumeTournament(actorId, id);
+        return ToStatusChangeResult(tournament, notification);
+    }
+
+    private IActionResult ToStatusChangeResult(Tournament? tournament, Notification notification)
+    {
         if(notification.HasErrors)
         {
             return NotificationHttpResult.From(notification);
@@ -119,7 +154,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
             tournament.Enrollments.Where(enrollment => enrollment.Status == EnrollmentStatus.Accepted)
                 .Select(enrollment => new PlayerSummaryResponse(enrollment.Player.Nickname, enrollment.Player.Elo)).ToList(),
             tournament.Rounds.OrderBy(round => round.Number).Select(ToRoundResponse).ToList(),
-            tournament.Champion?.Nickname, tournament.EloRuleId);
+            tournament.Champion?.Nickname, tournament.EloRuleId, tournament.SuspensionReason);
     }
 
     private static RoundResponse ToRoundResponse(Round round)

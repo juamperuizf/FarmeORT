@@ -42,6 +42,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         modelBuilder.Entity<Tournament>(tournament =>
         {
             tournament.HasIndex(t => t.Code).IsUnique();
+            tournament.Property(t => t.SuspensionReason).HasMaxLength(200);
             tournament.HasOne(t => t.Organizer)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);

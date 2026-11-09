@@ -1,3 +1,5 @@
+import type { TournamentStatus } from '../../tournaments/models/tournament.model';
+
 export type BattleStatus = 'Pending' | 'Arbitration' | 'Finished' | 'Cancelled';
 
 export const battleStatusLabels: Record<BattleStatus, string> = {
@@ -14,6 +16,7 @@ export interface MyBattleResponse {
   opponentNickname: string;
   status: BattleStatus;
   isMyTurn: boolean;
+  tournamentStatus: TournamentStatus;
 }
 
 export interface BattleParticipant {

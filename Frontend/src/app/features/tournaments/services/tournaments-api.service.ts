@@ -5,9 +5,9 @@ import { environment } from '../../../../environments/environment';
 import { retryTransientRead } from '../../../platform/http/retry-transient-read';
 import { authRequired } from '../../auth/auth-context';
 import {
+  ChangeTournamentStatusRequest,
   CreateTournamentRequest,
   TournamentDetailResponse,
-  TournamentFinalStatus,
   TournamentQuery,
   TournamentResponse,
   UpdateTournamentRequest,
@@ -36,10 +36,10 @@ export class TournamentsApiService {
       .pipe(retryTransientRead());
   }
 
-  changeStatus(id: string, status: TournamentFinalStatus): Observable<unknown> {
+  changeStatus(id: string, request: ChangeTournamentStatusRequest): Observable<unknown> {
     return this.http.patch<unknown>(
       `${environment.apiUrl}/tournaments/${id}`,
-      { status },
+      request,
       authRequired(),
     );
   }
