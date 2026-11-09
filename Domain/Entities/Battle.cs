@@ -71,6 +71,12 @@ public class Battle
     public Notification ValidateResolution(Guid winnerPlayerId, string? comment)
     {
         var notification = new Notification();
+        if(Round.Tournament.IsSuspended)
+        {
+            notification.AddError(SuspendedTournamentMessage, NotificationErrorKind.Conflict);
+            return notification;
+        }
+
         if(Status != BattleStatus.Pending && Status != BattleStatus.Arbitration)
         {
             notification.AddError("Only a pending or arbitration battle can be resolved.",
