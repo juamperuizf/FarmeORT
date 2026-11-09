@@ -705,4 +705,20 @@ public class TournamentServiceTests
         Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnForbiddenWithoutSaving_When_ActorIsNotTheOrganizerOfTournamentToResume()
+    {
+        var tournament = CreateSuspendedTournament();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (resumed, notification) = CreateService().ResumeTournament(Guid.NewGuid(), tournament.Id);
+
+        Assert.IsNull(resumed);
+        Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only the tournament organizer can resume this tournament.",
+            notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
 }
