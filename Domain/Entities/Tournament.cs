@@ -301,9 +301,17 @@ public class Tournament
 
     public Notification Resume()
     {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.Suspended)
+        {
+            notification.AddError("Only a suspended tournament can be resumed.", NotificationErrorKind.Conflict);
+            return notification;
+        }
+
         Status = TournamentStatus.InProgress;
         SuspensionReason = null;
-        return new Notification();
+        return notification;
     }
 
     private bool HasUnresolvedBattles()
