@@ -154,7 +154,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
             tournament.Enrollments.Where(enrollment => enrollment.Status == EnrollmentStatus.Accepted)
                 .Select(enrollment => new PlayerSummaryResponse(enrollment.Player.Nickname, enrollment.Player.Elo)).ToList(),
             tournament.Rounds.OrderBy(round => round.Number).Select(ToRoundResponse).ToList(),
-            tournament.Champion?.Nickname, tournament.EloRuleId);
+            tournament.Champion?.Nickname, tournament.EloRuleId, tournament.SuspensionReason);
     }
 
     private static RoundResponse ToRoundResponse(Round round)
