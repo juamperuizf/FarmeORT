@@ -383,4 +383,20 @@ public class BattleTests
         Assert.AreSame(player, battle.CurrentPlayer);
         Assert.IsEmpty(battle.Launches);
     }
+
+    [TestMethod]
+    public void Should_RejectResolutionAndKeepBattle_When_TournamentIsSuspended()
+    {
+        var battle = CreateBattle();
+        var currentPlayer = battle.CurrentPlayer;
+        Assert.IsFalse(battle.Round.Tournament.Suspend("Corte de luz en el estadio").HasErrors);
+
+        var notification = battle.Resolve(battle.PlayerA.Id, "Gano por mejor desempeno", 16, -16);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Battles of a suspended tournament cannot be played.", notification.Errors.Single().Message);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.IsNull(battle.Winner);
+        Assert.AreSame(currentPlayer, battle.CurrentPlayer);
+    }
 }
