@@ -946,4 +946,84 @@ public class TournamentTest
         Assert.AreEqual(BattleStatus.Finished, tournament.Rounds[0].Battles[0].Status);
         Assert.AreEqual(BattleStatus.Cancelled, tournament.Rounds[0].Battles[1].Status);
     }
+
+    private static (Tournament Tournament, IReadOnlyList<Enrollment> Enrollments) CreateSuspendedTournament()
+    {
+        var (tournament, enrollments) = CreateInProgressTournament();
+        Assert.IsFalse(tournament.Suspend(ValidSuspensionReason).HasErrors);
+        return (tournament, enrollments);
+    }
+
+    [TestMethod]
+    public void Should_RejectRoundGenerationAndKeepRounds_When_TournamentIsSuspended()
+    {
+        var (tournament, enrollments) = CreateSuspendedTournament();
+        foreach(var battle in tournament.Rounds.SelectMany(round => round.Battles))
+        {
+            SetBattleStatus(battle, BattleStatus.Finished);
+        }
+
+        var (round, notification) = tournament.GenerateRound(enrollments.Take(2).Select(e => e.Player).ToList(),
+            new EloDescendingPairing(), new Mock<IRandomPlayerSelector>().Object);
+
+        Assert.IsNull(round);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.HasCount(1, tournament.Rounds);
+        Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
+    }
+
+    [TestMethod]
+    public void Should_RejectFinishAndKeepSuspended_When_TournamentIsSuspended()
+    {
+        var (tournament, enrollments) = CreateSuspendedTournament();
+        foreach(var battle in tournament.Rounds.SelectMany(round => round.Battles))
+        {
+            SetBattleStatus(battle, BattleStatus.Finished);
+        }
+
+        var notification = tournament.Finish([enrollments[0]]);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
+        Assert.IsNull(tournament.Champion);
+    }
+
+    [TestMethod]
+    public void Should_RejectUpdateAndKeepData_When_TournamentIsSuspended()
+    {
+        var (tournament, _) = CreateSuspendedTournament();
+        var originalName = tournament.Name;
+
+        var notification = UpdateWith(tournament);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(originalName, tournament.Name);
+    }
+
+    [TestMethod]
+    public void Should_RejectRequiredSkillAndEnrollmentChanges_When_TournamentIsSuspended()
+    {
+        var (tournament, _) = CreateSuspendedTournament();
+        var (player, _) = User.Create("Luis", "Perez", "nuevo@mail.com", "nuevop",
+            "hashedPassword", new DateOnly(2000, 1, 1), Role.Player);
+        Assert.IsNotNull(player);
+
+        var requiredNotification = tournament.AddRequiredSkill(CreateRequiredCandidate(), []);
+        var (enrollment, enrollmentNotification) = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, requiredNotification.Errors.Single().Kind);
+        Assert.IsEmpty(tournament.RequiredSkills);
+        Assert.IsNull(enrollment);
+        Assert.AreEqual(NotificationErrorKind.Conflict, enrollmentNotification.Errors.Single().Kind);
+    }
+
+    [TestMethod]
+    public void Should_ReportActiveOrganizerCommitment_When_TournamentIsSuspended()
+    {
+        var (tournament, _) = CreateSuspendedTournament();
+
+        var notification = tournament.ValidateActiveOrganizerCommitment();
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+    }
 }
