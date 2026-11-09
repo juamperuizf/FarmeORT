@@ -762,7 +762,8 @@ public class TournamentsControllerTests
     public void Should_ReturnConflictWithError_When_TournamentToCancelIsFinishedOrCancelled()
     {
         var notification = new Notification();
-        notification.AddError("Only an open or in progress tournament can be cancelled.", NotificationErrorKind.Conflict);
+        notification.AddError("Only an open, in progress or suspended tournament can be cancelled.",
+            NotificationErrorKind.Conflict);
         _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
@@ -779,7 +780,7 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Only an open or in progress tournament can be cancelled." },
+        CollectionAssert.AreEqual(new[] { "Only an open, in progress or suspended tournament can be cancelled." },
             response.Errors.ToArray());
     }
 
@@ -1113,6 +1114,61 @@ public class TournamentsControllerTests
         Assert.IsNotNull(response);
         Assert.AreEqual("Suspended", response.Status);
         Assert.AreEqual("Corte de luz en el estadio", response.SuspensionReason);
+    }
+
+    [TestMethod]
+    [DataRow("Suspended", NotificationErrorKind.Validation, HttpStatusCode.BadRequest)]
+    [DataRow("Suspended", NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow("Suspended", NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow("Suspended", NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    [DataRow("InProgress", NotificationErrorKind.Forbidden, HttpStatusCode.Forbidden)]
+    [DataRow("InProgress", NotificationErrorKind.NotFound, HttpStatusCode.NotFound)]
+    [DataRow("InProgress", NotificationErrorKind.Conflict, HttpStatusCode.Conflict)]
+    public void Should_ReturnExpectedError_When_TournamentServiceRejectsSuspensionOrResume(string status,
+        NotificationErrorKind kind, HttpStatusCode expected)
+    {
+        var organizerId = Guid.NewGuid();
+        var tournamentId = Guid.NewGuid();
+        var notification = new Notification();
+        notification.AddError("Status change was rejected.", kind);
+        _tournamentService.Setup(s => s.SuspendTournament(organizerId, tournamentId, It.IsAny<string?>()))
+            .Returns(((Tournament?)null, notification));
+        _tournamentService.Setup(s => s.ResumeTournament(organizerId, tournamentId))
+            .Returns(((Tournament?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(organizerId, Role.Organizer));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournamentId}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest(status, "corto"))
+        };
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(expected, result.StatusCode);
+        var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "Status change was rejected." }, response.Errors.ToArray());
+    }
+
+    [TestMethod]
+    public void Should_ReturnUnauthorized_When_TokenIsMissingOnSuspend()
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Suspended", "Corte de luz en el estadio"))
+        };
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
+        _tournamentService.Verify(s => s.SuspendTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string?>()),
+            Times.Never);
     }
 }
 #pragma warning restore CA1506
