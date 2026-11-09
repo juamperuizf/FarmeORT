@@ -187,6 +187,14 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, missingNotification);
         }
 
+        if(tournament.Organizer.Id != actorId)
+        {
+            var forbiddenNotification = new Notification();
+            forbiddenNotification.AddError("Only the tournament organizer can suspend this tournament.",
+                NotificationErrorKind.Forbidden);
+            return (null, forbiddenNotification);
+        }
+
         var notification = tournament.Suspend(reason);
         tournamentRepository.Update(tournament);
         return (tournament, notification);
