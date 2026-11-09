@@ -896,4 +896,19 @@ public class TournamentTest
         Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
         Assert.AreEqual(ValidSuspensionReason, tournament.SuspensionReason);
     }
+
+    [TestMethod]
+    [DataRow(10)]
+    [DataRow(200)]
+    public void Should_SuspendTournament_When_ReasonLengthIsAtTheLimits(int length)
+    {
+        var (tournament, _) = CreateInProgressTournament();
+        var reason = new string('a', length);
+
+        var notification = tournament.Suspend(reason);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
+        Assert.AreEqual(reason, tournament.SuspensionReason);
+    }
 }
