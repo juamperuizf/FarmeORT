@@ -196,6 +196,11 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         }
 
         var notification = tournament.Suspend(reason);
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
         tournamentRepository.Update(tournament);
         return (tournament, notification);
     }
