@@ -179,7 +179,10 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     public (Tournament? Tournament, Notification Notification) SuspendTournament(Guid actorId, Guid id,
         string? reason)
     {
-        return (null, new Notification());
+        var tournament = tournamentRepository.GetById(id)!;
+        var notification = tournament.Suspend(reason);
+        tournamentRepository.Update(tournament);
+        return (tournament, notification);
     }
 
     public (Tournament? Tournament, Notification Notification) ResumeTournament(Guid actorId, Guid id)

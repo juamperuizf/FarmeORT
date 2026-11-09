@@ -277,6 +277,8 @@ public class Tournament
 
     public Notification Suspend(string? reason)
     {
+        Status = TournamentStatus.Suspended;
+        SuspensionReason = reason;
         return new Notification();
     }
 
