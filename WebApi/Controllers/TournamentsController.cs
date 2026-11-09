@@ -81,7 +81,8 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
             nameof(TournamentStatus.Finished) => Finish(id, role, actorId),
             nameof(TournamentStatus.Cancelled) => Cancel(id, role),
             nameof(TournamentStatus.Suspended) => Suspend(id, role, actorId, request.Reason),
-            _ => BadRequest(new ErrorResponse(["Status must be Cancelled or Finished."]))
+            nameof(TournamentStatus.InProgress) => Resume(id, actorId),
+            _ => BadRequest(new ErrorResponse(["Status must be Cancelled, Finished, Suspended or InProgress."]))
         };
     }
 
@@ -120,6 +121,12 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         }
 
         var (tournament, notification) = tournamentService.SuspendTournament(actorId, id, reason);
+        return ToStatusChangeResult(tournament, notification);
+    }
+
+    private IActionResult Resume(Guid id, Guid actorId)
+    {
+        var (tournament, notification) = tournamentService.ResumeTournament(actorId, id);
         return ToStatusChangeResult(tournament, notification);
     }
 

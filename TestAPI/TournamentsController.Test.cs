@@ -822,7 +822,7 @@ public class TournamentsControllerTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(Role.Administrator));
         using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
         {
-            Content = JsonContent.Create(new ChangeTournamentStatusRequest("InProgress"))
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Open"))
         };
 
         using var result = client.Send(request);
