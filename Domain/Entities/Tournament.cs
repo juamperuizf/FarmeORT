@@ -301,6 +301,8 @@ public class Tournament
 
     public Notification Resume()
     {
+        Status = TournamentStatus.InProgress;
+        SuspensionReason = null;
         return new Notification();
     }
 

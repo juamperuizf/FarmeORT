@@ -207,6 +207,9 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
     public (Tournament? Tournament, Notification Notification) ResumeTournament(Guid actorId, Guid id)
     {
-        return (null, new Notification());
+        var tournament = tournamentRepository.GetById(id)!;
+        var notification = tournament.Resume();
+        tournamentRepository.Update(tournament);
+        return (tournament, notification);
     }
 }
