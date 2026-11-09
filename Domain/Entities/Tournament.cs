@@ -299,6 +299,11 @@ public class Tournament
         return notification;
     }
 
+    public Notification Resume()
+    {
+        return new Notification();
+    }
+
     private bool HasUnresolvedBattles()
     {
         return _rounds.SelectMany(round => round.Battles).Any(battle => battle.IsUnresolved);
