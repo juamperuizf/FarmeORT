@@ -209,8 +209,9 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         {
             Role.Administrator => true,
             Role.Organizer => tournament.Organizer.Id == actorId,
-            _ => enrollmentRepository.GetAll(new EnrollmentFilter(playerId: actorId, tournamentId: tournament.Id))
-                .Any(enrollment => enrollment.Status is EnrollmentStatus.Accepted or EnrollmentStatus.Eliminated)
+            Role.Player => enrollmentRepository.GetAll(new EnrollmentFilter(playerId: actorId, tournamentId: tournament.Id))
+                .Any(enrollment => enrollment.Status is EnrollmentStatus.Accepted or EnrollmentStatus.Eliminated),
+            _ => false
         };
     }
 
