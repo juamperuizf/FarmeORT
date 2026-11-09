@@ -832,4 +832,24 @@ public class TournamentTest
             updateNotification.Errors.Select(error => error.Message).ToArray());
         Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
     }
+
+    private const string ValidSuspensionReason = "Corte de luz en el estadio";
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    [DataRow(TournamentStatus.Suspended)]
+    public void Should_ReturnConflictAndKeepStatus_When_TournamentToSuspendIsNotInProgress(TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.Suspend(ValidSuspensionReason);
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only a tournament in progress can be suspended.", notification.Errors.Single().Message);
+        Assert.AreEqual(status, tournament.Status);
+        Assert.IsNull(tournament.SuspensionReason);
+    }
 }
