@@ -285,6 +285,12 @@ public class Tournament
             return notification;
         }
 
+        ValidateSuspensionReason(reason, notification);
+        if(notification.HasErrors)
+        {
+            return notification;
+        }
+
         Status = TournamentStatus.Suspended;
         SuspensionReason = reason;
         return notification;
@@ -416,6 +422,14 @@ public class Tournament
         if(eloRuleId == Guid.Empty)
         {
             notification.AddError("Elo rule is required.");
+        }
+    }
+
+    private static void ValidateSuspensionReason(string? value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Suspension reason can't be null or empty.");
         }
     }
 
