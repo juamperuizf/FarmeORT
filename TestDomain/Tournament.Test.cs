@@ -884,4 +884,16 @@ public class TournamentTest
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.SuspensionReason);
     }
+
+    [TestMethod]
+    public void Should_SuspendWithTrimmedReason_When_ReasonHasSurroundingSpaces()
+    {
+        var (tournament, _) = CreateInProgressTournament();
+
+        var notification = tournament.Suspend($"   {ValidSuspensionReason}   ");
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
+        Assert.AreEqual(ValidSuspensionReason, tournament.SuspensionReason);
+    }
 }
