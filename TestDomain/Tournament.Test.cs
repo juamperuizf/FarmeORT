@@ -852,4 +852,20 @@ public class TournamentTest
         Assert.AreEqual(status, tournament.Status);
         Assert.IsNull(tournament.SuspensionReason);
     }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("   ")]
+    public void Should_RejectSuspensionAndKeepInProgress_When_ReasonIsNullOrEmpty(string? reason)
+    {
+        var (tournament, _) = CreateInProgressTournament();
+
+        var notification = tournament.Suspend(reason);
+
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        Assert.AreEqual("Suspension reason can't be null or empty.", notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.SuspensionReason);
+    }
 }
