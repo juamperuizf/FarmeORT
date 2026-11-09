@@ -662,4 +662,42 @@ public class BattleServiceTests
         Assert.AreEqual(EnrollmentStatus.Eliminated, loserEnrollment.Status);
         _battles.Verify(repository => repository.SaveResolution(), Times.Once);
     }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithoutSaving_When_LaunchBattleBelongsToSuspendedTournament()
+    {
+        var battle = CreateBattle();
+        var player = battle.CurrentPlayer!;
+        var skill = CreateSkill();
+        var declaration = PlayerSkill.Create(player, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+        Assert.IsFalse(battle.Round.Tournament.Suspend("Corte de luz en el estadio").HasErrors);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        _skills.Setup(repository => repository.GetById(skill.Id)).Returns(skill);
+        _declaredSkills.Setup(repository => repository.GetByPlayerAndSkill(player.Id, skill.Id)).Returns(declaration);
+
+        var (response, notification) = CreateService().LaunchSkill(player.Id, battle.Id,
+            new LaunchSkillRequest(skill.Id));
+
+        Assert.IsNull(response);
+        Assert.AreEqual("Battles of a suspended tournament cannot be played.", notification.Errors.Single().Message);
+        _battles.Verify(repository => repository.AddLaunch(It.IsAny<SkillLaunch>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_ReturnConflictWithoutSaving_When_ResolvedBattleBelongsToSuspendedTournament()
+    {
+        var battle = CreateBattle();
+        Assert.IsFalse(battle.Round.Tournament.Suspend("Corte de luz en el estadio").HasErrors);
+        _battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+
+        var (response, notification) = CreateService().ResolveBattle(battle.Round.Tournament.Organizer.Id,
+            battle.Id, new ResolveBattleRequest(battle.PlayerA.Id, "The opponent did not appear for the battle."));
+
+        Assert.IsNull(response);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        _battles.Verify(repository => repository.SaveResolution(), Times.Never);
+        _eloCalculator.Verify(calculator => calculator.Calculate(It.IsAny<User>(), It.IsAny<User>(), It.IsAny<int>()),
+            Times.Never);
+    }
 }
