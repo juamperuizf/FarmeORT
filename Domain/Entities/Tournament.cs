@@ -277,9 +277,17 @@ public class Tournament
 
     public Notification Suspend(string? reason)
     {
+        var notification = new Notification();
+
+        if(Status != TournamentStatus.InProgress)
+        {
+            notification.AddError("Only a tournament in progress can be suspended.", NotificationErrorKind.Conflict);
+            return notification;
+        }
+
         Status = TournamentStatus.Suspended;
         SuspensionReason = reason;
-        return new Notification();
+        return notification;
     }
 
     private bool HasUnresolvedBattles()
