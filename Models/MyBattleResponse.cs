@@ -1,7 +1,7 @@
 namespace Models;
 
 public class MyBattleResponse(Guid id, string tournamentName, int round, string opponentNickname, string status,
-    bool isMyTurn)
+    bool isMyTurn, string tournamentStatus)
 {
     public Guid Id { get; } = id;
 
@@ -14,4 +14,6 @@ public class MyBattleResponse(Guid id, string tournamentName, int round, string 
     public string Status { get; } = status;
 
     public bool IsMyTurn { get; } = isMyTurn;
+
+    public string TournamentStatus { get; } = tournamentStatus;
 }

@@ -115,9 +115,11 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             .Select(battle =>
             {
                 var opponent = battle.PlayerA.Id == playerId ? battle.PlayerB : battle.PlayerA;
-                var isMyTurn = battle.Status == BattleStatus.Pending && battle.CurrentPlayer?.Id == playerId;
-                return new MyBattleResponse(battle.Id, battle.Round.Tournament.Name, battle.Round.Number,
-                    opponent.Nickname, battle.Status.ToString(), isMyTurn);
+                var tournament = battle.Round.Tournament;
+                var isMyTurn = battle.Status == BattleStatus.Pending && battle.CurrentPlayer?.Id == playerId
+                    && !tournament.IsSuspended;
+                return new MyBattleResponse(battle.Id, tournament.Name, battle.Round.Number,
+                    opponent.Nickname, battle.Status.ToString(), isMyTurn, tournament.Status.ToString());
             }).ToList();
     }
 
