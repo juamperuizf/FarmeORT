@@ -181,4 +181,9 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     {
         return (null, new Notification());
     }
+
+    public (Tournament? Tournament, Notification Notification) ResumeTournament(Guid actorId, Guid id)
+    {
+        return (null, new Notification());
+    }
 }

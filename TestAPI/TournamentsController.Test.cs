@@ -1047,6 +1047,32 @@ public class TournamentsControllerTests
         _tournamentService.Verify(s => s.SuspendTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string?>()),
             Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnOkWithInProgressTournament_When_OrganizerResumesTournament()
+    {
+        var organizerId = Guid.NewGuid();
+        var tournament = CreateTournamentWithStatus(TournamentStatus.InProgress);
+        _tournamentService.Setup(s => s.ResumeTournament(organizerId, tournament.Id))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(organizerId, Role.Organizer));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournament.Id}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("InProgress"))
+        };
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<TournamentResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual("InProgress", response.Status);
+        _tournamentService.Verify(s => s.ResumeTournament(organizerId, tournament.Id), Times.Once);
+    }
 }
 #pragma warning restore CA1506
 
