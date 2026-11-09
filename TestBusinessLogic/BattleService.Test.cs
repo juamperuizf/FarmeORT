@@ -507,6 +507,64 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    [DataRow(-1)]
+    [DataRow(999)]
+    public void Should_ReturnForbidden_When_UnknownRoleConsultsBattleDetail(int roleValue)
+    {
+        var battle = CreateBattle();
+        var player = battle.PlayerA;
+        var battles = new Mock<IBattleRepository>(MockBehavior.Strict);
+        var enrollments = new Mock<IEnrollmentRepository>(MockBehavior.Strict);
+        battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        var service = new BattleService(battles.Object, _skills.Object, _declaredSkills.Object,
+            enrollments.Object, _tournaments.Object, _eloRules.Object, _eloCalculator.Object);
+
+        var (detail, notification) = service.GetBattle(player.Id, (Role)roleValue, battle.Id);
+
+        Assert.IsNull(detail);
+        var error = notification.Errors.Single();
+        Assert.AreEqual(NotificationErrorKind.Forbidden, error.Kind);
+        Assert.AreEqual("The user cannot consult the battles of this tournament.", error.Message);
+        battles.Verify(repository => repository.GetById(battle.Id), Times.Once);
+        battles.VerifyNoOtherCalls();
+        enrollments.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(EnrollmentStatus.Accepted)]
+    [DataRow(EnrollmentStatus.Eliminated)]
+    public void Should_ReturnBattleDetail_When_PlayerParticipatesInTournamentButNotInBattle(EnrollmentStatus status)
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        var enrollment = tournament.Enrollments.First(item =>
+            item.Player.Id != battle.PlayerA.Id && item.Player.Id != battle.PlayerB.Id);
+        if(status == EnrollmentStatus.Eliminated)
+        {
+            Assert.IsFalse(enrollment.Eliminate().HasErrors);
+        }
+
+        var battles = new Mock<IBattleRepository>(MockBehavior.Strict);
+        var enrollments = new Mock<IEnrollmentRepository>(MockBehavior.Strict);
+        battles.Setup(repository => repository.GetById(battle.Id)).Returns(battle);
+        enrollments.Setup(repository => repository.GetAll(It.Is<EnrollmentFilter>(filter =>
+            filter.PlayerId == enrollment.Player.Id && filter.TournamentId == tournament.Id)))
+            .Returns([enrollment]);
+        var service = new BattleService(battles.Object, _skills.Object, _declaredSkills.Object,
+            enrollments.Object, _tournaments.Object, _eloRules.Object, _eloCalculator.Object);
+
+        var (detail, notification) = service.GetBattle(enrollment.Player.Id, Role.Player, battle.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(detail);
+        Assert.AreEqual(battle.Id, detail.Id);
+        battles.VerifyAll();
+        battles.VerifyNoOtherCalls();
+        enrollments.VerifyAll();
+        enrollments.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void Should_ReturnBattleDetailWithLaunchesInTurnOrder_When_ActorCanConsultBattle()
     {
         var battle = CreateBattle();
