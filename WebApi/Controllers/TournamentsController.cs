@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Shared.Validation;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -79,7 +80,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         {
             nameof(TournamentStatus.Finished) => Finish(id, role, actorId),
             nameof(TournamentStatus.Cancelled) => Cancel(id, role),
-            nameof(TournamentStatus.Suspended) => Suspend(id, actorId, request.Reason),
+            nameof(TournamentStatus.Suspended) => Suspend(id, role, actorId, request.Reason),
             _ => BadRequest(new ErrorResponse(["Status must be Cancelled or Finished."]))
         };
     }
@@ -111,13 +112,18 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         return ToStatusChangeResult(tournament, notification);
     }
 
-    private IActionResult Suspend(Guid id, Guid actorId, string? reason)
+    private IActionResult Suspend(Guid id, Role role, Guid actorId, string? reason)
     {
+        if(role != Role.Organizer)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
         var (tournament, notification) = tournamentService.SuspendTournament(actorId, id, reason);
         return ToStatusChangeResult(tournament, notification);
     }
 
-    private IActionResult ToStatusChangeResult(Tournament? tournament, Domain.Shared.Validation.Notification notification)
+    private IActionResult ToStatusChangeResult(Tournament? tournament, Notification notification)
     {
         if(notification.HasErrors)
         {
