@@ -364,4 +364,23 @@ public class BattleTests
         Assert.IsNotNull(skill);
         return skill;
     }
+
+    [TestMethod]
+    public void Should_RejectLaunchAndKeepTurn_When_TournamentIsSuspended()
+    {
+        var battle = CreateBattle();
+        var player = battle.CurrentPlayer!;
+        var skill = CreateSkill("SKILL1");
+        var declaration = PlayerSkill.Create(player, skill, 2, new DateOnly(2026, 10, 2)).PlayerSkill!;
+        Assert.IsFalse(battle.Round.Tournament.Suspend("Corte de luz en el estadio").HasErrors);
+
+        var (launch, notification) = battle.LaunchSkill(player.Id, skill, declaration, DateTime.UtcNow);
+
+        Assert.IsNull(launch);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Battles of a suspended tournament cannot be played.", notification.Errors.Single().Message);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.AreSame(player, battle.CurrentPlayer);
+        Assert.IsEmpty(battle.Launches);
+    }
 }
