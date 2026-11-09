@@ -721,4 +721,16 @@ public class TournamentServiceTests
         Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnTournament_When_TournamentIsSuspendedAndCallerIsAnonymous()
+    {
+        var tournament = CreateSuspendedTournament();
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (found, notification) = CreateService().GetTournament(tournament.Id, isAuthenticated: false);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, found);
+    }
 }
