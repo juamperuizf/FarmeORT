@@ -65,6 +65,8 @@ public class Tournament
 
     public IReadOnlyList<Enrollment> Enrollments => _enrollments;
 
+    public bool IsSuspended => Status == TournamentStatus.Suspended;
+
     public int AcceptedEnrollmentsCount => _enrollments.Count(enrollment => enrollment.Status == EnrollmentStatus.Accepted);
 
     internal void AddEnrollment(Enrollment enrollment)
