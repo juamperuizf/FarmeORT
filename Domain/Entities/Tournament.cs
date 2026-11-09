@@ -287,14 +287,15 @@ public class Tournament
             return notification;
         }
 
-        ValidateSuspensionReason(reason, notification);
+        var trimmedReason = reason?.Trim();
+        ValidateSuspensionReason(trimmedReason, notification);
         if(notification.HasErrors)
         {
             return notification;
         }
 
         Status = TournamentStatus.Suspended;
-        SuspensionReason = reason;
+        SuspensionReason = trimmedReason;
         return notification;
     }
 
