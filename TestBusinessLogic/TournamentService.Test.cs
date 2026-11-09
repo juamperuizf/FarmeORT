@@ -128,9 +128,10 @@ public class TournamentServiceTests
 
         CollectionAssert.AreEqual(new[] { tournament }, tournaments.ToArray());
         _tournamentRepository.Verify(r => r.GetAll(It.Is<TournamentFilter>(f =>
-            f.VisibleStatuses.Count == 3
+            f.VisibleStatuses.Count == 4
             && f.VisibleStatuses.Contains(TournamentStatus.Open)
             && f.VisibleStatuses.Contains(TournamentStatus.InProgress)
+            && f.VisibleStatuses.Contains(TournamentStatus.Suspended)
             && f.VisibleStatuses.Contains(TournamentStatus.Finished)
             && !f.VisibleStatuses.Contains(TournamentStatus.Cancelled))), Times.Once);
     }
@@ -144,7 +145,8 @@ public class TournamentServiceTests
         service.GetTournaments(new GetTournamentsQuery(), isAuthenticated: true);
 
         _tournamentRepository.Verify(r => r.GetAll(It.Is<TournamentFilter>(f =>
-            f.VisibleStatuses.Count == 4 && f.VisibleStatuses.Contains(TournamentStatus.Cancelled))), Times.Once);
+            f.VisibleStatuses.Count == 5 && f.VisibleStatuses.Contains(TournamentStatus.Suspended)
+            && f.VisibleStatuses.Contains(TournamentStatus.Cancelled))), Times.Once);
     }
 
     [TestMethod]
