@@ -275,6 +275,11 @@ public class Tournament
         return notification;
     }
 
+    public Notification Suspend(string? reason)
+    {
+        return new Notification();
+    }
+
     private bool HasUnresolvedBattles()
     {
         return _rounds.SelectMany(round => round.Battles).Any(battle => battle.IsUnresolved);
