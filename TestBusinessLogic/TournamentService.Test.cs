@@ -655,4 +655,19 @@ public class TournamentServiceTests
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_NotPersist_When_TournamentCannotBeSuspended()
+    {
+        var tournament = CreateTournament(CreateOrganizer());
+        _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+
+        var (suspended, notification) = CreateService().SuspendTournament(tournament.Organizer.Id, tournament.Id,
+            "Corte de luz en el estadio");
+
+        Assert.IsNull(suspended);
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
+    }
 }
