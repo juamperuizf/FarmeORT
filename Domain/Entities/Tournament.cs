@@ -55,6 +55,8 @@ public class Tournament
 
     public Guid EloRuleId { get; private set; }
 
+    public string? SuspensionReason { get; private set; }
+
     public IReadOnlyList<Skill> RequiredSkills => _requiredSkills;
 
     public IReadOnlyList<Round> Rounds => _rounds;

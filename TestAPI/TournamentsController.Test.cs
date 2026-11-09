@@ -1093,6 +1093,27 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
         _tournamentService.Verify(s => s.ResumeTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnSuspensionReason_When_SuspendedTournamentDetailIsReturned()
+    {
+        var tournament = CreateTournamentWithStatus(TournamentStatus.Suspended);
+        typeof(Tournament).GetProperty(nameof(Tournament.SuspensionReason))!
+            .SetValue(tournament, "Corte de luz en el estadio");
+        _tournamentService.Setup(s => s.GetTournament(tournament.Id, false))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var result = client.GetAsync($"/api/tournaments/{tournament.Id}").GetAwaiter().GetResult();
+
+        var response = JsonSerializer.Deserialize<TournamentDetailResponse>(result.Content.ReadAsStream(),
+            JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual("Suspended", response.Status);
+        Assert.AreEqual("Corte de luz en el estadio", response.SuspensionReason);
+    }
 }
 #pragma warning restore CA1506
 

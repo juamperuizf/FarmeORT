@@ -16,7 +16,8 @@ public class TournamentDetailResponse(
     IReadOnlyList<PlayerSummaryResponse> acceptedPlayers,
     IReadOnlyList<RoundResponse> rounds,
     string? championNickname,
-    Guid eloRuleId)
+    Guid eloRuleId,
+    string? suspensionReason = null)
 {
     public Guid Id { get; } = id;
 
@@ -49,4 +50,6 @@ public class TournamentDetailResponse(
     public string? ChampionNickname { get; } = championNickname;
 
     public Guid EloRuleId { get; } = eloRuleId;
+
+    public string? SuspensionReason { get; } = suspensionReason;
 }
