@@ -179,7 +179,14 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     public (Tournament? Tournament, Notification Notification) SuspendTournament(Guid actorId, Guid id,
         string? reason)
     {
-        var tournament = tournamentRepository.GetById(id)!;
+        var tournament = tournamentRepository.GetById(id);
+        if(tournament is null)
+        {
+            var missingNotification = new Notification();
+            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, missingNotification);
+        }
+
         var notification = tournament.Suspend(reason);
         tournamentRepository.Update(tournament);
         return (tournament, notification);
