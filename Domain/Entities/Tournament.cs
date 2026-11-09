@@ -222,14 +222,16 @@ public class Tournament
     {
         var notification = new Notification();
 
-        if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress)
+        if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress
+            && Status != TournamentStatus.Suspended)
         {
-            notification.AddError("Only an open or in progress tournament can be cancelled.",
+            notification.AddError("Only an open, in progress or suspended tournament can be cancelled.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
 
         Status = TournamentStatus.Cancelled;
+        SuspensionReason = null;
 
         foreach(var enrollment in acceptedEnrollments)
         {

@@ -603,7 +603,8 @@ public class TournamentTest
         var notification = tournament.Cancel([enrollment]);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Only an open or in progress tournament can be cancelled.", notification.Errors.Single().Message);
+        Assert.AreEqual("Only an open, in progress or suspended tournament can be cancelled.",
+            notification.Errors.Single().Message);
         Assert.AreEqual(status, tournament.Status);
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
     }
