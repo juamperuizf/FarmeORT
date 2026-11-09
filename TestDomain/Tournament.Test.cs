@@ -911,4 +911,21 @@ public class TournamentTest
         Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
         Assert.AreEqual(reason, tournament.SuspensionReason);
     }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void Should_ReturnConflictAndKeepStatus_When_TournamentToResumeIsNotSuspended(TournamentStatus status)
+    {
+        var tournament = CreateOpenTournament(CreateOrganizer());
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+
+        var notification = tournament.Resume();
+
+        Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
+        Assert.AreEqual("Only a suspended tournament can be resumed.", notification.Errors.Single().Message);
+        Assert.AreEqual(status, tournament.Status);
+    }
 }
