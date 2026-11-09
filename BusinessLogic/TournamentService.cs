@@ -175,4 +175,10 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         return (new FinishTournamentResponse(tournament.Id, tournament.Status.ToString(), tournament.Champion!.Id,
             tournament.Champion.Nickname), notification);
     }
+
+    public (Tournament? Tournament, Notification Notification) SuspendTournament(Guid actorId, Guid id,
+        string? reason)
+    {
+        return (null, new Notification());
+    }
 }

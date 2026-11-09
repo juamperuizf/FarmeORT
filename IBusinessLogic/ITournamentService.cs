@@ -18,4 +18,6 @@ public interface ITournamentService
     (Tournament? Tournament, Notification Notification) CancelTournament(Guid id);
 
     (FinishTournamentResponse? Response, Notification Notification) FinishTournament(Guid actorId, Guid id);
+
+    (Tournament? Tournament, Notification Notification) SuspendTournament(Guid actorId, Guid id, string? reason);
 }

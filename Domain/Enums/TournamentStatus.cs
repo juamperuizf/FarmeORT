@@ -6,6 +6,7 @@ public enum TournamentStatus
     Open,
     InProgress,
     Finished,
-    Cancelled
+    Cancelled,
+    Suspended
 #pragma warning restore SA1602
 }

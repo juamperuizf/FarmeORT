@@ -991,6 +991,41 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         _tournamentService.VerifyAll();
     }
+
+    private static Tournament CreateTournamentWithStatus(TournamentStatus status)
+    {
+        var tournament = CreateTournament();
+        typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
+        return tournament;
+    }
+
+    [TestMethod]
+    public void Should_ReturnOkWithSuspendedTournament_When_OrganizerSuspendsTournament()
+    {
+        var organizerId = Guid.NewGuid();
+        var tournament = CreateTournamentWithStatus(TournamentStatus.Suspended);
+        const string reason = "Corte de luz en el estadio";
+        _tournamentService.Setup(s => s.SuspendTournament(organizerId, tournament.Id, reason))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(organizerId, Role.Organizer));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournament.Id}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Suspended", reason))
+        };
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<TournamentResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual(tournament.Id, response.Id);
+        Assert.AreEqual("Suspended", response.Status);
+        _tournamentService.Verify(s => s.SuspendTournament(organizerId, tournament.Id, reason), Times.Once);
+    }
 }
 #pragma warning restore CA1506
 
