@@ -10,6 +10,8 @@ public class Tournament
     private const int MinimumCapacity = 4;
     private const int MaximumCapacity = 64;
     private const int MaximumRequiredSkills = 2;
+    private const int MinimumSuspensionReasonLength = 10;
+    private const int MaximumSuspensionReasonLength = 200;
 
     private readonly List<Skill> _requiredSkills = [];
     private readonly List<Round> _rounds = [];
@@ -430,6 +432,12 @@ public class Tournament
         if(string.IsNullOrWhiteSpace(value))
         {
             notification.AddError("Suspension reason can't be null or empty.");
+            return;
+        }
+
+        if(value.Length < MinimumSuspensionReasonLength || value.Length > MaximumSuspensionReasonLength)
+        {
+            notification.AddError("Suspension reason needs to be between 10 and 200 characters.");
         }
     }
 
