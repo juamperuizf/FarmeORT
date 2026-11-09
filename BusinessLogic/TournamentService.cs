@@ -207,7 +207,14 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
     public (Tournament? Tournament, Notification Notification) ResumeTournament(Guid actorId, Guid id)
     {
-        var tournament = tournamentRepository.GetById(id)!;
+        var tournament = tournamentRepository.GetById(id);
+        if(tournament is null)
+        {
+            var missingNotification = new Notification();
+            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            return (null, missingNotification);
+        }
+
         var notification = tournament.Resume();
         tournamentRepository.Update(tournament);
         return (tournament, notification);
