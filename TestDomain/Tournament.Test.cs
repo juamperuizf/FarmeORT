@@ -868,4 +868,20 @@ public class TournamentTest
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.SuspensionReason);
     }
+
+    [TestMethod]
+    [DataRow(9)]
+    [DataRow(201)]
+    public void Should_RejectSuspensionAndKeepInProgress_When_ReasonLengthIsOutOfRange(int length)
+    {
+        var (tournament, _) = CreateInProgressTournament();
+
+        var notification = tournament.Suspend(new string('a', length));
+
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        Assert.AreEqual("Suspension reason needs to be between 10 and 200 characters.",
+            notification.Errors.Single().Message);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.SuspensionReason);
+    }
 }
