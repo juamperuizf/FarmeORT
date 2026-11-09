@@ -398,6 +398,41 @@ public class BattleServiceTests
     }
 
     [TestMethod]
+    [DataRow(-1)]
+    [DataRow(999)]
+    public void Should_ReturnForbidden_When_UnknownRoleConsultsTournamentBattles(int roleValue)
+    {
+        var battle = CreateBattle();
+        var tournament = battle.Round.Tournament;
+        var player = battle.PlayerA;
+        var enrollment = tournament.Enrollments.Single(item => item.Player.Id == player.Id);
+        var tournaments = new Mock<ITournamentRepository>(MockBehavior.Strict);
+        var battles = new Mock<IBattleRepository>(MockBehavior.Strict);
+        var enrollments = new Mock<IEnrollmentRepository>(MockBehavior.Strict);
+        tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
+        enrollments.Setup(repository => repository.GetAll(It.Is<EnrollmentFilter>(filter =>
+            filter.PlayerId == player.Id && filter.TournamentId == tournament.Id))).Returns([enrollment]);
+        battles.Setup(repository => repository.GetAll(It.Is<BattleFilter>(filter =>
+            filter.TournamentId == tournament.Id && filter.Status == null && filter.Round == null
+            && filter.PlayerId == null))).Returns([battle]);
+        var service = new BattleService(battles.Object, _skills.Object, _declaredSkills.Object,
+            enrollments.Object, tournaments.Object, _eloRules.Object, _eloCalculator.Object);
+
+        var (response, notification) = service.GetBattles(player.Id, (Role)roleValue,
+            new GetBattlesQuery(tournament.Id));
+
+        Assert.IsNull(response);
+        var error = notification.Errors.Single();
+        Assert.AreEqual(NotificationErrorKind.Forbidden, error.Kind);
+        Assert.AreEqual("The user cannot consult the battles of this tournament.", error.Message);
+        tournaments.Verify(repository => repository.GetById(tournament.Id), Times.Once);
+        tournaments.VerifyNoOtherCalls();
+        enrollments.Verify(repository => repository.GetAll(It.IsAny<EnrollmentFilter>()), Times.Never);
+        enrollments.VerifyNoOtherCalls();
+        battles.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void Should_PassFiltersToRepository_When_BattlesQueryHasStatusRoundAndPlayer()
     {
         var battle = CreateBattle();
