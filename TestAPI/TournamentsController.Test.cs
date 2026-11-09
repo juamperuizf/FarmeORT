@@ -1026,6 +1026,27 @@ public class TournamentsControllerTests
         Assert.AreEqual("Suspended", response.Status);
         _tournamentService.Verify(s => s.SuspendTournament(organizerId, tournament.Id, reason), Times.Once);
     }
+
+    [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Administrator)]
+    public void Should_ReturnForbiddenOnSuspend_When_RoleIsNotOrganizer(Role role)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor(role));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{Guid.NewGuid()}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Suspended", "Corte de luz en el estadio"))
+        };
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
+        _tournamentService.Verify(s => s.SuspendTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string?>()),
+            Times.Never);
+    }
 }
 #pragma warning restore CA1506
 
