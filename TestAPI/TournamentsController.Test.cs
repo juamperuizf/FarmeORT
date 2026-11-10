@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using DataAccess.Randomization;
 using DataAccess.Security;
@@ -63,7 +64,12 @@ public class TournamentsControllerTests
 
     private TournamentsController CreateController()
     {
-        return new TournamentsController(_tournamentService.Object);
+        var actor = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "Test"));
+        return new TournamentsController(_tournamentService.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = actor } }
+        };
     }
 
     private WebApplication CreateApplication()

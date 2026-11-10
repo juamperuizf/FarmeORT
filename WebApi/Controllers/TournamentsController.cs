@@ -18,7 +18,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(CreateTournamentRequest request)
     {
-        var (tournament, notification) = tournamentService.CreateTournament(Guid.Empty, request);
+        var (tournament, notification) = tournamentService.CreateTournament(ActorId(), request);
 
         if(notification.HasErrors)
         {
@@ -180,5 +180,10 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     private static string GetOrganizerName(Tournament tournament)
     {
         return $"{tournament.Organizer.Name} {tournament.Organizer.Surname}";
+    }
+
+    private Guid ActorId()
+    {
+        return Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     }
 }
