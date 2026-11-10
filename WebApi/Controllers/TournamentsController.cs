@@ -79,7 +79,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         return request.Status switch
         {
             nameof(TournamentStatus.Finished) => Finish(id, role, actorId),
-            nameof(TournamentStatus.Cancelled) => Cancel(id, role),
+            nameof(TournamentStatus.Cancelled) => Cancel(id, role, actorId),
             nameof(TournamentStatus.Suspended) => Suspend(id, role, actorId, request.Reason),
             nameof(TournamentStatus.InProgress) => Resume(id, role, actorId),
             _ => BadRequest(new ErrorResponse(["Status must be Cancelled, Finished, Suspended or InProgress."]))
@@ -102,14 +102,14 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         return Ok(response);
     }
 
-    private IActionResult Cancel(Guid id, Role role)
+    private IActionResult Cancel(Guid id, Role role, Guid actorId)
     {
         if(role != Role.Administrator)
         {
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        var (tournament, notification) = tournamentService.CancelTournament(Guid.Empty, id);
+        var (tournament, notification) = tournamentService.CancelTournament(actorId, id);
         return ToStatusChangeResult(tournament, notification);
     }
 
