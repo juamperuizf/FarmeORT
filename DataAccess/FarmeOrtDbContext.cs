@@ -27,6 +27,19 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         ConfigureBattle(modelBuilder);
         ConfigureSkillLaunch(modelBuilder);
         ConfigureEloRule(modelBuilder);
+        ConfigureAuditEntry(modelBuilder);
+    }
+
+    private static void ConfigureAuditEntry(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<AuditEntry>(entry =>
+        {
+            entry.Property(e => e.Entity).HasConversion<string>().HasMaxLength(20);
+            entry.Property(e => e.Description).HasMaxLength(500);
+            entry.Property(e => e.UserNickname).HasMaxLength(20);
+            entry.HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entry.HasIndex(e => new { e.Entity, e.EntityId, e.OccurredAt });
+        });
     }
 
     private static void ConfigureUser(ModelBuilder modelBuilder)
