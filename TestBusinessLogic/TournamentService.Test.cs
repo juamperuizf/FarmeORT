@@ -370,6 +370,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_CancelTournamentAndPersistOnce_When_TournamentIsOpen()
     {
+        AllowAnyAuditRecord();
         var tournament = CreateTournament(CreateOrganizer());
         IReadOnlyList<Enrollment> accepted = [CreateEnrollment(tournament), CreateEnrollment(tournament)];
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
@@ -418,6 +419,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_CancelUnresolvedBattlesAndPersistOnce_When_TournamentIsInProgress()
     {
+        AllowAnyAuditRecord();
         var tournament = CreateTournamentWithRound();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))

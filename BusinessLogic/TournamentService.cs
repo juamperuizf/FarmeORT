@@ -144,6 +144,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, "Tournament cancelled.", actorId);
         tournamentRepository.Update(tournament);
 
         return (tournament, notification);
