@@ -44,8 +44,8 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
-        _ = auditTrail;
-        tournamentRepository.Add(tournament!);
+        auditTrail.Record(AuditedEntity.Tournament, tournament!.Id, "Tournament created.", actorId);
+        tournamentRepository.Add(tournament);
 
         return (tournament, notification);
     }

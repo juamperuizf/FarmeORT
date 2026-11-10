@@ -49,6 +49,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_CreateOpenTournament_When_DataIsValid()
     {
+        AllowAnyAuditRecord();
         var organizer = CreateOrganizer();
         _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
         var service = CreateService();
@@ -541,6 +542,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_CreateTournamentWithGivenRule_When_RuleExists()
     {
+        AllowAnyAuditRecord();
         var organizer = CreateOrganizer();
         var (rule, _) = EloRule.Create("Intensiva", 48);
         Assert.IsNotNull(rule);
