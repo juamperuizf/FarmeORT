@@ -103,4 +103,25 @@ public class AuditLogsControllerTests
         Assert.AreEqual(expected, result.StatusCode);
         _auditService.Verify(service => service.GetEntries(It.IsAny<GetAuditLogsQuery>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_ReturnBadRequestWithErrors_When_AuditQueryIsRejected()
+    {
+        var notification = new Notification();
+        notification.AddError("From must be earlier than to.");
+        _auditService.Setup(service => service.GetEntries(It.IsAny<GetAuditLogsQuery>()))
+            .Returns(((IReadOnlyList<AuditEntryResponse>?)null, notification));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateClient(app, Role.Administrator);
+
+        using var result = client.GetAsync(
+            $"/api/audit-logs?entity=Tournament&entityId={Guid.NewGuid()}&from=2026-10-23T10:00:00Z&to=2026-10-23T08:00:00Z")
+            .GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+        var body = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(body);
+        CollectionAssert.AreEqual(new[] { "From must be earlier than to." }, body.Errors.ToArray());
+    }
 }
