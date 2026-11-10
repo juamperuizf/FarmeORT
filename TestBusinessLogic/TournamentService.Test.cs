@@ -770,4 +770,32 @@ public class TournamentServiceTests
         CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
         _auditTrail.VerifyAll();
     }
+
+    [TestMethod]
+    [DataRow(false, "Tournament updated.")]
+    [DataRow(true, "Tournament updated and its Elo rule changed.")]
+    public void Should_RecordUpdateByActorBeforeSaving_When_TournamentIsUpdated(bool changesRule, string expected)
+    {
+        var actorId = Guid.NewGuid();
+        var organizer = CreateOrganizer();
+        var tournament = CreateTournament(organizer);
+        var (rule, _) = EloRule.Create("Intensiva", 48);
+        Assert.IsNotNull(rule);
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _eloRuleRepository.Setup(r => r.GetById(rule.Id)).Returns(rule);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id, expected, actorId))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+        var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            tournament.StartDate, tournament.EndDate, 16, organizer.Id, changesRule ? rule.Id : null);
+
+        var (updated, notification) = CreateService().UpdateTournament(actorId, tournament.Id, request);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(updated);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
 }
