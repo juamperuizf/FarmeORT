@@ -177,6 +177,8 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id,
+            $"Tournament finished. Champion: {tournament.Champion!.Nickname}.", actorId);
         tournamentRepository.Update(tournament);
 
         return (new FinishTournamentResponse(tournament.Id, tournament.Status.ToString(), tournament.Champion!.Id,

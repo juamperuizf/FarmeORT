@@ -459,6 +459,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_FinishTournamentAndPersistOnce_When_OrganizerOwnsTournament()
     {
+        AllowAnyAuditRecord();
         var (tournament, champion) = CreateTournamentReadyToFinish();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
