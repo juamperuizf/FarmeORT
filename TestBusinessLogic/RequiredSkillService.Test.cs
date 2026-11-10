@@ -58,6 +58,8 @@ public class RequiredSkillServiceTests
     {
         var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
         var tournament = CreateTournament(organizer);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id, It.IsAny<string>(),
+            organizer.Id));
         var skill = CreateSkill();
         GivenTournamentAndSkill(tournament, skill);
         var service = CreateService();

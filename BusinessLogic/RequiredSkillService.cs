@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -45,7 +46,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return (null, notification);
         }
 
-        _ = auditTrail;
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, $"Required skill '{skill.Code}' added.", actorId);
         tournamentRepository.Update(tournament);
 
         return (tournament.RequiredSkills, notification);
