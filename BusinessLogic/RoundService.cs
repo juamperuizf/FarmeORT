@@ -37,9 +37,13 @@ public class RoundService(ITournamentRepository tournamentRepository, IEnrollmen
             return (null, notification);
         }
 
-        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, "First round generated. Tournament started.",
-            actorId);
-        tournamentRepository.AddRound(round!);
+        if(round!.Number == 1)
+        {
+            auditTrail.Record(AuditedEntity.Tournament, tournament.Id, "First round generated. Tournament started.",
+                actorId);
+        }
+
+        tournamentRepository.AddRound(round);
         var response = new RoundGenerationResponse(round!.Number, round.Battles.Select(battle =>
             new BattleCreatedResponse(battle.Id, battle.PlayerA.Nickname, battle.PlayerB.Nickname,
                 battle.StartingPlayer.Nickname)).ToList());
