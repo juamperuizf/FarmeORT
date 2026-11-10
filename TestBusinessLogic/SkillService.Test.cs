@@ -138,7 +138,7 @@ public class SkillServiceTests
         _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
         var service = CreateService();
 
-        var (skill, notification) = service.UpdateSkill(existing.Id, ValidUpdateRequest());
+        var (skill, notification) = service.UpdateSkill(Guid.NewGuid(), existing.Id, ValidUpdateRequest());
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(skill);
@@ -156,7 +156,7 @@ public class SkillServiceTests
         _skillRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((Skill?)null);
         var service = CreateService();
 
-        var (skill, notification) = service.UpdateSkill(Guid.NewGuid(), ValidUpdateRequest());
+        var (skill, notification) = service.UpdateSkill(Guid.NewGuid(), Guid.NewGuid(), ValidUpdateRequest());
 
         Assert.IsNull(skill);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
@@ -171,7 +171,7 @@ public class SkillServiceTests
         var request = new UpdateSkillRequest("Ab", "Descripcion actualizada de la skill", "Dance", 4, true);
         var service = CreateService();
 
-        var (skill, notification) = service.UpdateSkill(existing.Id, request);
+        var (skill, notification) = service.UpdateSkill(Guid.NewGuid(), existing.Id, request);
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 40 characters." },
@@ -186,7 +186,7 @@ public class SkillServiceTests
         _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
         var service = CreateService();
 
-        var (skill, _) = service.UpdateSkill(existing.Id, ValidUpdateRequest(false));
+        var (skill, _) = service.UpdateSkill(Guid.NewGuid(), existing.Id, ValidUpdateRequest(false));
 
         Assert.IsNotNull(skill);
         Assert.IsFalse(skill.IsActive);
@@ -200,7 +200,7 @@ public class SkillServiceTests
         _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
         var service = CreateService();
 
-        var (skill, _) = service.UpdateSkill(existing.Id, ValidUpdateRequest(true));
+        var (skill, _) = service.UpdateSkill(Guid.NewGuid(), existing.Id, ValidUpdateRequest(true));
 
         Assert.IsNotNull(skill);
         Assert.IsTrue(skill.IsActive);

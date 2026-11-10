@@ -12,5 +12,5 @@ public interface ISkillService
 
     (Skill? Skill, Notification Notification) GetSkill(Guid id);
 
-    (Skill? Skill, Notification Notification) UpdateSkill(Guid id, UpdateSkillRequest request);
+    (Skill? Skill, Notification Notification) UpdateSkill(Guid actorId, Guid id, UpdateSkillRequest request);
 }

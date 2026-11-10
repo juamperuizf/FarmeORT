@@ -284,7 +284,7 @@ public class SkillsControllerTests
     public void Should_ReturnOkWithUpdatedSkill_When_AdministratorPutsValidSkill()
     {
         var skill = CreateSkill();
-        _skillService.Setup(s => s.UpdateSkill(skill.Id, It.IsAny<UpdateSkillRequest>()))
+        _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), skill.Id, It.IsAny<UpdateSkillRequest>()))
             .Returns((skill, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -308,7 +308,7 @@ public class SkillsControllerTests
     public void Should_PassRequestToService_When_AdministratorPutsSkill()
     {
         var skill = CreateSkill();
-        _skillService.Setup(s => s.UpdateSkill(skill.Id, It.IsAny<UpdateSkillRequest>()))
+        _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), skill.Id, It.IsAny<UpdateSkillRequest>()))
             .Returns((skill, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -322,7 +322,7 @@ public class SkillsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
-        _skillService.Verify(s => s.UpdateSkill(skill.Id, It.Is<UpdateSkillRequest>(r =>
+        _skillService.Verify(s => s.UpdateSkill(It.IsAny<Guid>(), skill.Id, It.Is<UpdateSkillRequest>(r =>
             r.Name == "Six-Seven 2"
             && r.Description == "Descripcion actualizada de la skill"
             && r.Category == "Dance"
@@ -335,7 +335,7 @@ public class SkillsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Difficulty needs to be between 1 and 5.");
-        _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
+        _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
             .Returns(((Skill?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -359,7 +359,7 @@ public class SkillsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
-        _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
+        _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
             .Returns(((Skill?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -395,7 +395,7 @@ public class SkillsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
-        _skillService.Verify(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()), Times.Never);
+        _skillService.Verify(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()), Times.Never);
     }
 
     [TestMethod]
@@ -412,7 +412,7 @@ public class SkillsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
-        _skillService.Verify(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()), Times.Never);
+        _skillService.Verify(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()), Times.Never);
     }
 
     [TestMethod]
@@ -432,5 +432,32 @@ public class SkillsControllerTests
 
         Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
         _skillService.Verify(s => s.CreateSkill(administratorId, It.IsAny<CreateSkillRequest>()), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_PassAdministratorAsActor_When_AdministratorUpdatesSkill()
+    {
+        var administratorId = Guid.NewGuid();
+        var skill = CreateSkill();
+        _skillService.Setup(s => s.UpdateSkill(administratorId, skill.Id, It.IsAny<UpdateSkillRequest>()))
+            .Returns((skill, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(administratorId, Role.Administrator));
+        var body = new
+        {
+            name = "Six-Seven",
+            description = "Skill de ejemplo con descripcion suficiente",
+            category = "Meme",
+            difficulty = 3,
+            isActive = true
+        };
+
+        using var result = client.PutAsJsonAsync($"/api/skills/{skill.Id}", body).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _skillService.Verify(s => s.UpdateSkill(administratorId, skill.Id, It.IsAny<UpdateSkillRequest>()), Times.Once);
     }
 }

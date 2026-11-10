@@ -50,7 +50,7 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
         return (skill, notification);
     }
 
-    public (Skill? Skill, Notification Notification) UpdateSkill(Guid id, UpdateSkillRequest request)
+    public (Skill? Skill, Notification Notification) UpdateSkill(Guid actorId, Guid id, UpdateSkillRequest request)
     {
         var skill = skillRepository.GetById(id);
 

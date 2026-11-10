@@ -51,7 +51,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Update(Guid id, UpdateSkillRequest request)
     {
-        var (skill, notification) = skillService.UpdateSkill(id, request);
+        var (skill, notification) = skillService.UpdateSkill(Guid.Empty, id, request);
 
         if(notification.HasErrors)
         {
