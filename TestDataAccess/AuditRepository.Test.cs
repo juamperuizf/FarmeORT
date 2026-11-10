@@ -69,4 +69,30 @@ public class AuditRepositoryTests
         Assert.AreEqual("anag", entries[0].UserNickname);
         Assert.AreEqual(_actor.Id, entries[0].UserId);
     }
+
+    private static Skill CreateSkill(string code)
+    {
+        var (skill, _) = Skill.Create(code, $"Skill {code}", "Skill description longer than twenty characters",
+            "Meme", 3);
+        Assert.IsNotNull(skill);
+        return skill;
+    }
+
+    [TestMethod]
+    public void Should_PersistStagedEntryTogetherWithTheChange_When_TheChangeIsSaved()
+    {
+        var skill = CreateSkill("STAGED1");
+        var entry = AuditEntry.Create(AuditedEntity.Skill, skill.Id, "Skill created.", _actor, From);
+
+        _repository.Stage(entry);
+        var beforeSave = _context.AuditEntries.AsNoTracking().Count();
+        new SkillRepository(_context).Add(skill);
+
+        _context.ChangeTracker.Clear();
+        Assert.AreEqual(0, beforeSave);
+        var saved = _context.AuditEntries.AsNoTracking().Single();
+        Assert.AreEqual(entry.Id, saved.Id);
+        Assert.AreEqual(skill.Id, saved.EntityId);
+        Assert.AreEqual(1, _context.Skills.Count());
+    }
 }
