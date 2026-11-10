@@ -4,6 +4,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Matchmaking;
 using Domain.Shared.Validation;
+using IBusinessLogic;
 using IDataAccess;
 using Models;
 using Moq;
@@ -17,6 +18,7 @@ public class TournamentServiceTests
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
     private readonly Mock<IEloRuleRepository> _eloRuleRepository = new(MockBehavior.Strict);
+    private readonly Mock<IAuditTrail> _auditTrail = new(MockBehavior.Strict);
 
     private static CreateTournamentRequest ValidRequest(Guid organizerId)
     {
@@ -35,7 +37,13 @@ public class TournamentServiceTests
     private TournamentService CreateService()
     {
         return new TournamentService(_tournamentRepository.Object, _userRepository.Object, _enrollmentRepository.Object,
-            _eloRuleRepository.Object);
+            _eloRuleRepository.Object, _auditTrail.Object);
+    }
+
+    private void AllowAnyAuditRecord()
+    {
+        _auditTrail.Setup(audit => audit.Record(It.IsAny<AuditedEntity>(), It.IsAny<Guid>(), It.IsAny<string>(),
+            It.IsAny<Guid>()));
     }
 
     [TestMethod]
@@ -734,5 +742,30 @@ public class TournamentServiceTests
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreSame(tournament, found);
+    }
+
+    [TestMethod]
+    public void Should_RecordCreationByActorBeforeSaving_When_TournamentIsCreated()
+    {
+        var actorId = Guid.NewGuid();
+        var organizer = CreateOrganizer();
+        var calls = new List<string>();
+        Guid? recordedId = null;
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, It.IsAny<Guid>(), "Tournament created.",
+                actorId))
+            .Callback<AuditedEntity, Guid, string, Guid>((_, id, _, _) =>
+            {
+                recordedId = id;
+                calls.Add("record");
+            });
+        _tournamentRepository.Setup(r => r.Add(It.IsAny<Tournament>())).Callback(() => calls.Add("save"));
+
+        var (tournament, notification) = CreateService().CreateTournament(actorId, ValidRequest(organizer.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(tournament!.Id, recordedId);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
     }
 }

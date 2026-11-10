@@ -8,7 +8,7 @@ using Models;
 namespace BusinessLogic;
 
 public class TournamentService(ITournamentRepository tournamentRepository, IUserRepository userRepository,
-    IEnrollmentRepository enrollmentRepository, IEloRuleRepository eloRuleRepository)
+    IEnrollmentRepository enrollmentRepository, IEloRuleRepository eloRuleRepository, IAuditTrail auditTrail)
     : ITournamentService
 {
     public (Tournament? Tournament, Notification Notification) CreateTournament(Guid actorId,
@@ -44,6 +44,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
+        _ = auditTrail;
         tournamentRepository.Add(tournament!);
 
         return (tournament, notification);
