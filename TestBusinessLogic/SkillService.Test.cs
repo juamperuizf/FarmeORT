@@ -228,4 +228,27 @@ public class SkillServiceTests
         CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
         _auditTrail.VerifyAll();
     }
+
+    [TestMethod]
+    [DataRow(true, true, "Skill updated.")]
+    [DataRow(true, false, "Skill updated and deactivated.")]
+    [DataRow(false, true, "Skill updated and activated.")]
+    public void Should_RecordUpdateByActorBeforeSaving_When_SkillIsUpdated(bool wasActive, bool isActive,
+        string expected)
+    {
+        var actorId = Guid.NewGuid();
+        var existing = ExistingSkill(wasActive);
+        var calls = new List<string>();
+        _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, existing.Id, expected, actorId))
+            .Callback(() => calls.Add("record"));
+        _skillRepository.Setup(r => r.Update(existing)).Callback(() => calls.Add("save"));
+
+        var (skill, notification) = CreateService().UpdateSkill(actorId, existing.Id, ValidUpdateRequest(isActive));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skill);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
 }
