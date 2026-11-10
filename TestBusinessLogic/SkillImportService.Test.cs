@@ -46,7 +46,7 @@ public class SkillImportServiceTests
         _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
         var service = CreateService();
 
-        var (response, notification) = service.Import("csv", new ImportSkillsRequest(new Dictionary<string, string>()));
+        var (response, notification) = service.Import(Guid.NewGuid(), "csv", new ImportSkillsRequest(new Dictionary<string, string>()));
 
         Assert.IsNull(response);
         Assert.IsTrue(notification.HasErrors);
@@ -73,7 +73,7 @@ public class SkillImportServiceTests
         var service = CreateService();
         var values = pathValue is null ? null : new Dictionary<string, string> { ["path"] = pathValue };
 
-        var (response, notification) = service.Import("json", new ImportSkillsRequest(values));
+        var (response, notification) = service.Import(Guid.NewGuid(), "json", new ImportSkillsRequest(values));
 
         Assert.IsNull(response);
         Assert.IsTrue(notification.HasErrors);
@@ -107,7 +107,7 @@ public class SkillImportServiceTests
             .Returns((CreateSkill("ICE01"), new Notification()));
         var service = CreateService();
 
-        var (response, notification) = service.Import("json",
+        var (response, notification) = service.Import(Guid.NewGuid(), "json",
             new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "skills.json" }));
 
         Assert.IsFalse(notification.HasErrors);
@@ -143,7 +143,7 @@ public class SkillImportServiceTests
             .Returns((null, invalid));
         var service = CreateService();
 
-        var (response, notification) = service.Import("json",
+        var (response, notification) = service.Import(Guid.NewGuid(), "json",
             new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "skills.json" }));
 
         Assert.IsFalse(notification.HasErrors);
@@ -177,7 +177,7 @@ public class SkillImportServiceTests
             .Returns((null, duplicated));
         var service = CreateService();
 
-        var (response, notification) = service.Import("json",
+        var (response, notification) = service.Import(Guid.NewGuid(), "json",
             new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "skills.json" }));
 
         Assert.IsFalse(notification.HasErrors);
@@ -200,7 +200,7 @@ public class SkillImportServiceTests
         _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
         var service = CreateService();
 
-        var (response, notification) = service.Import("json",
+        var (response, notification) = service.Import(Guid.NewGuid(), "json",
             new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "missing.json" }));
 
         Assert.IsNull(response);

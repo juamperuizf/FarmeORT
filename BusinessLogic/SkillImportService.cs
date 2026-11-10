@@ -12,7 +12,7 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
         return importerCatalog.GetImporters().Select(ToResponse).ToList();
     }
 
-    public (ImportSkillsResponse? Response, Notification Notification) Import(string importerName,
+    public (ImportSkillsResponse? Response, Notification Notification) Import(Guid actorId, string importerName,
         ImportSkillsRequest request)
     {
         var importer = importerCatalog.GetImporters()
