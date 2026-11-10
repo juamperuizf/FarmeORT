@@ -86,4 +86,16 @@ public class AuditServiceTests
         Assert.AreEqual("Entity id is required.", notification.Errors.Single().Message);
         _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
     }
+
+    [TestMethod]
+    public void Should_RejectWithoutQuerying_When_DateRangeIsMissing()
+    {
+        var (entries, notification) = CreateService().GetEntries(
+            new GetAuditLogsQuery("Tournament", Guid.NewGuid(), null, null));
+
+        Assert.IsNull(entries);
+        CollectionAssert.AreEqual(new[] { "From is required.", "To is required." },
+            notification.Errors.Select(error => error.Message).ToArray());
+        _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
+    }
 }
