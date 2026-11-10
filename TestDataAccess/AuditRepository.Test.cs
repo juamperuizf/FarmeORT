@@ -95,4 +95,19 @@ public class AuditRepositoryTests
         Assert.AreEqual(skill.Id, saved.EntityId);
         Assert.AreEqual(1, _context.Skills.Count());
     }
+
+    [TestMethod]
+    public void Should_NotPersistStagedEntry_When_TheChangeFailsToSave()
+    {
+        var skills = new SkillRepository(_context);
+        skills.Add(CreateSkill("REPEATED"));
+        var duplicate = CreateSkill("REPEATED");
+        _repository.Stage(AuditEntry.Create(AuditedEntity.Skill, duplicate.Id, "Skill created.", _actor, From));
+
+        Assert.ThrowsExactly<DbUpdateException>(() => skills.Add(duplicate));
+
+        _context.ChangeTracker.Clear();
+        Assert.AreEqual(0, _context.AuditEntries.Count());
+        Assert.AreEqual(1, _context.Skills.Count());
+    }
 }
