@@ -256,4 +256,23 @@ public class SkillServiceTests
         CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
         _auditTrail.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_RecordImporterAndActorBeforeSaving_When_ImportedSkillIsCreated()
+    {
+        var actorId = Guid.NewGuid();
+        var calls = new List<string>();
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, It.IsAny<Guid>(),
+                "Skill created by importer 'xml'.", actorId))
+            .Callback(() => calls.Add("record"));
+        _skillRepository.Setup(repository => repository.Add(It.IsAny<Skill>())).Callback(() => calls.Add("save"));
+
+        var (skill, notification) = CreateService().CreateImportedSkill(actorId, ValidRequest(), "xml");
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skill);
+        Assert.IsTrue(skill.IsActive);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
 }
