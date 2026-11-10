@@ -18,6 +18,16 @@ public class AuditService(IAuditRepository auditRepository) : IAuditService
             notification.AddError("Entity id is required.");
         }
 
+        if(query.From is null)
+        {
+            notification.AddError("From is required.");
+        }
+
+        if(query.To is null)
+        {
+            notification.AddError("To is required.");
+        }
+
         if(notification.HasErrors)
         {
             return (null, notification);
