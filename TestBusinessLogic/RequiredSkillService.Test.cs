@@ -301,4 +301,25 @@ public class RequiredSkillServiceTests
         CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
         _auditTrail.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_RecordRemovedRequiredSkillBeforeSaving_When_OrganizerRemovesIt()
+    {
+        var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
+        var tournament = CreateTournament(organizer);
+        var skill = CreateSkill();
+        Assert.IsFalse(tournament.AddRequiredSkill(skill, []).HasErrors);
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        var calls = new List<string>();
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id,
+                "Required skill 'SIXSEVEN' removed.", organizer.Id))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var notification = CreateService().RemoveRequiredSkill(organizer.Id, tournament.Id, skill.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
 }
