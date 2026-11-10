@@ -1,6 +1,8 @@
+using Domain.Enums;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Mvc;
 using Models;
+using WebApi.Filters;
 
 namespace WebApi.Controllers;
 
@@ -9,6 +11,7 @@ namespace WebApi.Controllers;
 public class AuditLogsController(IAuditService auditService) : ControllerBase
 {
     [HttpGet]
+    [AuthorizationFilter(Role.Administrator)]
     public IActionResult GetAll([FromQuery] string? entity, [FromQuery] Guid? entityId, [FromQuery] DateTime? from,
         [FromQuery] DateTime? to)
     {
