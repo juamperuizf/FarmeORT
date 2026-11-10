@@ -119,7 +119,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         return (tournament, notification);
     }
 
-    public (Tournament? Tournament, Notification Notification) CancelTournament(Guid id)
+    public (Tournament? Tournament, Notification Notification) CancelTournament(Guid actorId, Guid id)
     {
         var tournament = tournamentRepository.GetById(id);
 

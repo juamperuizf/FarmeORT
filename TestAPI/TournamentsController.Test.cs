@@ -683,7 +683,7 @@ public class TournamentsControllerTests
     public void Should_ReturnOkWithCancelledTournament_When_AdministratorCancelsTournament()
     {
         var tournament = CreateCancelledTournament();
-        _tournamentService.Setup(s => s.CancelTournament(tournament.Id)).Returns((tournament, new Notification()));
+        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>(), tournament.Id)).Returns((tournament, new Notification()));
         using var app = CreateApplication();
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -700,7 +700,7 @@ public class TournamentsControllerTests
         Assert.IsNotNull(response);
         Assert.AreEqual(tournament.Id, response.Id);
         Assert.AreEqual("Cancelled", response.Status);
-        _tournamentService.Verify(s => s.CancelTournament(tournament.Id), Times.Once);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>(), tournament.Id), Times.Once);
     }
 
     [TestMethod]
@@ -717,7 +717,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
-        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>()), Times.Never);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [TestMethod]
@@ -737,7 +737,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
-        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>()), Times.Never);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [TestMethod]
@@ -745,7 +745,7 @@ public class TournamentsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
-        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>()))
+        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -770,7 +770,7 @@ public class TournamentsControllerTests
         var notification = new Notification();
         notification.AddError("Only an open, in progress or suspended tournament can be cancelled.",
             NotificationErrorKind.Conflict);
-        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>()))
+        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -835,7 +835,7 @@ public class TournamentsControllerTests
         using var result = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
-        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>()), Times.Never);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
         _tournamentService.Verify(s => s.FinishTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
 
@@ -1218,6 +1218,29 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
         _tournamentService.Verify(s => s.UpdateTournament(administratorId, tournament.Id,
             It.IsAny<UpdateTournamentRequest>()), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_PassAdministratorAsActor_When_AdministratorCancelsTournament()
+    {
+        var administratorId = Guid.NewGuid();
+        var tournament = CreateCancelledTournament();
+        _tournamentService.Setup(s => s.CancelTournament(administratorId, tournament.Id))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(administratorId, Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournament.Id}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Cancelled"))
+        };
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _tournamentService.Verify(s => s.CancelTournament(administratorId, tournament.Id), Times.Once);
     }
 }
 #pragma warning restore CA1506

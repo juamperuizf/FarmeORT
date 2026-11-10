@@ -365,7 +365,7 @@ public class TournamentServiceTests
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns(accepted);
 
-        var (cancelled, notification) = CreateService().CancelTournament(tournament.Id);
+        var (cancelled, notification) = CreateService().CancelTournament(Guid.NewGuid(), tournament.Id);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreSame(tournament, cancelled);
@@ -379,7 +379,7 @@ public class TournamentServiceTests
     {
         _tournamentRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((Tournament?)null);
 
-        var (tournament, notification) = CreateService().CancelTournament(Guid.NewGuid());
+        var (tournament, notification) = CreateService().CancelTournament(Guid.NewGuid(), Guid.NewGuid());
 
         Assert.IsNull(tournament);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
@@ -397,7 +397,7 @@ public class TournamentServiceTests
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns([]);
 
-        var (cancelled, notification) = CreateService().CancelTournament(tournament.Id);
+        var (cancelled, notification) = CreateService().CancelTournament(Guid.NewGuid(), tournament.Id);
 
         Assert.IsNull(cancelled);
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
@@ -413,7 +413,7 @@ public class TournamentServiceTests
         _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
             .Returns(tournament.Enrollments);
 
-        var (cancelled, notification) = CreateService().CancelTournament(tournament.Id);
+        var (cancelled, notification) = CreateService().CancelTournament(Guid.NewGuid(), tournament.Id);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreSame(tournament, cancelled);

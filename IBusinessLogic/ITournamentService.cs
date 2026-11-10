@@ -16,7 +16,7 @@ public interface ITournamentService
     (Tournament? Tournament, Notification Notification) UpdateTournament(Guid actorId, Guid id,
         UpdateTournamentRequest request);
 
-    (Tournament? Tournament, Notification Notification) CancelTournament(Guid id);
+    (Tournament? Tournament, Notification Notification) CancelTournament(Guid actorId, Guid id);
 
     (FinishTournamentResponse? Response, Notification Notification) FinishTournament(Guid actorId, Guid id);
 

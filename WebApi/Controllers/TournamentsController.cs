@@ -109,7 +109,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        var (tournament, notification) = tournamentService.CancelTournament(id);
+        var (tournament, notification) = tournamentService.CancelTournament(Guid.Empty, id);
         return ToStatusChangeResult(tournament, notification);
     }
 
