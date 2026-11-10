@@ -11,6 +11,18 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
 {
     public (Skill? Skill, Notification Notification) CreateSkill(Guid actorId, CreateSkillRequest request)
     {
+        return Create(actorId, request, "Skill created.");
+    }
+
+    public (Skill? Skill, Notification Notification) CreateImportedSkill(Guid actorId, CreateSkillRequest request,
+        string importerName)
+    {
+        return Create(actorId, request, $"Skill created by importer '{importerName}'.");
+    }
+
+    private (Skill? Skill, Notification Notification) Create(Guid actorId, CreateSkillRequest request,
+        string description)
+    {
         var (skill, notification) = Skill.Create(request.Code, request.Name, request.Description,
             request.Category, request.Difficulty);
 
@@ -25,17 +37,10 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
             return (null, notification);
         }
 
-        auditTrail.Record(AuditedEntity.Skill, skill.Id, "Skill created.", actorId);
+        auditTrail.Record(AuditedEntity.Skill, skill.Id, description, actorId);
         skillRepository.Add(skill);
 
         return (skill, notification);
-    }
-
-    public (Skill? Skill, Notification Notification) CreateImportedSkill(Guid actorId, CreateSkillRequest request,
-        string importerName)
-    {
-        _ = importerName;
-        return CreateSkill(actorId, request);
     }
 
     public IReadOnlyList<Skill> GetSkills(GetSkillsQuery query)
