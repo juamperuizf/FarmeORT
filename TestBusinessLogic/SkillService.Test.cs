@@ -136,6 +136,7 @@ public class SkillServiceTests
     {
         var existing = ExistingSkill();
         _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, existing.Id, "Skill updated.", It.IsAny<Guid>()));
         var service = CreateService();
 
         var (skill, notification) = service.UpdateSkill(Guid.NewGuid(), existing.Id, ValidUpdateRequest());
@@ -184,6 +185,8 @@ public class SkillServiceTests
     {
         var existing = ExistingSkill();
         _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, existing.Id, It.IsAny<string>(),
+            It.IsAny<Guid>()));
         var service = CreateService();
 
         var (skill, _) = service.UpdateSkill(Guid.NewGuid(), existing.Id, ValidUpdateRequest(false));
@@ -198,6 +201,8 @@ public class SkillServiceTests
     {
         var existing = ExistingSkill(active: false);
         _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, existing.Id, It.IsAny<string>(),
+            It.IsAny<Guid>()));
         var service = CreateService();
 
         var (skill, _) = service.UpdateSkill(Guid.NewGuid(), existing.Id, ValidUpdateRequest(true));

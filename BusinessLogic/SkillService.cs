@@ -61,6 +61,7 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
             return (null, missingNotification);
         }
 
+        var wasActive = skill.IsActive;
         var notification = skill.Update(request.Name, request.Description, request.Category, request.Difficulty,
             request.IsActive);
 
@@ -69,8 +70,19 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
             return (null, notification);
         }
 
+        auditTrail.Record(AuditedEntity.Skill, skill.Id, UpdateDescription(wasActive, skill.IsActive), actorId);
         skillRepository.Update(skill);
 
         return (skill, notification);
+    }
+
+    private static string UpdateDescription(bool wasActive, bool isActive)
+    {
+        if(wasActive == isActive)
+        {
+            return "Skill updated.";
+        }
+
+        return isActive ? "Skill updated and activated." : "Skill updated and deactivated.";
     }
 }
