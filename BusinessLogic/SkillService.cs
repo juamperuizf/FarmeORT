@@ -31,6 +31,13 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
         return (skill, notification);
     }
 
+    public (Skill? Skill, Notification Notification) CreateImportedSkill(Guid actorId, CreateSkillRequest request,
+        string importerName)
+    {
+        _ = importerName;
+        return CreateSkill(actorId, request);
+    }
+
     public IReadOnlyList<Skill> GetSkills(GetSkillsQuery query)
     {
         var filter = new SkillFilter(query.Name, query.Category, query.Difficulty, query.IsActive);

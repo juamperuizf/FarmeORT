@@ -216,4 +216,24 @@ public class SkillImportServiceTests
         Assert.IsNotNull(skill);
         return skill;
     }
+
+    [TestMethod]
+    public void Should_CreateEachSkillAsImportedByActorWithTheImporterName_When_ImportRuns()
+    {
+        var actorId = Guid.NewGuid();
+        var importer = new DummyImporter("Json", [], _ => new ImportReadResult([
+            new ImportedSkill(1, "FIRE1", "Fire blast", "Throws a ball of fire at the rival.", "Fire", 3),
+        ], []));
+        _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
+        _skillService.Setup(s => s.CreateImportedSkill(actorId, It.Is<CreateSkillRequest>(r => r.Code == "FIRE1"),
+                "Json"))
+            .Returns((CreateSkill("FIRE1"), new Notification()));
+
+        var (response, notification) = CreateService().Import(actorId, "json",
+            new ImportSkillsRequest(new Dictionary<string, string>()));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(1, response!.Imported);
+        _skillService.VerifyAll();
+    }
 }
