@@ -865,4 +865,23 @@ public class TournamentServiceTests
         CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
         _auditTrail.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_RecordResumeByOrganizerBeforeSaving_When_TournamentIsResumed()
+    {
+        var tournament = CreateSuspendedTournament();
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id, "Tournament resumed.",
+                tournament.Organizer.Id))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var (resumed, notification) = CreateService().ResumeTournament(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, resumed);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
 }
