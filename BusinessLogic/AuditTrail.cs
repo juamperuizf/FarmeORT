@@ -1,3 +1,4 @@
+using Domain.Entities;
 using Domain.Enums;
 using IBusinessLogic;
 using IDataAccess;
@@ -9,8 +10,7 @@ public class AuditTrail(IAuditRepository auditRepository, IUserRepository userRe
 {
     public void Record(AuditedEntity entity, Guid entityId, string description, Guid actorId)
     {
-        _ = auditRepository;
-        _ = userRepository;
-        _ = clock;
+        var actor = userRepository.GetById(actorId)!;
+        auditRepository.Stage(AuditEntry.Create(entity, entityId, description, actor, clock.GetUtcNow().UtcDateTime));
     }
 }
