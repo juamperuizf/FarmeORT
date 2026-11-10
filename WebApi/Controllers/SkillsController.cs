@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Domain.Entities;
 using Domain.Enums;
 using IBusinessLogic;
@@ -15,7 +16,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(CreateSkillRequest request)
     {
-        var (skill, notification) = skillService.CreateSkill(Guid.Empty, request);
+        var (skill, notification) = skillService.CreateSkill(ActorId(), request);
 
         if(notification.HasErrors)
         {
@@ -64,5 +65,10 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     {
         return new SkillResponse(skill.Id, skill.Code, skill.Name, skill.Description, skill.Category,
             skill.Difficulty, skill.IsActive);
+    }
+
+    private Guid ActorId()
+    {
+        return Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     }
 }
