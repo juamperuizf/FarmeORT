@@ -80,12 +80,15 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return Forbidden();
         }
 
+        var removed = tournament.RequiredSkills.FirstOrDefault(required => required.Id == skillId);
         var notification = tournament.RemoveRequiredSkill(skillId);
         if(notification.HasErrors)
         {
             return notification;
         }
 
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, $"Required skill '{removed!.Code}' removed.",
+            actorId);
         tournamentRepository.Update(tournament);
 
         return notification;

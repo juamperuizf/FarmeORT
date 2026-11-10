@@ -183,6 +183,8 @@ public class RequiredSkillServiceTests
         var skill = CreateSkill();
         tournament.AddRequiredSkill(skill, []);
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id, It.IsAny<string>(),
+            organizer.Id));
         var service = CreateService();
 
         var notification = service.RemoveRequiredSkill(organizer.Id, tournament.Id, skill.Id);
