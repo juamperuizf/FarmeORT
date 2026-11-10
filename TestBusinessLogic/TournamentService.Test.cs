@@ -800,4 +800,25 @@ public class TournamentServiceTests
         CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
         _auditTrail.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_RecordCancellationByActorBeforeSaving_When_TournamentIsCancelled()
+    {
+        var actorId = Guid.NewGuid();
+        var tournament = CreateTournament(CreateOrganizer());
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns([]);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id, "Tournament cancelled.",
+                actorId))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var (cancelled, notification) = CreateService().CancelTournament(actorId, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, cancelled);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
 }
