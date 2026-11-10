@@ -8,7 +8,10 @@
       </p>
     </div>
     @if (isAdministrator) {
-      <a mat-flat-button routerLink="/skills/new">Nueva skill</a>
+      <div class="skills__actions">
+        <a mat-stroked-button routerLink="/skill-imports">Importar skills</a>
+        <a mat-flat-button routerLink="/skills/new">Nueva skill</a>
+      </div>
     }
   </header>
 

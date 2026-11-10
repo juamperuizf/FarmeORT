@@ -1,0 +1,96 @@
+.skill-imports__heading,
+.skill-imports__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.skill-imports__heading {
+  justify-content: space-between;
+  margin: 20px 0;
+}
+
+.skill-imports__form,
+.skill-imports__report {
+  padding: 28px;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface);
+}
+
+.skill-imports__form {
+  display: grid;
+  gap: 24px;
+  max-width: 680px;
+}
+
+.skill-imports__error {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fbeaea;
+  color: #7a2424;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.skill-imports__error p {
+  margin: 0;
+}
+
+.skill-imports__error p + p {
+  margin-top: 12px;
+}
+
+.skill-imports__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+  margin: 24px 0;
+}
+
+.skill-imports__counts dt {
+  color: var(--app-muted);
+  font-size: 14px;
+}
+
+.skill-imports__counts dd {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.skill-imports__table-scroll {
+  overflow-x: auto;
+  margin-bottom: 24px;
+}
+
+.skill-imports__rejections {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+.skill-imports__rejections caption {
+  margin-bottom: 12px;
+  text-align: left;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.skill-imports__rejections th,
+.skill-imports__rejections td {
+  padding: 12px;
+  border-bottom: 1px solid var(--app-border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .skill-imports__form,
+  .skill-imports__report {
+    padding: 20px 16px;
+  }
+}

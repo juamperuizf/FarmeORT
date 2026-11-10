@@ -7,6 +7,16 @@
   gap: 16px;
 }
 
+.skills__heading,
+.skills__actions {
+  flex-wrap: wrap;
+}
+
+.skills__actions {
+  display: flex;
+  gap: 12px;
+}
+
 .skills__filters {
   display: flex;
   flex-wrap: wrap;

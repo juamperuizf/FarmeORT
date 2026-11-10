@@ -95,6 +95,15 @@ export const routes: Routes = [
       import('./features/skills/skills.component').then((module) => module.SkillsComponent),
   },
   {
+    path: 'skill-imports',
+    title: 'Importar skills | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/skill-imports/skill-imports.component').then(
+        (module) => module.SkillImportsComponent,
+      ),
+  },
+  {
     path: 'skills/new',
     title: 'Nueva skill | FarmeORT',
     canActivate: [roleGuard(UserRole.Administrator)],
