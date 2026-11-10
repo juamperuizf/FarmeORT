@@ -9,9 +9,17 @@ namespace WebApi.Controllers;
 public class AuditLogsController(IAuditService auditService) : ControllerBase
 {
     [HttpGet]
-    public IActionResult GetAll()
+    public IActionResult GetAll([FromQuery] string? entity, [FromQuery] Guid? entityId, [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to)
     {
-        _ = auditService;
-        return Ok(Array.Empty<AuditEntryResponse>());
+        var (entries, notification) = auditService.GetEntries(new GetAuditLogsQuery(entity, entityId,
+            from?.ToUniversalTime(), to?.ToUniversalTime()));
+
+        if(notification.HasErrors)
+        {
+            return NotificationHttpResult.From(notification);
+        }
+
+        return Ok(entries);
     }
 }
