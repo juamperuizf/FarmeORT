@@ -59,7 +59,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Update(Guid id, UpdateTournamentRequest request)
     {
-        var (tournament, notification) = tournamentService.UpdateTournament(Guid.Empty, id, request);
+        var (tournament, notification) = tournamentService.UpdateTournament(ActorId(), id, request);
 
         if(notification.HasErrors)
         {
