@@ -1,4 +1,5 @@
 using Domain.Battles;
+using Domain.Enums;
 using Domain.Matchmaking;
 using Domain.Shared.Validation;
 using IBusinessLogic;
@@ -36,7 +37,8 @@ public class RoundService(ITournamentRepository tournamentRepository, IEnrollmen
             return (null, notification);
         }
 
-        _ = auditTrail;
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, "First round generated. Tournament started.",
+            actorId);
         tournamentRepository.AddRound(round!);
         var response = new RoundGenerationResponse(round!.Number, round.Battles.Select(battle =>
             new BattleCreatedResponse(battle.Id, battle.PlayerA.Nickname, battle.PlayerB.Nickname,

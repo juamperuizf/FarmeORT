@@ -63,6 +63,8 @@ public class RoundServiceTests
     public void Should_GenerateAndSaveRound_When_OwnerHasFullTournament()
     {
         var tournament = CreateTournament();
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id, It.IsAny<string>(),
+            tournament.Organizer.Id));
         var players = Enumerable.Range(1, 4).Select(number => CreatePlayer($"player{number}")).ToList();
         var enrollments = players.Select((player, index) =>
             Enrollment.Create(player, tournament, DateTime.UtcNow, false, index, []).Enrollment!).ToList();
