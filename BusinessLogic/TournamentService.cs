@@ -77,7 +77,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         return (tournament, notification);
     }
 
-    public (Tournament? Tournament, Notification Notification) UpdateTournament(Guid id,
+    public (Tournament? Tournament, Notification Notification) UpdateTournament(Guid actorId, Guid id,
         UpdateTournamentRequest request)
     {
         var tournament = tournamentRepository.GetById(id);

@@ -13,7 +13,7 @@ public interface ITournamentService
 
     (Tournament? Tournament, Notification Notification) GetTournament(Guid id, bool isAuthenticated);
 
-    (Tournament? Tournament, Notification Notification) UpdateTournament(Guid id,
+    (Tournament? Tournament, Notification Notification) UpdateTournament(Guid actorId, Guid id,
         UpdateTournamentRequest request);
 
     (Tournament? Tournament, Notification Notification) CancelTournament(Guid id);

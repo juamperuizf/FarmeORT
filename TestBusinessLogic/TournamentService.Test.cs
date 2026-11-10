@@ -242,7 +242,7 @@ public class TournamentServiceTests
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             tournament.StartDate, tournament.EndDate, 4, organizer.Id);
 
-        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+        var (updated, notification) = CreateService().UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsNull(updated);
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
@@ -256,7 +256,7 @@ public class TournamentServiceTests
         _tournamentRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((Tournament?)null);
         var service = CreateService();
 
-        var (tournament, notification) = service.UpdateTournament(Guid.NewGuid(),
+        var (tournament, notification) = service.UpdateTournament(Guid.NewGuid(), Guid.NewGuid(),
             ValidUpdateRequest(Guid.NewGuid()));
 
         Assert.IsNull(tournament);
@@ -282,7 +282,7 @@ public class TournamentServiceTests
         _userRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((User?)null);
         var service = CreateService();
 
-        var (updated, notification) = service.UpdateTournament(tournament.Id,
+        var (updated, notification) = service.UpdateTournament(Guid.NewGuid(), tournament.Id,
             ValidUpdateRequest(Guid.NewGuid()));
 
         Assert.IsNull(updated);
@@ -299,7 +299,7 @@ public class TournamentServiceTests
         _userRepository.Setup(r => r.GetById(newOrganizer.Id)).Returns(newOrganizer);
         var service = CreateService();
 
-        var (updated, notification) = service.UpdateTournament(tournament.Id,
+        var (updated, notification) = service.UpdateTournament(Guid.NewGuid(), tournament.Id,
             ValidUpdateRequest(newOrganizer.Id));
 
         Assert.IsFalse(notification.HasErrors);
@@ -322,7 +322,7 @@ public class TournamentServiceTests
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 5, organizer.Id);
         var service = CreateService();
 
-        var (updated, notification) = service.UpdateTournament(tournament.Id, request);
+        var (updated, notification) = service.UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsNull(updated);
         Assert.AreEqual("Capacity must be a power of two between 4 and 64.", notification.Errors.Single().Message);
@@ -581,7 +581,7 @@ public class TournamentServiceTests
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer.Id, rule.Id);
 
-        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+        var (updated, notification) = CreateService().UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(updated);
@@ -602,7 +602,7 @@ public class TournamentServiceTests
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer.Id, ruleId);
 
-        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+        var (updated, notification) = CreateService().UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsNull(updated);
         CollectionAssert.AreEqual(new[] { "Elo rule must reference an existing rule." },

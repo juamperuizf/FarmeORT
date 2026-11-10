@@ -341,7 +341,7 @@ public class TournamentsControllerTests
     public void Should_ReturnOkWithUpdatedTournament_When_AdministratorPutsValidTournament()
     {
         var tournament = CreateTournament();
-        _tournamentService.Setup(s => s.UpdateTournament(tournament.Id, It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), tournament.Id, It.IsAny<UpdateTournamentRequest>()))
             .Returns((tournament, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -368,7 +368,7 @@ public class TournamentsControllerTests
         var organizerId = Guid.NewGuid();
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             new DateTime(2030, 5, 1), new DateTime(2030, 6, 1), 32, organizerId);
-        _tournamentService.Setup(s => s.UpdateTournament(tournament.Id, It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), tournament.Id, It.IsAny<UpdateTournamentRequest>()))
             .Returns((tournament, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -382,7 +382,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
-        _tournamentService.Verify(s => s.UpdateTournament(tournament.Id, It.Is<UpdateTournamentRequest>(r =>
+        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), tournament.Id, It.Is<UpdateTournamentRequest>(r =>
             r.Name == "Copa FarmeORT 2"
             && r.Description == "Descripcion actualizada del torneo valida"
             && r.StartDate == new DateTime(2030, 5, 1)
@@ -396,7 +396,7 @@ public class TournamentsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Capacity must be a power of two between 4 and 64.");
-        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -421,7 +421,7 @@ public class TournamentsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
-        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -445,7 +445,7 @@ public class TournamentsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
-        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -478,7 +478,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
-        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
+        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
             Times.Never);
     }
 
@@ -499,7 +499,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
-        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
+        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
             Times.Never);
     }
 
@@ -975,7 +975,7 @@ public class TournamentsControllerTests
     {
         var ruleId = Guid.NewGuid();
         var tournament = CreateTournament();
-        _tournamentService.Setup(s => s.UpdateTournament(tournament.Id,
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), tournament.Id,
                 It.Is<UpdateTournamentRequest>(r => r.EloRuleId == ruleId)))
             .Returns((tournament, new Notification()));
         using var app = CreateApplication();
@@ -1195,6 +1195,29 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
         _tournamentService.Verify(s => s.CreateTournament(administratorId, It.IsAny<CreateTournamentRequest>()),
             Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_PassAdministratorAsActor_When_AdministratorUpdatesTournament()
+    {
+        var administratorId = Guid.NewGuid();
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.UpdateTournament(administratorId, tournament.Id,
+                It.IsAny<UpdateTournamentRequest>()))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(administratorId, Role.Administrator));
+        var body = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, Guid.NewGuid());
+
+        using var result = client.PutAsJsonAsync($"/api/tournaments/{tournament.Id}", body).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _tournamentService.Verify(s => s.UpdateTournament(administratorId, tournament.Id,
+            It.IsAny<UpdateTournamentRequest>()), Times.Once);
     }
 }
 #pragma warning restore CA1506
