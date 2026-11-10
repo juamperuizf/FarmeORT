@@ -14,6 +14,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     public DbSet<Battle> Battles => Set<Battle>();
     public DbSet<SkillLaunch> SkillLaunches => Set<SkillLaunch>();
     public DbSet<EloRule> EloRules => Set<EloRule>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
