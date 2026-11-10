@@ -34,6 +34,8 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     {
         modelBuilder.Entity<AuditEntry>(entry =>
         {
+            entry.Property(e => e.OccurredAt)
+                .HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
             entry.Property(e => e.Entity).HasConversion<string>().HasMaxLength(20);
             entry.Property(e => e.Description).HasMaxLength(500);
             entry.Property(e => e.UserNickname).HasMaxLength(20);
