@@ -85,13 +85,13 @@ public class SkillImportersControllerTests
             new ImportSkillsRequest(new Dictionary<string, string> { ["path"] = "skills.json" })).GetAwaiter().GetResult();
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
-        _skillImportService.Verify(s => s.Import(It.IsAny<string>(), It.IsAny<ImportSkillsRequest>()), Times.Never);
+        _skillImportService.Verify(s => s.Import(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<ImportSkillsRequest>()), Times.Never);
     }
 
     [TestMethod]
     public void Should_ReturnTheImportReport_When_AdministratorImportsSkills()
     {
-        _skillImportService.Setup(s => s.Import("json", It.Is<ImportSkillsRequest>(r =>
+        _skillImportService.Setup(s => s.Import(It.IsAny<Guid>(), "json", It.Is<ImportSkillsRequest>(r =>
                 r.Values != null && r.Values["path"] == "skills.json")))
             .Returns((new ImportSkillsResponse(2, [new RejectedSkillResponse(3, "SKILL3", "Difficulty is invalid.")]),
                 new Notification()));
@@ -123,7 +123,7 @@ public class SkillImportersControllerTests
     {
         var notification = new Notification();
         notification.AddError("The import failed.", kind);
-        _skillImportService.Setup(s => s.Import("json", It.IsAny<ImportSkillsRequest>()))
+        _skillImportService.Setup(s => s.Import(It.IsAny<Guid>(), "json", It.IsAny<ImportSkillsRequest>()))
             .Returns((null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -207,5 +207,24 @@ public class SkillImportersControllerTests
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
         _skillImportService.Verify(s => s.GetImporters(), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_PassAdministratorAsActor_When_AdministratorImportsSkills()
+    {
+        var administratorId = Guid.NewGuid();
+        _skillImportService.Setup(s => s.Import(administratorId, "json", It.IsAny<ImportSkillsRequest>()))
+            .Returns((new ImportSkillsResponse(0, []), new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(administratorId, Role.Administrator));
+
+        using var result = client.PostAsJsonAsync("/api/skill-importers/json/imports",
+            new { values = new Dictionary<string, string> { ["path"] = "skills.json" } }).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _skillImportService.VerifyAll();
     }
 }

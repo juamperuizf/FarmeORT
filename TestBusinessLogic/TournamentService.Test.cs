@@ -4,6 +4,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Matchmaking;
 using Domain.Shared.Validation;
+using IBusinessLogic;
 using IDataAccess;
 using Models;
 using Moq;
@@ -17,6 +18,7 @@ public class TournamentServiceTests
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
     private readonly Mock<IEloRuleRepository> _eloRuleRepository = new(MockBehavior.Strict);
+    private readonly Mock<IAuditTrail> _auditTrail = new(MockBehavior.Strict);
 
     private static CreateTournamentRequest ValidRequest(Guid organizerId)
     {
@@ -35,17 +37,24 @@ public class TournamentServiceTests
     private TournamentService CreateService()
     {
         return new TournamentService(_tournamentRepository.Object, _userRepository.Object, _enrollmentRepository.Object,
-            _eloRuleRepository.Object);
+            _eloRuleRepository.Object, _auditTrail.Object);
+    }
+
+    private void AllowAnyAuditRecord()
+    {
+        _auditTrail.Setup(audit => audit.Record(It.IsAny<AuditedEntity>(), It.IsAny<Guid>(), It.IsAny<string>(),
+            It.IsAny<Guid>()));
     }
 
     [TestMethod]
     public void Should_CreateOpenTournament_When_DataIsValid()
     {
+        AllowAnyAuditRecord();
         var organizer = CreateOrganizer();
         _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
         var service = CreateService();
 
-        var (tournament, notification) = service.CreateTournament(ValidRequest(organizer.Id));
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), ValidRequest(organizer.Id));
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(tournament);
@@ -62,7 +71,7 @@ public class TournamentServiceTests
         _tournamentRepository.Setup(r => r.ExistsByCode("TORNEO1")).Returns(true);
         var service = CreateService();
 
-        var (tournament, notification) = service.CreateTournament(ValidRequest(organizer.Id));
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), ValidRequest(organizer.Id));
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -76,7 +85,7 @@ public class TournamentServiceTests
         _userRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((User?)null);
         var service = CreateService();
 
-        var (tournament, notification) = service.CreateTournament(ValidRequest(Guid.NewGuid()));
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), ValidRequest(Guid.NewGuid()));
 
         Assert.IsNull(tournament);
         Assert.HasCount(1, notification.Errors);
@@ -92,7 +101,7 @@ public class TournamentServiceTests
         _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
         var service = CreateService();
 
-        var (tournament, notification) = service.CreateTournament(ValidRequest(player.Id));
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), ValidRequest(player.Id));
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -107,7 +116,7 @@ public class TournamentServiceTests
         var request = new CreateTournamentRequest("AB", "Copa", "corta", DateTime.Now, DateTime.Now, 3,
             organizer.Id);
 
-        var (tournament, notification) = service.CreateTournament(request);
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), request);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -242,7 +251,7 @@ public class TournamentServiceTests
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             tournament.StartDate, tournament.EndDate, 4, organizer.Id);
 
-        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+        var (updated, notification) = CreateService().UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsNull(updated);
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
@@ -256,7 +265,7 @@ public class TournamentServiceTests
         _tournamentRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((Tournament?)null);
         var service = CreateService();
 
-        var (tournament, notification) = service.UpdateTournament(Guid.NewGuid(),
+        var (tournament, notification) = service.UpdateTournament(Guid.NewGuid(), Guid.NewGuid(),
             ValidUpdateRequest(Guid.NewGuid()));
 
         Assert.IsNull(tournament);
@@ -282,7 +291,7 @@ public class TournamentServiceTests
         _userRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((User?)null);
         var service = CreateService();
 
-        var (updated, notification) = service.UpdateTournament(tournament.Id,
+        var (updated, notification) = service.UpdateTournament(Guid.NewGuid(), tournament.Id,
             ValidUpdateRequest(Guid.NewGuid()));
 
         Assert.IsNull(updated);
@@ -293,13 +302,14 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_UpdateAndPersistTournament_When_RequestIsValid()
     {
+        AllowAnyAuditRecord();
         var tournament = CreateTournament(CreateOrganizer());
         var newOrganizer = CreateOrganizer();
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         _userRepository.Setup(r => r.GetById(newOrganizer.Id)).Returns(newOrganizer);
         var service = CreateService();
 
-        var (updated, notification) = service.UpdateTournament(tournament.Id,
+        var (updated, notification) = service.UpdateTournament(Guid.NewGuid(), tournament.Id,
             ValidUpdateRequest(newOrganizer.Id));
 
         Assert.IsFalse(notification.HasErrors);
@@ -322,7 +332,7 @@ public class TournamentServiceTests
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 5, organizer.Id);
         var service = CreateService();
 
-        var (updated, notification) = service.UpdateTournament(tournament.Id, request);
+        var (updated, notification) = service.UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsNull(updated);
         Assert.AreEqual("Capacity must be a power of two between 4 and 64.", notification.Errors.Single().Message);
@@ -360,12 +370,13 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_CancelTournamentAndPersistOnce_When_TournamentIsOpen()
     {
+        AllowAnyAuditRecord();
         var tournament = CreateTournament(CreateOrganizer());
         IReadOnlyList<Enrollment> accepted = [CreateEnrollment(tournament), CreateEnrollment(tournament)];
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns(accepted);
 
-        var (cancelled, notification) = CreateService().CancelTournament(tournament.Id);
+        var (cancelled, notification) = CreateService().CancelTournament(Guid.NewGuid(), tournament.Id);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreSame(tournament, cancelled);
@@ -379,7 +390,7 @@ public class TournamentServiceTests
     {
         _tournamentRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((Tournament?)null);
 
-        var (tournament, notification) = CreateService().CancelTournament(Guid.NewGuid());
+        var (tournament, notification) = CreateService().CancelTournament(Guid.NewGuid(), Guid.NewGuid());
 
         Assert.IsNull(tournament);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
@@ -397,7 +408,7 @@ public class TournamentServiceTests
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns([]);
 
-        var (cancelled, notification) = CreateService().CancelTournament(tournament.Id);
+        var (cancelled, notification) = CreateService().CancelTournament(Guid.NewGuid(), tournament.Id);
 
         Assert.IsNull(cancelled);
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
@@ -408,12 +419,13 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_CancelUnresolvedBattlesAndPersistOnce_When_TournamentIsInProgress()
     {
+        AllowAnyAuditRecord();
         var tournament = CreateTournamentWithRound();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
             .Returns(tournament.Enrollments);
 
-        var (cancelled, notification) = CreateService().CancelTournament(tournament.Id);
+        var (cancelled, notification) = CreateService().CancelTournament(Guid.NewGuid(), tournament.Id);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreSame(tournament, cancelled);
@@ -447,6 +459,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_FinishTournamentAndPersistOnce_When_OrganizerOwnsTournament()
     {
+        AllowAnyAuditRecord();
         var (tournament, champion) = CreateTournamentReadyToFinish();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
@@ -533,6 +546,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_CreateTournamentWithGivenRule_When_RuleExists()
     {
+        AllowAnyAuditRecord();
         var organizer = CreateOrganizer();
         var (rule, _) = EloRule.Create("Intensiva", 48);
         Assert.IsNotNull(rule);
@@ -541,7 +555,7 @@ public class TournamentServiceTests
         var request = new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
             DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer.Id, rule.Id);
 
-        var (tournament, notification) = CreateService().CreateTournament(request);
+        var (tournament, notification) = CreateService().CreateTournament(Guid.NewGuid(), request);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(tournament);
@@ -560,7 +574,7 @@ public class TournamentServiceTests
         var request = new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
             DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer.Id, ruleId);
 
-        var (tournament, notification) = CreateService().CreateTournament(request);
+        var (tournament, notification) = CreateService().CreateTournament(Guid.NewGuid(), request);
 
         Assert.IsNull(tournament);
         CollectionAssert.AreEqual(new[] { "Elo rule must reference an existing rule." },
@@ -571,6 +585,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_UpdateTournamentRule_When_RequestGivesExistingRule()
     {
+        AllowAnyAuditRecord();
         var organizer = CreateOrganizer();
         var tournament = CreateTournament(organizer);
         var (rule, _) = EloRule.Create("Intensiva", 48);
@@ -581,7 +596,7 @@ public class TournamentServiceTests
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer.Id, rule.Id);
 
-        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+        var (updated, notification) = CreateService().UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(updated);
@@ -602,7 +617,7 @@ public class TournamentServiceTests
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer.Id, ruleId);
 
-        var (updated, notification) = CreateService().UpdateTournament(tournament.Id, request);
+        var (updated, notification) = CreateService().UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsNull(updated);
         CollectionAssert.AreEqual(new[] { "Elo rule must reference an existing rule." },
@@ -614,6 +629,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_SuspendTournamentAndPersistOnce_When_OrganizerSuspendsTournamentInProgress()
     {
+        AllowAnyAuditRecord();
         var tournament = CreateTournamentWithRound();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
 
@@ -683,6 +699,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_ResumeTournamentAndPersistOnce_When_OrganizerResumesSuspendedTournament()
     {
+        AllowAnyAuditRecord();
         var tournament = CreateSuspendedTournament();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
 
@@ -734,5 +751,138 @@ public class TournamentServiceTests
 
         Assert.IsFalse(notification.HasErrors);
         Assert.AreSame(tournament, found);
+    }
+
+    [TestMethod]
+    public void Should_RecordCreationByActorBeforeSaving_When_TournamentIsCreated()
+    {
+        var actorId = Guid.NewGuid();
+        var organizer = CreateOrganizer();
+        var calls = new List<string>();
+        Guid? recordedId = null;
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, It.IsAny<Guid>(), "Tournament created.",
+                actorId))
+            .Callback<AuditedEntity, Guid, string, Guid>((_, id, _, _) =>
+            {
+                recordedId = id;
+                calls.Add("record");
+            });
+        _tournamentRepository.Setup(r => r.Add(It.IsAny<Tournament>())).Callback(() => calls.Add("save"));
+
+        var (tournament, notification) = CreateService().CreateTournament(actorId, ValidRequest(organizer.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(tournament!.Id, recordedId);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
+
+    [TestMethod]
+    [DataRow(false, "Tournament updated.")]
+    [DataRow(true, "Tournament updated and its Elo rule changed.")]
+    public void Should_RecordUpdateByActorBeforeSaving_When_TournamentIsUpdated(bool changesRule, string expected)
+    {
+        var actorId = Guid.NewGuid();
+        var organizer = CreateOrganizer();
+        var tournament = CreateTournament(organizer);
+        var (rule, _) = EloRule.Create("Intensiva", 48);
+        Assert.IsNotNull(rule);
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        _eloRuleRepository.Setup(r => r.GetById(rule.Id)).Returns(rule);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id, expected, actorId))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+        var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            tournament.StartDate, tournament.EndDate, 16, organizer.Id, changesRule ? rule.Id : null);
+
+        var (updated, notification) = CreateService().UpdateTournament(actorId, tournament.Id, request);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(updated);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_RecordCancellationByActorBeforeSaving_When_TournamentIsCancelled()
+    {
+        var actorId = Guid.NewGuid();
+        var tournament = CreateTournament(CreateOrganizer());
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns([]);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id, "Tournament cancelled.",
+                actorId))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var (cancelled, notification) = CreateService().CancelTournament(actorId, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, cancelled);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_RecordFinishWithChampionBeforeSaving_When_TournamentIsFinished()
+    {
+        var (tournament, champion) = CreateTournamentReadyToFinish();
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns([champion]);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id,
+                $"Tournament finished. Champion: {champion.Player.Nickname}.", tournament.Organizer.Id))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var (response, notification) = CreateService().FinishTournament(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_RecordSuspensionWithReasonBeforeSaving_When_TournamentIsSuspended()
+    {
+        var tournament = CreateTournamentWithRound();
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id,
+                "Tournament suspended. Reason: Corte de luz en el estadio", tournament.Organizer.Id))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var (suspended, notification) = CreateService().SuspendTournament(tournament.Organizer.Id, tournament.Id,
+            "  Corte de luz en el estadio  ");
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, suspended);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_RecordResumeByOrganizerBeforeSaving_When_TournamentIsResumed()
+    {
+        var tournament = CreateSuspendedTournament();
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id, "Tournament resumed.",
+                tournament.Organizer.Id))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var (resumed, notification) = CreateService().ResumeTournament(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, resumed);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
     }
 }

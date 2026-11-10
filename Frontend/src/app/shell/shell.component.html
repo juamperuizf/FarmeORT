@@ -82,6 +82,15 @@
             <span class="app-shell__link-number" aria-hidden="true">05</span> Reglas de ELO
             <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
           </a>
+          <a
+            routerLink="/audit"
+            routerLinkActive="app-shell__link--active"
+            ariaCurrentWhenActive="page"
+            class="app-shell__link"
+          >
+            <span class="app-shell__link-number" aria-hidden="true">06</span> Auditoría
+            <span class="app-shell__link-arrow" aria-hidden="true">↗</span>
+          </a>
         }
         <a
           routerLink="/enrollments"
@@ -90,7 +99,11 @@
           class="app-shell__link"
         >
           <span class="app-shell__link-number" aria-hidden="true">{{
-            session.role === roles.Organizer ? '04' : '06'
+            session.role === roles.Organizer
+              ? '04'
+              : session.role === roles.Administrator
+                ? '07'
+                : '06'
           }}</span>
           {{ session.role === roles.Player ? 'Mis inscripciones' : 'Inscripciones' }}
           <span class="app-shell__link-arrow" aria-hidden="true">↗</span>

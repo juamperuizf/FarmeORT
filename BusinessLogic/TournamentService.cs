@@ -8,10 +8,10 @@ using Models;
 namespace BusinessLogic;
 
 public class TournamentService(ITournamentRepository tournamentRepository, IUserRepository userRepository,
-    IEnrollmentRepository enrollmentRepository, IEloRuleRepository eloRuleRepository)
+    IEnrollmentRepository enrollmentRepository, IEloRuleRepository eloRuleRepository, IAuditTrail auditTrail)
     : ITournamentService
 {
-    public (Tournament? Tournament, Notification Notification) CreateTournament(
+    public (Tournament? Tournament, Notification Notification) CreateTournament(Guid actorId,
         CreateTournamentRequest request)
     {
         var notification = new Notification();
@@ -44,7 +44,8 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
-        tournamentRepository.Add(tournament!);
+        auditTrail.Record(AuditedEntity.Tournament, tournament!.Id, "Tournament created.", actorId);
+        tournamentRepository.Add(tournament);
 
         return (tournament, notification);
     }
@@ -77,7 +78,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         return (tournament, notification);
     }
 
-    public (Tournament? Tournament, Notification Notification) UpdateTournament(Guid id,
+    public (Tournament? Tournament, Notification Notification) UpdateTournament(Guid actorId, Guid id,
         UpdateTournamentRequest request)
     {
         var tournament = tournamentRepository.GetById(id);
@@ -105,6 +106,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, ruleNotification);
         }
 
+        var previousRuleId = tournament.EloRuleId;
         var acceptedCount = enrollmentRepository.CountAccepted(id);
         var notification = tournament.Update(request.Name, request.Description, request.StartDate,
             request.EndDate, request.Capacity, organizer, acceptedCount, request.EloRuleId);
@@ -114,12 +116,16 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
+        var description = previousRuleId == tournament.EloRuleId
+            ? "Tournament updated."
+            : "Tournament updated and its Elo rule changed.";
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, description, actorId);
         tournamentRepository.Update(tournament);
 
         return (tournament, notification);
     }
 
-    public (Tournament? Tournament, Notification Notification) CancelTournament(Guid id)
+    public (Tournament? Tournament, Notification Notification) CancelTournament(Guid actorId, Guid id)
     {
         var tournament = tournamentRepository.GetById(id);
 
@@ -138,6 +144,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, "Tournament cancelled.", actorId);
         tournamentRepository.Update(tournament);
 
         return (tournament, notification);
@@ -170,6 +177,8 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id,
+            $"Tournament finished. Champion: {tournament.Champion!.Nickname}.", actorId);
         tournamentRepository.Update(tournament);
 
         return (new FinishTournamentResponse(tournament.Id, tournament.Status.ToString(), tournament.Champion!.Id,
@@ -179,16 +188,18 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     public (Tournament? Tournament, Notification Notification) SuspendTournament(Guid actorId, Guid id,
         string? reason)
     {
-        return ChangeStatusAsOrganizer(actorId, id, "suspend", tournament => tournament.Suspend(reason));
+        return ChangeStatusAsOrganizer(actorId, id, "suspend", tournament => tournament.Suspend(reason),
+            tournament => $"Tournament suspended. Reason: {tournament.SuspensionReason}");
     }
 
     public (Tournament? Tournament, Notification Notification) ResumeTournament(Guid actorId, Guid id)
     {
-        return ChangeStatusAsOrganizer(actorId, id, "resume", tournament => tournament.Resume());
+        return ChangeStatusAsOrganizer(actorId, id, "resume", tournament => tournament.Resume(),
+            _ => "Tournament resumed.");
     }
 
     private (Tournament? Tournament, Notification Notification) ChangeStatusAsOrganizer(Guid actorId, Guid id,
-        string action, Func<Tournament, Notification> changeStatus)
+        string action, Func<Tournament, Notification> changeStatus, Func<Tournament, string> describe)
     {
         var tournament = tournamentRepository.GetById(id);
         if(tournament is null)
@@ -211,6 +222,8 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         {
             return (null, notification);
         }
+
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, describe(tournament), actorId);
 
         tournamentRepository.Update(tournament);
         return (tournament, notification);

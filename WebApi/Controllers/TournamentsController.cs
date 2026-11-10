@@ -18,7 +18,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(CreateTournamentRequest request)
     {
-        var (tournament, notification) = tournamentService.CreateTournament(request);
+        var (tournament, notification) = tournamentService.CreateTournament(ActorId(), request);
 
         if(notification.HasErrors)
         {
@@ -59,7 +59,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Update(Guid id, UpdateTournamentRequest request)
     {
-        var (tournament, notification) = tournamentService.UpdateTournament(id, request);
+        var (tournament, notification) = tournamentService.UpdateTournament(ActorId(), id, request);
 
         if(notification.HasErrors)
         {
@@ -79,7 +79,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         return request.Status switch
         {
             nameof(TournamentStatus.Finished) => Finish(id, role, actorId),
-            nameof(TournamentStatus.Cancelled) => Cancel(id, role),
+            nameof(TournamentStatus.Cancelled) => Cancel(id, role, actorId),
             nameof(TournamentStatus.Suspended) => Suspend(id, role, actorId, request.Reason),
             nameof(TournamentStatus.InProgress) => Resume(id, role, actorId),
             _ => BadRequest(new ErrorResponse(["Status must be Cancelled, Finished, Suspended or InProgress."]))
@@ -102,14 +102,14 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
         return Ok(response);
     }
 
-    private IActionResult Cancel(Guid id, Role role)
+    private IActionResult Cancel(Guid id, Role role, Guid actorId)
     {
         if(role != Role.Administrator)
         {
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        var (tournament, notification) = tournamentService.CancelTournament(id);
+        var (tournament, notification) = tournamentService.CancelTournament(actorId, id);
         return ToStatusChangeResult(tournament, notification);
     }
 
@@ -180,5 +180,10 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     private static string GetOrganizerName(Tournament tournament)
     {
         return $"{tournament.Organizer.Name} {tournament.Organizer.Surname}";
+    }
+
+    private Guid ActorId()
+    {
+        return Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     }
 }

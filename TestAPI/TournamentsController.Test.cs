@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using DataAccess.Randomization;
 using DataAccess.Security;
@@ -63,7 +64,12 @@ public class TournamentsControllerTests
 
     private TournamentsController CreateController()
     {
-        return new TournamentsController(_tournamentService.Object);
+        var actor = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "Test"));
+        return new TournamentsController(_tournamentService.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = actor } }
+        };
     }
 
     private WebApplication CreateApplication()
@@ -85,7 +91,7 @@ public class TournamentsControllerTests
     public void Should_ReturnCreated_When_AdministratorPostsValidTournament()
     {
         var tournament = CreateTournament();
-        _tournamentService.Setup(s => s.CreateTournament(It.IsAny<CreateTournamentRequest>()))
+        _tournamentService.Setup(s => s.CreateTournament(It.IsAny<Guid>(), It.IsAny<CreateTournamentRequest>()))
             .Returns((tournament, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -119,7 +125,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
-        _tournamentService.Verify(s => s.CreateTournament(It.IsAny<CreateTournamentRequest>()), Times.Never);
+        _tournamentService.Verify(s => s.CreateTournament(It.IsAny<Guid>(), It.IsAny<CreateTournamentRequest>()), Times.Never);
     }
 
     [TestMethod]
@@ -139,7 +145,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
-        _tournamentService.Verify(s => s.CreateTournament(It.IsAny<CreateTournamentRequest>()), Times.Never);
+        _tournamentService.Verify(s => s.CreateTournament(It.IsAny<Guid>(), It.IsAny<CreateTournamentRequest>()), Times.Never);
     }
 
     [TestMethod]
@@ -147,7 +153,7 @@ public class TournamentsControllerTests
     {
         var request = ValidRequest();
         var tournament = CreateTournament();
-        _tournamentService.Setup(s => s.CreateTournament(request)).Returns((tournament, new Notification()));
+        _tournamentService.Setup(s => s.CreateTournament(It.IsAny<Guid>(), request)).Returns((tournament, new Notification()));
         var controller = CreateController();
 
         var result = controller.Create(request) as ObjectResult;
@@ -166,7 +172,7 @@ public class TournamentsControllerTests
         var request = ValidRequest();
         var notification = new Notification();
         notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
-        _tournamentService.Setup(s => s.CreateTournament(request)).Returns(((Tournament?)null, notification));
+        _tournamentService.Setup(s => s.CreateTournament(It.IsAny<Guid>(), request)).Returns(((Tournament?)null, notification));
         var controller = CreateController();
 
         var result = controller.Create(request) as ConflictObjectResult;
@@ -335,7 +341,7 @@ public class TournamentsControllerTests
     public void Should_ReturnOkWithUpdatedTournament_When_AdministratorPutsValidTournament()
     {
         var tournament = CreateTournament();
-        _tournamentService.Setup(s => s.UpdateTournament(tournament.Id, It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), tournament.Id, It.IsAny<UpdateTournamentRequest>()))
             .Returns((tournament, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -362,7 +368,7 @@ public class TournamentsControllerTests
         var organizerId = Guid.NewGuid();
         var request = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
             new DateTime(2030, 5, 1), new DateTime(2030, 6, 1), 32, organizerId);
-        _tournamentService.Setup(s => s.UpdateTournament(tournament.Id, It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), tournament.Id, It.IsAny<UpdateTournamentRequest>()))
             .Returns((tournament, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -376,7 +382,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
-        _tournamentService.Verify(s => s.UpdateTournament(tournament.Id, It.Is<UpdateTournamentRequest>(r =>
+        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), tournament.Id, It.Is<UpdateTournamentRequest>(r =>
             r.Name == "Copa FarmeORT 2"
             && r.Description == "Descripcion actualizada del torneo valida"
             && r.StartDate == new DateTime(2030, 5, 1)
@@ -390,7 +396,7 @@ public class TournamentsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Capacity must be a power of two between 4 and 64.");
-        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -415,7 +421,7 @@ public class TournamentsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
-        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -439,7 +445,7 @@ public class TournamentsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
-        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -472,7 +478,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
-        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
+        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
             Times.Never);
     }
 
@@ -493,7 +499,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
-        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
+        _tournamentService.Verify(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()),
             Times.Never);
     }
 
@@ -677,7 +683,7 @@ public class TournamentsControllerTests
     public void Should_ReturnOkWithCancelledTournament_When_AdministratorCancelsTournament()
     {
         var tournament = CreateCancelledTournament();
-        _tournamentService.Setup(s => s.CancelTournament(tournament.Id)).Returns((tournament, new Notification()));
+        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>(), tournament.Id)).Returns((tournament, new Notification()));
         using var app = CreateApplication();
         app.Start();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -694,7 +700,7 @@ public class TournamentsControllerTests
         Assert.IsNotNull(response);
         Assert.AreEqual(tournament.Id, response.Id);
         Assert.AreEqual("Cancelled", response.Status);
-        _tournamentService.Verify(s => s.CancelTournament(tournament.Id), Times.Once);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>(), tournament.Id), Times.Once);
     }
 
     [TestMethod]
@@ -711,7 +717,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
-        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>()), Times.Never);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [TestMethod]
@@ -731,7 +737,7 @@ public class TournamentsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
-        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>()), Times.Never);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [TestMethod]
@@ -739,7 +745,7 @@ public class TournamentsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
-        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>()))
+        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -764,7 +770,7 @@ public class TournamentsControllerTests
         var notification = new Notification();
         notification.AddError("Only an open, in progress or suspended tournament can be cancelled.",
             NotificationErrorKind.Conflict);
-        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>()))
+        _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -829,7 +835,7 @@ public class TournamentsControllerTests
         using var result = client.Send(request);
 
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
-        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>()), Times.Never);
+        _tournamentService.Verify(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
         _tournamentService.Verify(s => s.FinishTournament(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
     }
 
@@ -906,7 +912,7 @@ public class TournamentsControllerTests
     {
         var request = ValidRequest();
         var tournament = CreateTournament();
-        _tournamentService.Setup(s => s.CreateTournament(request)).Returns((tournament, new Notification()));
+        _tournamentService.Setup(s => s.CreateTournament(It.IsAny<Guid>(), request)).Returns((tournament, new Notification()));
         var controller = CreateController();
 
         var result = controller.Create(request) as ObjectResult;
@@ -940,7 +946,7 @@ public class TournamentsControllerTests
     {
         var ruleId = Guid.NewGuid();
         var tournament = CreateTournament();
-        _tournamentService.Setup(s => s.CreateTournament(It.Is<CreateTournamentRequest>(r => r.EloRuleId == ruleId)))
+        _tournamentService.Setup(s => s.CreateTournament(It.IsAny<Guid>(), It.Is<CreateTournamentRequest>(r => r.EloRuleId == ruleId)))
             .Returns((tournament, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -969,7 +975,7 @@ public class TournamentsControllerTests
     {
         var ruleId = Guid.NewGuid();
         var tournament = CreateTournament();
-        _tournamentService.Setup(s => s.UpdateTournament(tournament.Id,
+        _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), tournament.Id,
                 It.Is<UpdateTournamentRequest>(r => r.EloRuleId == ruleId)))
             .Returns((tournament, new Notification()));
         using var app = CreateApplication();
@@ -1170,6 +1176,72 @@ public class TournamentsControllerTests
         _tournamentService.Verify(s => s.SuspendTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string?>()),
             Times.Never);
     }
+
+    [TestMethod]
+    public void Should_PassAdministratorAsActor_When_AdministratorCreatesTournament()
+    {
+        var administratorId = Guid.NewGuid();
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.CreateTournament(administratorId, It.IsAny<CreateTournamentRequest>()))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(administratorId, Role.Administrator));
+
+        using var result = client.PostAsJsonAsync("/api/tournaments", ValidRequest()).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        _tournamentService.Verify(s => s.CreateTournament(administratorId, It.IsAny<CreateTournamentRequest>()),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_PassAdministratorAsActor_When_AdministratorUpdatesTournament()
+    {
+        var administratorId = Guid.NewGuid();
+        var tournament = CreateTournament();
+        _tournamentService.Setup(s => s.UpdateTournament(administratorId, tournament.Id,
+                It.IsAny<UpdateTournamentRequest>()))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(administratorId, Role.Administrator));
+        var body = new UpdateTournamentRequest("Copa FarmeORT 2", "Descripcion actualizada del torneo valida",
+            DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, Guid.NewGuid());
+
+        using var result = client.PutAsJsonAsync($"/api/tournaments/{tournament.Id}", body).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _tournamentService.Verify(s => s.UpdateTournament(administratorId, tournament.Id,
+            It.IsAny<UpdateTournamentRequest>()), Times.Once);
+    }
+
+    [TestMethod]
+    public void Should_PassAdministratorAsActor_When_AdministratorCancelsTournament()
+    {
+        var administratorId = Guid.NewGuid();
+        var tournament = CreateCancelledTournament();
+        _tournamentService.Setup(s => s.CancelTournament(administratorId, tournament.Id))
+            .Returns((tournament, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(administratorId, Role.Administrator));
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Patch, $"/api/tournaments/{tournament.Id}")
+        {
+            Content = JsonContent.Create(new ChangeTournamentStatusRequest("Cancelled"))
+        };
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        _tournamentService.Verify(s => s.CancelTournament(administratorId, tournament.Id), Times.Once);
+    }
 }
 #pragma warning restore CA1506
 
@@ -1178,6 +1250,8 @@ public class FinishTournamentTests
 {
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<IUserRepository> _userRepository = new();
+    private readonly Mock<IAuditRepository> _auditRepository = new();
 
     private WebApplication CreateComposedApplication()
     {
@@ -1191,10 +1265,20 @@ public class FinishTournamentTests
             JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_tournamentRepository.Object);
         builder.Services.AddSingleton(_enrollmentRepository.Object);
+        builder.Services.AddSingleton(_userRepository.Object);
+        builder.Services.AddSingleton(_auditRepository.Object);
         JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
+    }
+
+    private void VerifyFinishWasAudited(Tournament tournament, string description)
+    {
+        _auditRepository.Verify(repository => repository.Stage(It.Is<AuditEntry>(entry =>
+            entry.Entity == AuditedEntity.Tournament && entry.EntityId == tournament.Id
+            && entry.UserId == tournament.Organizer.Id && entry.UserNickname == "organizer"
+            && entry.Description == description)), Times.Once);
     }
 
     private (Tournament Tournament, Enrollment Champion) GivenTournamentReadyToFinish()
@@ -1223,6 +1307,7 @@ public class FinishTournamentTests
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
             .Returns([enrollments[0]]);
+        _userRepository.Setup(repository => repository.GetById(tournament.Organizer.Id)).Returns(tournament.Organizer);
         return (tournament, enrollments[0]);
     }
 
@@ -1250,6 +1335,7 @@ public class FinishTournamentTests
         Assert.AreEqual(champion.Player.Nickname, response.ChampionNickname);
         Assert.AreSame(champion.Player, tournament.Champion);
         _tournamentRepository.Verify(repository => repository.Update(tournament), Times.Once);
+        VerifyFinishWasAudited(tournament, $"Tournament finished. Champion: {champion.Player.Nickname}.");
     }
 
     [TestMethod]

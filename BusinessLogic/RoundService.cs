@@ -1,4 +1,5 @@
 using Domain.Battles;
+using Domain.Enums;
 using Domain.Matchmaking;
 using Domain.Shared.Validation;
 using IBusinessLogic;
@@ -8,7 +9,8 @@ using Models;
 namespace BusinessLogic;
 
 public class RoundService(ITournamentRepository tournamentRepository, IEnrollmentRepository enrollmentRepository,
-    IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector) : IRoundService
+    IMatchmakingStrategy matchmakingStrategy, IRandomPlayerSelector randomPlayerSelector, IAuditTrail auditTrail)
+    : IRoundService
 {
     public (RoundGenerationResponse? Response, Notification Notification) GenerateRound(Guid actorId, Guid tournamentId)
     {
@@ -35,7 +37,13 @@ public class RoundService(ITournamentRepository tournamentRepository, IEnrollmen
             return (null, notification);
         }
 
-        tournamentRepository.AddRound(round!);
+        if(round!.Number == 1)
+        {
+            auditTrail.Record(AuditedEntity.Tournament, tournament.Id, "First round generated. Tournament started.",
+                actorId);
+        }
+
+        tournamentRepository.AddRound(round);
         var response = new RoundGenerationResponse(round!.Number, round.Battles.Select(battle =>
             new BattleCreatedResponse(battle.Id, battle.PlayerA.Nickname, battle.PlayerB.Nickname,
                 battle.StartingPlayer.Nickname)).ToList());

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Domain.Enums;
 using IBusinessLogic;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +22,8 @@ public class SkillImportersController(ISkillImportService skillImportService) : 
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Import(string name, ImportSkillsRequest request)
     {
-        var (response, notification) = skillImportService.Import(name, request);
+        var (response, notification) = skillImportService.Import(
+            Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), name, request);
 
         if(notification.HasErrors)
         {

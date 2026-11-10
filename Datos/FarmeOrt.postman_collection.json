@@ -41002,6 +41002,835 @@
       ]
     },
     {
+      "name": "2.9 Auditoría de skills y torneos (Administrador)",
+      "item": [
+        {
+          "name": "Auditoría de T3: su historia completa en orden (200)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = Date.now();",
+                  "pm.collectionVariables.set('auditFrom', new Date(now - 24 * 60 * 60 * 1000).toISOString());",
+                  "pm.collectionVariables.set('auditTo', new Date(now + 60 * 60 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Registra alta, primera ronda, suspensiones con motivo, reanudación y cancelación\", function () {",
+                  "    const descriptions = pm.response.json().map((entry) => entry.description);",
+                  "    pm.expect(descriptions[0]).to.equal('Tournament created.');",
+                  "    pm.expect(descriptions).to.include('First round generated. Tournament started.');",
+                  "    pm.expect(descriptions).to.include('Tournament suspended. Reason: Tormenta 1');",
+                  "    pm.expect(descriptions).to.include('Tournament resumed.');",
+                  "    pm.expect(descriptions[descriptions.length - 1]).to.equal('Tournament cancelled.');",
+                  "});",
+                  "",
+                  "pm.test(\"Cada registro trae fecha UTC, entidad y usuario\", function () {",
+                  "    pm.response.json().forEach((entry) => {",
+                  "        pm.expect(entry.entity).to.equal('Tournament');",
+                  "        pm.expect(entry.entityId).to.equal(pm.collectionVariables.get('t3Id'));",
+                  "        pm.expect(entry.occurredAt).to.match(/Z$/);",
+                  "        pm.expect(entry.userNickname).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Ordenado por fecha ascendente\", function () {",
+                  "    const dates = pm.response.json().map((entry) => Date.parse(entry.occurredAt));",
+                  "    pm.expect(dates).to.eql([...dates].sort((a, b) => a - b));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría de T3: la suspensión la registró el organizador eliminado después (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Conserva el nickname del organizador aunque se haya dado de baja\", function () {",
+                  "    const suspension = pm.response.json().find((entry) => entry.description === 'Tournament suspended. Reason: Tormenta 1');",
+                  "    pm.expect(suspension.userNickname).to.include('org2');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría de la skill A: alta registrada (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Incluye el alta\", function () {",
+                  "    const descriptions = pm.response.json().map((entry) => entry.description);",
+                  "    pm.expect(descriptions).to.include('Skill created.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Skill&entityId={{skAId}}&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Skill&entityId={{skAId}}&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría con entidad en minúsculas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Acepta la entidad sin distinguir mayúsculas\", function () {",
+                  "    pm.expect(pm.response.json().length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría de un id sin registros (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve una lista vacía\", function () {",
+                  "    pm.expect(pm.response.json()).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId=00000000-0000-0000-0000-000000000001&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId=00000000-0000-0000-0000-000000000001&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría en un rango sin cambios (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve una lista vacía\", function () {",
+                  "    pm.expect(pm.response.json()).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}&from=2020-01-01T00:00:00Z&to=2020-01-02T00:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}&from=2020-01-01T00:00:00Z&to=2020-01-02T00:00:00Z"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría sin entidad (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"Entity is required.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría con entidad desconocida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"Entity must be Skill or Tournament.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Battle&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Battle&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría sin id de entidad (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"Entity id is required.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría con id vacío (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"Entity id is required.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId=00000000-0000-0000-0000-000000000000&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId=00000000-0000-0000-0000-000000000000&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría sin desde ni hasta (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"From is required.\");",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"To is required.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría con desde igual a hasta, límite (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"From must be earlier than to.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}&from=2026-10-23T08:00:00Z&to=2026-10-23T08:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}&from=2026-10-23T08:00:00Z&to=2026-10-23T08:00:00Z"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría con desde posterior a hasta (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"From must be earlier than to.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}&from=2026-10-23T10:00:00Z&to=2026-10-23T08:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}&from=2026-10-23T10:00:00Z&to=2026-10-23T08:00:00Z"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría con fecha con formato inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}&from=ayer&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}&from=ayer&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría sin ningún filtro (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"Entity is required.\");",
+                  "});",
+                  "",
+                  "pm.test(\"Informa el motivo del rechazo\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"Entity id is required.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría - un organizador no puede consultar (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 403 Forbidden\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{org1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría - un jugador no puede consultar (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 403 Forbidden\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{p1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auditoría - sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 401 Unauthorized\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs?entity=Tournament&entityId={{t3Id}}&from={{auditFrom}}&to={{auditTo}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Cierre de sesión",
       "description": "El logout confirma el cierre; el token es un JWT sin estado en servidor, así que el cliente lo descarta.",
       "item": [

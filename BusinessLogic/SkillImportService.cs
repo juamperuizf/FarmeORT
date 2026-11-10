@@ -12,7 +12,7 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
         return importerCatalog.GetImporters().Select(ToResponse).ToList();
     }
 
-    public (ImportSkillsResponse? Response, Notification Notification) Import(string importerName,
+    public (ImportSkillsResponse? Response, Notification Notification) Import(Guid actorId, string importerName,
         ImportSkillsRequest request)
     {
         var importer = importerCatalog.GetImporters()
@@ -56,8 +56,8 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
 
         foreach(var skill in read.Skills)
         {
-            var (_, creation) = skillService.CreateSkill(new CreateSkillRequest(skill.Code, skill.Name,
-                skill.Description, skill.Category, skill.Difficulty));
+            var (_, creation) = skillService.CreateImportedSkill(actorId, new CreateSkillRequest(skill.Code,
+                skill.Name, skill.Description, skill.Category, skill.Difficulty), importer.Name);
 
             if(creation.HasErrors)
             {

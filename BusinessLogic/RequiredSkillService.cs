@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -7,7 +8,7 @@ using Models;
 namespace BusinessLogic;
 
 public class RequiredSkillService(ITournamentRepository tournamentRepository, ISkillRepository skillRepository,
-    IEnrollmentRepository enrollmentRepository) : IRequiredSkillService
+    IEnrollmentRepository enrollmentRepository, IAuditTrail auditTrail) : IRequiredSkillService
 {
     public (IReadOnlyList<Skill>? Skills, Notification Notification) AddRequiredSkill(Guid actorId,
         Guid tournamentId, RequiredSkillRequest request)
@@ -45,6 +46,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return (null, notification);
         }
 
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, $"Required skill '{skill.Code}' added.", actorId);
         tournamentRepository.Update(tournament);
 
         return (tournament.RequiredSkills, notification);
@@ -78,12 +80,15 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return Forbidden();
         }
 
+        var removed = tournament.RequiredSkills.FirstOrDefault(required => required.Id == skillId);
         var notification = tournament.RemoveRequiredSkill(skillId);
         if(notification.HasErrors)
         {
             return notification;
         }
 
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, $"Required skill '{removed!.Code}' removed.",
+            actorId);
         tournamentRepository.Update(tournament);
 
         return notification;

@@ -1,6 +1,8 @@
 using BusinessLogic;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
+using IBusinessLogic;
 using IDataAccess;
 using Models;
 using Moq;
@@ -11,6 +13,7 @@ namespace TestBusinessLogic;
 public class SkillServiceTests
 {
     private readonly Mock<ISkillRepository> _skillRepository = new();
+    private readonly Mock<IAuditTrail> _auditTrail = new(MockBehavior.Strict);
 
     private static CreateSkillRequest ValidRequest()
     {
@@ -19,15 +22,17 @@ public class SkillServiceTests
 
     private SkillService CreateService()
     {
-        return new SkillService(_skillRepository.Object);
+        return new SkillService(_skillRepository.Object, _auditTrail.Object);
     }
 
     [TestMethod]
     public void Should_AddActiveSkillAndReturnIt_When_DataIsValid()
     {
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, It.IsAny<Guid>(), "Skill created.",
+            It.IsAny<Guid>()));
         var service = CreateService();
 
-        var (skill, notification) = service.CreateSkill(ValidRequest());
+        var (skill, notification) = service.CreateSkill(Guid.NewGuid(), ValidRequest());
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(skill);
@@ -46,7 +51,7 @@ public class SkillServiceTests
         _skillRepository.Setup(r => r.ExistsByCode("SIXSEVEN")).Returns(true);
         var service = CreateService();
 
-        var (skill, notification) = service.CreateSkill(ValidRequest());
+        var (skill, notification) = service.CreateSkill(Guid.NewGuid(), ValidRequest());
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Code is already registered." }, notification.Errors.Select(error => error.Message).ToArray());
@@ -60,7 +65,7 @@ public class SkillServiceTests
         var request = new CreateSkillRequest("AB", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
         var service = CreateService();
 
-        var (skill, notification) = service.CreateSkill(request);
+        var (skill, notification) = service.CreateSkill(Guid.NewGuid(), request);
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Code needs to be between 5 and 20 characters." },
@@ -131,9 +136,10 @@ public class SkillServiceTests
     {
         var existing = ExistingSkill();
         _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, existing.Id, "Skill updated.", It.IsAny<Guid>()));
         var service = CreateService();
 
-        var (skill, notification) = service.UpdateSkill(existing.Id, ValidUpdateRequest());
+        var (skill, notification) = service.UpdateSkill(Guid.NewGuid(), existing.Id, ValidUpdateRequest());
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(skill);
@@ -151,7 +157,7 @@ public class SkillServiceTests
         _skillRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((Skill?)null);
         var service = CreateService();
 
-        var (skill, notification) = service.UpdateSkill(Guid.NewGuid(), ValidUpdateRequest());
+        var (skill, notification) = service.UpdateSkill(Guid.NewGuid(), Guid.NewGuid(), ValidUpdateRequest());
 
         Assert.IsNull(skill);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
@@ -166,7 +172,7 @@ public class SkillServiceTests
         var request = new UpdateSkillRequest("Ab", "Descripcion actualizada de la skill", "Dance", 4, true);
         var service = CreateService();
 
-        var (skill, notification) = service.UpdateSkill(existing.Id, request);
+        var (skill, notification) = service.UpdateSkill(Guid.NewGuid(), existing.Id, request);
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 40 characters." },
@@ -179,9 +185,11 @@ public class SkillServiceTests
     {
         var existing = ExistingSkill();
         _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, existing.Id, It.IsAny<string>(),
+            It.IsAny<Guid>()));
         var service = CreateService();
 
-        var (skill, _) = service.UpdateSkill(existing.Id, ValidUpdateRequest(false));
+        var (skill, _) = service.UpdateSkill(Guid.NewGuid(), existing.Id, ValidUpdateRequest(false));
 
         Assert.IsNotNull(skill);
         Assert.IsFalse(skill.IsActive);
@@ -193,11 +201,78 @@ public class SkillServiceTests
     {
         var existing = ExistingSkill(active: false);
         _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, existing.Id, It.IsAny<string>(),
+            It.IsAny<Guid>()));
         var service = CreateService();
 
-        var (skill, _) = service.UpdateSkill(existing.Id, ValidUpdateRequest(true));
+        var (skill, _) = service.UpdateSkill(Guid.NewGuid(), existing.Id, ValidUpdateRequest(true));
 
         Assert.IsNotNull(skill);
         Assert.IsTrue(skill.IsActive);
+    }
+
+    [TestMethod]
+    public void Should_RecordCreationByActorBeforeSaving_When_SkillIsCreated()
+    {
+        var actorId = Guid.NewGuid();
+        var calls = new List<string>();
+        Guid? recordedId = null;
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, It.IsAny<Guid>(), "Skill created.", actorId))
+            .Callback<AuditedEntity, Guid, string, Guid>((_, id, _, _) =>
+            {
+                recordedId = id;
+                calls.Add("record");
+            });
+        _skillRepository.Setup(repository => repository.Add(It.IsAny<Skill>())).Callback(() => calls.Add("save"));
+
+        var (skill, notification) = CreateService().CreateSkill(actorId, ValidRequest());
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skill);
+        Assert.AreEqual(skill.Id, recordedId);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
+
+    [TestMethod]
+    [DataRow(true, true, "Skill updated.")]
+    [DataRow(true, false, "Skill updated and deactivated.")]
+    [DataRow(false, true, "Skill updated and activated.")]
+    public void Should_RecordUpdateByActorBeforeSaving_When_SkillIsUpdated(bool wasActive, bool isActive,
+        string expected)
+    {
+        var actorId = Guid.NewGuid();
+        var existing = ExistingSkill(wasActive);
+        var calls = new List<string>();
+        _skillRepository.Setup(r => r.GetById(existing.Id)).Returns(existing);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, existing.Id, expected, actorId))
+            .Callback(() => calls.Add("record"));
+        _skillRepository.Setup(r => r.Update(existing)).Callback(() => calls.Add("save"));
+
+        var (skill, notification) = CreateService().UpdateSkill(actorId, existing.Id, ValidUpdateRequest(isActive));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skill);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
+
+    [TestMethod]
+    public void Should_RecordImporterAndActorBeforeSaving_When_ImportedSkillIsCreated()
+    {
+        var actorId = Guid.NewGuid();
+        var calls = new List<string>();
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, It.IsAny<Guid>(),
+                "Skill created by importer 'xml'.", actorId))
+            .Callback(() => calls.Add("record"));
+        _skillRepository.Setup(repository => repository.Add(It.IsAny<Skill>())).Callback(() => calls.Add("save"));
+
+        var (skill, notification) = CreateService().CreateImportedSkill(actorId, ValidRequest(), "xml");
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skill);
+        Assert.IsTrue(skill.IsActive);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
     }
 }

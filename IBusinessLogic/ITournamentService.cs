@@ -6,16 +6,17 @@ namespace IBusinessLogic;
 
 public interface ITournamentService
 {
-    (Tournament? Tournament, Notification Notification) CreateTournament(CreateTournamentRequest request);
+    (Tournament? Tournament, Notification Notification) CreateTournament(Guid actorId,
+        CreateTournamentRequest request);
 
     IReadOnlyList<Tournament> GetTournaments(GetTournamentsQuery query, bool isAuthenticated);
 
     (Tournament? Tournament, Notification Notification) GetTournament(Guid id, bool isAuthenticated);
 
-    (Tournament? Tournament, Notification Notification) UpdateTournament(Guid id,
+    (Tournament? Tournament, Notification Notification) UpdateTournament(Guid actorId, Guid id,
         UpdateTournamentRequest request);
 
-    (Tournament? Tournament, Notification Notification) CancelTournament(Guid id);
+    (Tournament? Tournament, Notification Notification) CancelTournament(Guid actorId, Guid id);
 
     (FinishTournamentResponse? Response, Notification Notification) FinishTournament(Guid actorId, Guid id);
 
