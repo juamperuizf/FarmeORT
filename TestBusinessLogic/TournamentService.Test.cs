@@ -699,6 +699,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_ResumeTournamentAndPersistOnce_When_OrganizerResumesSuspendedTournament()
     {
+        AllowAnyAuditRecord();
         var tournament = CreateSuspendedTournament();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
 

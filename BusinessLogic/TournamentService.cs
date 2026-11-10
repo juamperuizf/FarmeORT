@@ -194,11 +194,12 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
     public (Tournament? Tournament, Notification Notification) ResumeTournament(Guid actorId, Guid id)
     {
-        return ChangeStatusAsOrganizer(actorId, id, "resume", tournament => tournament.Resume(), _ => null);
+        return ChangeStatusAsOrganizer(actorId, id, "resume", tournament => tournament.Resume(),
+            _ => "Tournament resumed.");
     }
 
     private (Tournament? Tournament, Notification Notification) ChangeStatusAsOrganizer(Guid actorId, Guid id,
-        string action, Func<Tournament, Notification> changeStatus, Func<Tournament, string?> describe)
+        string action, Func<Tournament, Notification> changeStatus, Func<Tournament, string> describe)
     {
         var tournament = tournamentRepository.GetById(id);
         if(tournament is null)
@@ -222,11 +223,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
-        var description = describe(tournament);
-        if(description is not null)
-        {
-            auditTrail.Record(AuditedEntity.Tournament, tournament.Id, description, actorId);
-        }
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, describe(tournament), actorId);
 
         tournamentRepository.Update(tournament);
         return (tournament, notification);
