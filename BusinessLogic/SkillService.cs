@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
 using IBusinessLogic;
 using IDataAccess;
@@ -18,13 +19,13 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
             return (null, notification);
         }
 
-        _ = auditTrail;
         if(skillRepository.ExistsByCode(skill!.Code))
         {
             notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
+        auditTrail.Record(AuditedEntity.Skill, skill.Id, "Skill created.", actorId);
         skillRepository.Add(skill);
 
         return (skill, notification);

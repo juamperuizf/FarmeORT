@@ -28,6 +28,8 @@ public class SkillServiceTests
     [TestMethod]
     public void Should_AddActiveSkillAndReturnIt_When_DataIsValid()
     {
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, It.IsAny<Guid>(), "Skill created.",
+            It.IsAny<Guid>()));
         var service = CreateService();
 
         var (skill, notification) = service.CreateSkill(Guid.NewGuid(), ValidRequest());
