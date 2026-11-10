@@ -1,6 +1,8 @@
 using BusinessLogic;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Shared.Validation;
+using IBusinessLogic;
 using IDataAccess;
 using Models;
 using Moq;
@@ -11,6 +13,7 @@ namespace TestBusinessLogic;
 public class SkillServiceTests
 {
     private readonly Mock<ISkillRepository> _skillRepository = new();
+    private readonly Mock<IAuditTrail> _auditTrail = new(MockBehavior.Strict);
 
     private static CreateSkillRequest ValidRequest()
     {
@@ -19,7 +22,7 @@ public class SkillServiceTests
 
     private SkillService CreateService()
     {
-        return new SkillService(_skillRepository.Object);
+        return new SkillService(_skillRepository.Object, _auditTrail.Object);
     }
 
     [TestMethod]
@@ -199,5 +202,28 @@ public class SkillServiceTests
 
         Assert.IsNotNull(skill);
         Assert.IsTrue(skill.IsActive);
+    }
+
+    [TestMethod]
+    public void Should_RecordCreationByActorBeforeSaving_When_SkillIsCreated()
+    {
+        var actorId = Guid.NewGuid();
+        var calls = new List<string>();
+        Guid? recordedId = null;
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Skill, It.IsAny<Guid>(), "Skill created.", actorId))
+            .Callback<AuditedEntity, Guid, string, Guid>((_, id, _, _) =>
+            {
+                recordedId = id;
+                calls.Add("record");
+            });
+        _skillRepository.Setup(repository => repository.Add(It.IsAny<Skill>())).Callback(() => calls.Add("save"));
+
+        var (skill, notification) = CreateService().CreateSkill(actorId, ValidRequest());
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(skill);
+        Assert.AreEqual(skill.Id, recordedId);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
     }
 }

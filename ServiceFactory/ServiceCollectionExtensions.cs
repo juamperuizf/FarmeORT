@@ -29,11 +29,15 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBattleRepository, BattleRepository>();
         services.AddScoped<IEloRuleRepository, EloRuleRepository>();
         services.AddScoped<IRankingRepository, RankingRepository>();
+        services.AddScoped<IAuditRepository, AuditRepository>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenGenerator>(new JwtTokenGenerator(jwtSigningKey));
         services.AddSingleton<IMatchmakingStrategy, EloDescendingPairing>();
         services.AddSingleton<IEloCalculator, StandardEloCalculator>();
         services.AddSingleton<IRandomPlayerSelector>(new RandomPlayerSelector(Random.Shared));
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<IAuditTrail, AuditTrail>();
+        services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ITournamentService, TournamentService>();

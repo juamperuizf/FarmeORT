@@ -6,7 +6,7 @@ using Models;
 
 namespace BusinessLogic;
 
-public class SkillService(ISkillRepository skillRepository) : ISkillService
+public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTrail) : ISkillService
 {
     public (Skill? Skill, Notification Notification) CreateSkill(Guid actorId, CreateSkillRequest request)
     {
@@ -18,6 +18,7 @@ public class SkillService(ISkillRepository skillRepository) : ISkillService
             return (null, notification);
         }
 
+        _ = auditTrail;
         if(skillRepository.ExistsByCode(skill!.Code))
         {
             notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
