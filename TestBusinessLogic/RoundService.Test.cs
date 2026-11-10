@@ -161,4 +161,26 @@ public class RoundServiceTests
         CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
         _auditTrail.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_SaveWithoutRecording_When_LaterRoundIsGenerated()
+    {
+        var (tournament, players) = PrepareFullTournament();
+        var firstRound = tournament.GenerateRound(players, _matchmakingStrategy.Object, _randomPlayerSelector.Object)
+            .Round!;
+        foreach(var battle in firstRound.Battles)
+        {
+            typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Finished);
+            var loser = tournament.Enrollments.Single(enrollment => enrollment.Player.Id == battle.PlayerB.Id);
+            Assert.IsFalse(loser.Eliminate().HasErrors);
+        }
+
+        var (response, notification) = CreateService().GenerateRound(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreEqual(2, response!.RoundNumber);
+        _tournamentRepository.Verify(repository => repository.AddRound(It.IsAny<Round>()), Times.Once);
+        _auditTrail.Verify(audit => audit.Record(It.IsAny<AuditedEntity>(), It.IsAny<Guid>(), It.IsAny<string>(),
+            It.IsAny<Guid>()), Times.Never);
+    }
 }
