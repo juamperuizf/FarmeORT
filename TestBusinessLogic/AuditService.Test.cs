@@ -98,4 +98,18 @@ public class AuditServiceTests
             notification.Errors.Select(error => error.Message).ToArray());
         _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    public void Should_RejectWithoutQuerying_When_FromIsNotEarlierThanTo(int minutesAfterTo)
+    {
+        var (entries, notification) = CreateService().GetEntries(
+            new GetAuditLogsQuery("Tournament", Guid.NewGuid(), To.AddMinutes(minutesAfterTo), To));
+
+        Assert.IsNull(entries);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        Assert.AreEqual("From must be earlier than to.", notification.Errors.Single().Message);
+        _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
+    }
 }
