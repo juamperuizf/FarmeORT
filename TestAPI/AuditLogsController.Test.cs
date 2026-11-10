@@ -85,4 +85,22 @@ public class AuditLogsControllerTests
         Assert.AreEqual("orga", body[0].GetProperty("userNickname").GetString());
         _auditService.VerifyAll();
     }
+
+    [TestMethod]
+    [DataRow(Role.Organizer, HttpStatusCode.Forbidden)]
+    [DataRow(Role.Player, HttpStatusCode.Forbidden)]
+    [DataRow(null, HttpStatusCode.Unauthorized)]
+    public void Should_RejectWithoutQuerying_When_ActorIsNotAnAdministrator(Role? role, HttpStatusCode expected)
+    {
+        using var app = CreateApplication();
+        app.Start();
+        using var client = CreateClient(app, role);
+
+        using var result = client.GetAsync(
+            $"/api/audit-logs?entity=Tournament&entityId={Guid.NewGuid()}&from=2026-10-23T08:00:00Z&to=2026-10-23T10:00:00Z")
+            .GetAwaiter().GetResult();
+
+        Assert.AreEqual(expected, result.StatusCode);
+        _auditService.Verify(service => service.GetEntries(It.IsAny<GetAuditLogsQuery>()), Times.Never);
+    }
 }
