@@ -106,6 +106,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, ruleNotification);
         }
 
+        var previousRuleId = tournament.EloRuleId;
         var acceptedCount = enrollmentRepository.CountAccepted(id);
         var notification = tournament.Update(request.Name, request.Description, request.StartDate,
             request.EndDate, request.Capacity, organizer, acceptedCount, request.EloRuleId);
@@ -115,6 +116,10 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
+        var description = previousRuleId == tournament.EloRuleId
+            ? "Tournament updated."
+            : "Tournament updated and its Elo rule changed.";
+        auditTrail.Record(AuditedEntity.Tournament, tournament.Id, description, actorId);
         tournamentRepository.Update(tournament);
 
         return (tournament, notification);

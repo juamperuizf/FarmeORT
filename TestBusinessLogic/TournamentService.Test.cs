@@ -302,6 +302,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_UpdateAndPersistTournament_When_RequestIsValid()
     {
+        AllowAnyAuditRecord();
         var tournament = CreateTournament(CreateOrganizer());
         var newOrganizer = CreateOrganizer();
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
@@ -581,6 +582,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_UpdateTournamentRule_When_RequestGivesExistingRule()
     {
+        AllowAnyAuditRecord();
         var organizer = CreateOrganizer();
         var tournament = CreateTournament(organizer);
         var (rule, _) = EloRule.Create("Intensiva", 48);
