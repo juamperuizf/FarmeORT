@@ -844,4 +844,24 @@ public class TournamentServiceTests
         CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
         _auditTrail.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_RecordSuspensionWithReasonBeforeSaving_When_TournamentIsSuspended()
+    {
+        var tournament = CreateTournamentWithRound();
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id,
+                "Tournament suspended. Reason: Corte de luz en el estadio", tournament.Organizer.Id))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var (suspended, notification) = CreateService().SuspendTournament(tournament.Organizer.Id, tournament.Id,
+            "  Corte de luz en el estadio  ");
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.AreSame(tournament, suspended);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
 }
