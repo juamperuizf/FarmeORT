@@ -124,4 +124,17 @@ public class AuditRepositoryTests
         Assert.AreEqual(nameof(AuditEntry.UserId), userKey.Properties.Single().Name);
         Assert.AreEqual(DeleteBehavior.Restrict, userKey.DeleteBehavior);
     }
+
+    [TestMethod]
+    public void Should_ReturnOccurredAtAsUtc_When_EntriesAreReadBack()
+    {
+        var tournamentId = Guid.NewGuid();
+        SeedEntry(AuditedEntity.Tournament, tournamentId, From.AddMinutes(30), "Tournament resumed.");
+        _context.ChangeTracker.Clear();
+
+        var entry = _repository.GetAll(new AuditFilter(AuditedEntity.Tournament, tournamentId, From, To)).Single();
+
+        Assert.AreEqual(DateTimeKind.Utc, entry.OccurredAt.Kind);
+        Assert.AreEqual(From.AddMinutes(30), entry.OccurredAt);
+    }
 }
