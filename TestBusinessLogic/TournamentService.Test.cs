@@ -823,4 +823,24 @@ public class TournamentServiceTests
         CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
         _auditTrail.VerifyAll();
     }
+
+    [TestMethod]
+    public void Should_RecordFinishWithChampionBeforeSaving_When_TournamentIsFinished()
+    {
+        var (tournament, champion) = CreateTournamentReadyToFinish();
+        var calls = new List<string>();
+        _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        _enrollmentRepository.Setup(r => r.GetAcceptedByTournamentId(tournament.Id)).Returns([champion]);
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id,
+                $"Tournament finished. Champion: {champion.Player.Nickname}.", tournament.Organizer.Id))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var (response, notification) = CreateService().FinishTournament(tournament.Organizer.Id, tournament.Id);
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.IsNotNull(response);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
+    }
 }
