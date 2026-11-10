@@ -60,7 +60,7 @@ public class SkillsControllerTests
     public void Should_ReturnCreatedWithLocation_When_AdministratorPostsValidSkill()
     {
         var skill = CreateSkill();
-        _skillService.Setup(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()))
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.IsAny<CreateSkillRequest>()))
             .Returns((skill, new Notification()));
         using var app = CreateApplication();
         app.Start();
@@ -87,7 +87,7 @@ public class SkillsControllerTests
     {
         var notification = new Notification();
         notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
-        _skillService.Setup(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()))
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.IsAny<CreateSkillRequest>()))
             .Returns(((Skill?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -123,7 +123,7 @@ public class SkillsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
-        _skillService.Verify(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()), Times.Never);
+        _skillService.Verify(s => s.CreateSkill(It.IsAny<Guid>(), It.IsAny<CreateSkillRequest>()), Times.Never);
     }
 
     [TestMethod]
@@ -140,7 +140,7 @@ public class SkillsControllerTests
         using var result = client.Send(httpMessage);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
-        _skillService.Verify(s => s.CreateSkill(It.IsAny<CreateSkillRequest>()), Times.Never);
+        _skillService.Verify(s => s.CreateSkill(It.IsAny<Guid>(), It.IsAny<CreateSkillRequest>()), Times.Never);
     }
 
     [TestMethod]
@@ -413,5 +413,24 @@ public class SkillsControllerTests
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, result.StatusCode);
         _skillService.Verify(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Should_PassAdministratorAsActor_When_AdministratorCreatesSkill()
+    {
+        var administratorId = Guid.NewGuid();
+        var skill = CreateSkill();
+        _skillService.Setup(s => s.CreateSkill(administratorId, It.IsAny<CreateSkillRequest>()))
+            .Returns((skill, new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            new JwtTokenGenerator(JwtTestHelper.SigningKey).GenerateToken(administratorId, Role.Administrator));
+
+        using var result = client.PostAsJsonAsync("/api/skills", ValidRequest()).GetAwaiter().GetResult();
+
+        Assert.AreEqual(HttpStatusCode.Created, result.StatusCode);
+        _skillService.Verify(s => s.CreateSkill(administratorId, It.IsAny<CreateSkillRequest>()), Times.Once);
     }
 }

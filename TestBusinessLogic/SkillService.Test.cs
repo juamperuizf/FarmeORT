@@ -27,7 +27,7 @@ public class SkillServiceTests
     {
         var service = CreateService();
 
-        var (skill, notification) = service.CreateSkill(ValidRequest());
+        var (skill, notification) = service.CreateSkill(Guid.NewGuid(), ValidRequest());
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(skill);
@@ -46,7 +46,7 @@ public class SkillServiceTests
         _skillRepository.Setup(r => r.ExistsByCode("SIXSEVEN")).Returns(true);
         var service = CreateService();
 
-        var (skill, notification) = service.CreateSkill(ValidRequest());
+        var (skill, notification) = service.CreateSkill(Guid.NewGuid(), ValidRequest());
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Code is already registered." }, notification.Errors.Select(error => error.Message).ToArray());
@@ -60,7 +60,7 @@ public class SkillServiceTests
         var request = new CreateSkillRequest("AB", "Six-Seven", "Skill de ejemplo con descripcion suficiente", "Meme", 3);
         var service = CreateService();
 
-        var (skill, notification) = service.CreateSkill(request);
+        var (skill, notification) = service.CreateSkill(Guid.NewGuid(), request);
 
         Assert.IsNull(skill);
         CollectionAssert.AreEqual(new[] { "Code needs to be between 5 and 20 characters." },

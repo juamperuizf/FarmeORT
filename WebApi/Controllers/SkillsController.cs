@@ -15,7 +15,7 @@ public class SkillsController(ISkillService skillService) : ControllerBase
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(CreateSkillRequest request)
     {
-        var (skill, notification) = skillService.CreateSkill(request);
+        var (skill, notification) = skillService.CreateSkill(Guid.Empty, request);
 
         if(notification.HasErrors)
         {

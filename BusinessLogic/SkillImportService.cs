@@ -56,7 +56,7 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
 
         foreach(var skill in read.Skills)
         {
-            var (_, creation) = skillService.CreateSkill(new CreateSkillRequest(skill.Code, skill.Name,
+            var (_, creation) = skillService.CreateSkill(Guid.Empty, new CreateSkillRequest(skill.Code, skill.Name,
                 skill.Description, skill.Category, skill.Difficulty));
 
             if(creation.HasErrors)

@@ -97,11 +97,11 @@ public class SkillImportServiceTests
             ], []);
         });
         _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
-        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "FIRE1"
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "FIRE1"
                 && r.Name == "Fire blast" && r.Description == "Throws a ball of fire at the rival."
                 && r.Category == "Fire" && r.Difficulty == 3)))
             .Returns((CreateSkill("FIRE1"), new Notification()));
-        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "ICE01"
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "ICE01"
                 && r.Name == "Ice wall" && r.Description == "Raises a wall of ice in front of you."
                 && r.Category == "Ice" && r.Difficulty == 2)))
             .Returns((CreateSkill("ICE01"), new Notification()));
@@ -130,16 +130,16 @@ public class SkillImportServiceTests
             new ImportedSkill(3, "BAD01", "X", "Short", "Wind", 9),
         ], []));
         _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
-        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "FIRE1")))
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "FIRE1")))
             .Returns((CreateSkill("FIRE1"), new Notification()));
         var duplicated = new Notification();
         duplicated.AddError("Code is already registered.", NotificationErrorKind.Conflict);
-        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "ICE01")))
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "ICE01")))
             .Returns((null, duplicated));
         var invalid = new Notification();
         invalid.AddError("Name needs to be between 3 and 40 characters.");
         invalid.AddError("Difficulty needs to be between 1 and 5.");
-        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "BAD01")))
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "BAD01")))
             .Returns((null, invalid));
         var service = CreateService();
 
@@ -169,11 +169,11 @@ public class SkillImportServiceTests
             new ImportedSkill(3, "ICE01", "Ice wall", "Raises a wall of ice in front of you.", "Ice", 2),
         ], [new ImportRejection(4, "Difficulty is not a number."), new ImportRejection(1, "Code is missing.")]));
         _importerCatalog.Setup(c => c.GetImporters()).Returns([importer]);
-        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "FIRE1")))
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "FIRE1")))
             .Returns((CreateSkill("FIRE1"), new Notification()));
         var duplicated = new Notification();
         duplicated.AddError("Code is already registered.", NotificationErrorKind.Conflict);
-        _skillService.Setup(s => s.CreateSkill(It.Is<CreateSkillRequest>(r => r.Code == "ICE01")))
+        _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "ICE01")))
             .Returns((null, duplicated));
         var service = CreateService();
 

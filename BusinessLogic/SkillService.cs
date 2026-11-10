@@ -8,7 +8,7 @@ namespace BusinessLogic;
 
 public class SkillService(ISkillRepository skillRepository) : ISkillService
 {
-    public (Skill? Skill, Notification Notification) CreateSkill(CreateSkillRequest request)
+    public (Skill? Skill, Notification Notification) CreateSkill(Guid actorId, CreateSkillRequest request)
     {
         var (skill, notification) = Skill.Create(request.Code, request.Name, request.Description,
             request.Category, request.Difficulty);

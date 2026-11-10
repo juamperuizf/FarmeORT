@@ -6,7 +6,7 @@ namespace IBusinessLogic;
 
 public interface ISkillService
 {
-    (Skill? Skill, Notification Notification) CreateSkill(CreateSkillRequest request);
+    (Skill? Skill, Notification Notification) CreateSkill(Guid actorId, CreateSkillRequest request);
 
     IReadOnlyList<Skill> GetSkills(GetSkillsQuery query);
 
