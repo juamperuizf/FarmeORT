@@ -2,6 +2,7 @@ using BusinessLogic;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Shared.Validation;
+using IBusinessLogic;
 using IDataAccess;
 using Models;
 using Moq;
@@ -14,6 +15,7 @@ public class RequiredSkillServiceTests
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<ISkillRepository> _skillRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<IAuditTrail> _auditTrail = new(MockBehavior.Strict);
 
     private static User CreateUser(string email, string nickname, Role role)
     {
@@ -40,7 +42,7 @@ public class RequiredSkillServiceTests
     private RequiredSkillService CreateService()
     {
         return new RequiredSkillService(_tournamentRepository.Object, _skillRepository.Object,
-            _enrollmentRepository.Object);
+            _enrollmentRepository.Object, _auditTrail.Object);
     }
 
     private void GivenTournamentAndSkill(Tournament tournament, Skill skill, IReadOnlyList<User>? playersWithoutSkill = null)
@@ -274,5 +276,27 @@ public class RequiredSkillServiceTests
 
         Assert.AreEqual(expectedVisible, skills is not null);
         Assert.AreEqual(!expectedVisible, notification.HasErrors);
+    }
+
+    [TestMethod]
+    public void Should_RecordAddedRequiredSkillBeforeSaving_When_OrganizerAddsIt()
+    {
+        var organizer = CreateUser("ana@mail.com", "anag", Role.Organizer);
+        var tournament = CreateTournament(organizer);
+        var skill = CreateSkill();
+        GivenTournamentAndSkill(tournament, skill);
+        var calls = new List<string>();
+        _auditTrail.Setup(audit => audit.Record(AuditedEntity.Tournament, tournament.Id,
+                "Required skill 'SIXSEVEN' added.", organizer.Id))
+            .Callback(() => calls.Add("record"));
+        _tournamentRepository.Setup(r => r.Update(tournament)).Callback(() => calls.Add("save"));
+
+        var (skills, notification) = CreateService().AddRequiredSkill(organizer.Id, tournament.Id,
+            new RequiredSkillRequest(skill.Id));
+
+        Assert.IsFalse(notification.HasErrors);
+        Assert.HasCount(1, skills!);
+        CollectionAssert.AreEqual(new[] { "record", "save" }, calls);
+        _auditTrail.VerifyAll();
     }
 }

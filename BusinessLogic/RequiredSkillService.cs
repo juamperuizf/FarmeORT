@@ -7,7 +7,7 @@ using Models;
 namespace BusinessLogic;
 
 public class RequiredSkillService(ITournamentRepository tournamentRepository, ISkillRepository skillRepository,
-    IEnrollmentRepository enrollmentRepository) : IRequiredSkillService
+    IEnrollmentRepository enrollmentRepository, IAuditTrail auditTrail) : IRequiredSkillService
 {
     public (IReadOnlyList<Skill>? Skills, Notification Notification) AddRequiredSkill(Guid actorId,
         Guid tournamentId, RequiredSkillRequest request)
@@ -45,6 +45,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
             return (null, notification);
         }
 
+        _ = auditTrail;
         tournamentRepository.Update(tournament);
 
         return (tournament.RequiredSkills, notification);
