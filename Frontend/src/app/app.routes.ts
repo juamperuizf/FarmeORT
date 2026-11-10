@@ -120,6 +120,13 @@ export const routes: Routes = [
       import('./features/elo-rules/elo-rules.component').then((module) => module.EloRulesComponent),
   },
   {
+    path: 'audit',
+    title: 'Auditoría | FarmeORT',
+    canActivate: [roleGuard(UserRole.Administrator)],
+    loadComponent: () =>
+      import('./features/audit/audit.component').then((module) => module.AuditComponent),
+  },
+  {
     path: 'elo-rules/new',
     title: 'Nueva regla de ELO | FarmeORT',
     canActivate: [roleGuard(UserRole.Administrator)],

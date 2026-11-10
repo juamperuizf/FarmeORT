@@ -296,6 +296,12 @@
               <a [routerLink]="['/enrollments']" [queryParams]="{ tournamentId: tournament.id }"
                 >Ver las inscripciones de este torneo</a
               >
+              ·
+              <a
+                [routerLink]="['/audit']"
+                [queryParams]="{ entity: 'Tournament', entityId: tournament.id }"
+                >Ver su auditoría</a
+              >
             </p>
           }
           @default {
