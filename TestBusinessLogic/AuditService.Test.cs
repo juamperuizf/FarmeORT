@@ -56,4 +56,19 @@ public class AuditServiceTests
         Assert.AreEqual("anag", response.UserNickname);
         _auditRepository.VerifyAll();
     }
+
+    [TestMethod]
+    [DataRow(null, "Entity is required.")]
+    [DataRow("  ", "Entity is required.")]
+    [DataRow("Battle", "Entity must be Skill or Tournament.")]
+    public void Should_RejectWithoutQuerying_When_EntityIsMissingOrUnknown(string? entity, string expected)
+    {
+        var (entries, notification) = CreateService().GetEntries(
+            new GetAuditLogsQuery(entity, Guid.NewGuid(), From, To));
+
+        Assert.IsNull(entries);
+        Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
+        Assert.AreEqual(expected, notification.Errors.Single().Message);
+        _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
+    }
 }
