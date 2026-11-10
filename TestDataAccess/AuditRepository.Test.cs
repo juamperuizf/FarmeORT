@@ -110,4 +110,18 @@ public class AuditRepositoryTests
         Assert.AreEqual(0, _context.AuditEntries.Count());
         Assert.AreEqual(1, _context.Skills.Count());
     }
+
+    [TestMethod]
+    public void Should_StoreEntityAsTextWithLimitsAndRequiredUser_When_ModelIsBuilt()
+    {
+        var type = _context.Model.FindEntityType(typeof(AuditEntry))!;
+
+        Assert.AreEqual(typeof(string), type.FindProperty(nameof(AuditEntry.Entity))!.GetProviderClrType());
+        Assert.AreEqual(20, type.FindProperty(nameof(AuditEntry.Entity))!.GetMaxLength());
+        Assert.AreEqual(500, type.FindProperty(nameof(AuditEntry.Description))!.GetMaxLength());
+        Assert.AreEqual(20, type.FindProperty(nameof(AuditEntry.UserNickname))!.GetMaxLength());
+        var userKey = type.GetForeignKeys().Single(key => key.PrincipalEntityType.ClrType == typeof(User));
+        Assert.AreEqual(nameof(AuditEntry.UserId), userKey.Properties.Single().Name);
+        Assert.AreEqual(DeleteBehavior.Restrict, userKey.DeleteBehavior);
+    }
 }
