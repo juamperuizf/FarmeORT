@@ -13,6 +13,11 @@ public class AuditService(IAuditRepository auditRepository) : IAuditService
     {
         var notification = new Notification();
         var entity = ParseEntity(query.Entity, notification);
+        if(query.EntityId is null || query.EntityId == Guid.Empty)
+        {
+            notification.AddError("Entity id is required.");
+        }
+
         if(notification.HasErrors)
         {
             return (null, notification);
