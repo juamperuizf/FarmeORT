@@ -8,6 +8,7 @@ public class AuditRepository(FarmeOrtDbContext context) : IAuditRepository
 {
     public void Stage(AuditEntry entry)
     {
+        context.AuditEntries.Add(entry);
     }
 
     public IReadOnlyList<AuditEntry> GetAll(AuditFilter filter)
