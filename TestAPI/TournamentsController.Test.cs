@@ -1250,6 +1250,8 @@ public class FinishTournamentTests
 {
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<IUserRepository> _userRepository = new();
+    private readonly Mock<IAuditRepository> _auditRepository = new();
 
     private WebApplication CreateComposedApplication()
     {
@@ -1263,10 +1265,20 @@ public class FinishTournamentTests
             JwtTestHelper.SigningKey);
         builder.Services.AddSingleton(_tournamentRepository.Object);
         builder.Services.AddSingleton(_enrollmentRepository.Object);
+        builder.Services.AddSingleton(_userRepository.Object);
+        builder.Services.AddSingleton(_auditRepository.Object);
         JwtTestHelper.AllowCurrentUsers(builder.Services);
         var app = builder.Build();
         app.MapControllers();
         return app;
+    }
+
+    private void VerifyFinishWasAudited(Tournament tournament, string description)
+    {
+        _auditRepository.Verify(repository => repository.Stage(It.Is<AuditEntry>(entry =>
+            entry.Entity == AuditedEntity.Tournament && entry.EntityId == tournament.Id
+            && entry.UserId == tournament.Organizer.Id && entry.UserNickname == "organizer"
+            && entry.Description == description)), Times.Once);
     }
 
     private (Tournament Tournament, Enrollment Champion) GivenTournamentReadyToFinish()
@@ -1295,6 +1307,7 @@ public class FinishTournamentTests
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id))
             .Returns([enrollments[0]]);
+        _userRepository.Setup(repository => repository.GetById(tournament.Organizer.Id)).Returns(tournament.Organizer);
         return (tournament, enrollments[0]);
     }
 
@@ -1322,6 +1335,7 @@ public class FinishTournamentTests
         Assert.AreEqual(champion.Player.Nickname, response.ChampionNickname);
         Assert.AreSame(champion.Player, tournament.Champion);
         _tournamentRepository.Verify(repository => repository.Update(tournament), Times.Once);
+        VerifyFinishWasAudited(tournament, $"Tournament finished. Champion: {champion.Player.Nickname}.");
     }
 
     [TestMethod]

@@ -26,6 +26,8 @@ public class RoundsControllerTests
     private readonly Mock<IRoundService> _roundService = new();
     private readonly Mock<ITournamentRepository> _tournamentRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
+    private readonly Mock<IUserRepository> _userRepository = new();
+    private readonly Mock<IAuditRepository> _auditRepository = new();
 
     private WebApplication CreateApplication(bool realServices = false)
     {
@@ -40,6 +42,8 @@ public class RoundsControllerTests
                 JwtTestHelper.SigningKey);
             builder.Services.AddSingleton(_tournamentRepository.Object);
             builder.Services.AddSingleton(_enrollmentRepository.Object);
+            builder.Services.AddSingleton(_userRepository.Object);
+            builder.Services.AddSingleton(_auditRepository.Object);
         }
         else
         {
@@ -162,6 +166,9 @@ public class RoundsControllerTests
         Assert.IsTrue(response.Battles.All(battle => battle.StartingPlayerNickname == battle.PlayerANickname
             || battle.StartingPlayerNickname == battle.PlayerBNickname));
         _tournamentRepository.Verify(repository => repository.AddRound(It.IsAny<Round>()), Times.Once);
+        _auditRepository.Verify(repository => repository.Stage(It.Is<AuditEntry>(entry =>
+            entry.EntityId == tournament.Id && entry.UserNickname == "organizer"
+            && entry.Description == "First round generated. Tournament started.")), Times.Once);
     }
 
     private (Tournament Tournament, IReadOnlyList<User> Players) GivenFullTournament()
@@ -175,6 +182,7 @@ public class RoundsControllerTests
             Enrollment.Create(player, tournament, DateTime.UtcNow, false, index, []).Enrollment!).ToList();
         _tournamentRepository.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
         _enrollmentRepository.Setup(repository => repository.GetAcceptedByTournamentId(tournament.Id)).Returns(accepted);
+        _userRepository.Setup(repository => repository.GetById(organizer.Id)).Returns(organizer);
         return (tournament, players);
     }
 
