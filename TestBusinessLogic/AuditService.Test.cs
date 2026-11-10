@@ -71,4 +71,19 @@ public class AuditServiceTests
         Assert.AreEqual(expected, notification.Errors.Single().Message);
         _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
     }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Should_RejectWithoutQuerying_When_EntityIdIsMissingOrEmpty(bool isEmpty)
+    {
+        Guid? entityId = isEmpty ? Guid.Empty : null;
+
+        var (entries, notification) = CreateService().GetEntries(
+            new GetAuditLogsQuery("Tournament", entityId, From, To));
+
+        Assert.IsNull(entries);
+        Assert.AreEqual("Entity id is required.", notification.Errors.Single().Message);
+        _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
+    }
 }
