@@ -11,10 +11,34 @@ public class AuditService(IAuditRepository auditRepository) : IAuditService
 {
     public (IReadOnlyList<AuditEntryResponse>? Entries, Notification Notification) GetEntries(GetAuditLogsQuery query)
     {
-        var filter = new AuditFilter(Enum.Parse<AuditedEntity>(query.Entity!), query.EntityId!.Value,
-            query.From!.Value, query.To!.Value);
+        var notification = new Notification();
+        var entity = ParseEntity(query.Entity, notification);
+        if(notification.HasErrors)
+        {
+            return (null, notification);
+        }
+
+        var filter = new AuditFilter(entity!.Value, query.EntityId!.Value, query.From!.Value, query.To!.Value);
         var entries = auditRepository.GetAll(filter).Select(ToResponse).ToList();
-        return (entries, new Notification());
+        return (entries, notification);
+    }
+
+    private static AuditedEntity? ParseEntity(string? value, Notification notification)
+    {
+        if(string.IsNullOrWhiteSpace(value))
+        {
+            notification.AddError("Entity is required.");
+            return null;
+        }
+
+        if(!Enum.TryParse<AuditedEntity>(value.Trim(), true, out var entity)
+           || !Enum.IsDefined(entity))
+        {
+            notification.AddError("Entity must be Skill or Tournament.");
+            return null;
+        }
+
+        return entity;
     }
 
     private static AuditEntryResponse ToResponse(AuditEntry entry)
