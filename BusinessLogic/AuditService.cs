@@ -28,6 +28,11 @@ public class AuditService(IAuditRepository auditRepository) : IAuditService
             notification.AddError("To is required.");
         }
 
+        if(query.From >= query.To)
+        {
+            notification.AddError("From must be earlier than to.");
+        }
+
         if(notification.HasErrors)
         {
             return (null, notification);
