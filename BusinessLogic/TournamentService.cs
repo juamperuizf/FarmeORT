@@ -11,7 +11,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     IEnrollmentRepository enrollmentRepository, IEloRuleRepository eloRuleRepository)
     : ITournamentService
 {
-    public (Tournament? Tournament, Notification Notification) CreateTournament(
+    public (Tournament? Tournament, Notification Notification) CreateTournament(Guid actorId,
         CreateTournamentRequest request)
     {
         var notification = new Notification();

@@ -45,7 +45,7 @@ public class TournamentServiceTests
         _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
         var service = CreateService();
 
-        var (tournament, notification) = service.CreateTournament(ValidRequest(organizer.Id));
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), ValidRequest(organizer.Id));
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(tournament);
@@ -62,7 +62,7 @@ public class TournamentServiceTests
         _tournamentRepository.Setup(r => r.ExistsByCode("TORNEO1")).Returns(true);
         var service = CreateService();
 
-        var (tournament, notification) = service.CreateTournament(ValidRequest(organizer.Id));
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), ValidRequest(organizer.Id));
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -76,7 +76,7 @@ public class TournamentServiceTests
         _userRepository.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((User?)null);
         var service = CreateService();
 
-        var (tournament, notification) = service.CreateTournament(ValidRequest(Guid.NewGuid()));
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), ValidRequest(Guid.NewGuid()));
 
         Assert.IsNull(tournament);
         Assert.HasCount(1, notification.Errors);
@@ -92,7 +92,7 @@ public class TournamentServiceTests
         _userRepository.Setup(r => r.GetById(player.Id)).Returns(player);
         var service = CreateService();
 
-        var (tournament, notification) = service.CreateTournament(ValidRequest(player.Id));
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), ValidRequest(player.Id));
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -107,7 +107,7 @@ public class TournamentServiceTests
         var request = new CreateTournamentRequest("AB", "Copa", "corta", DateTime.Now, DateTime.Now, 3,
             organizer.Id);
 
-        var (tournament, notification) = service.CreateTournament(request);
+        var (tournament, notification) = service.CreateTournament(Guid.NewGuid(), request);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -541,7 +541,7 @@ public class TournamentServiceTests
         var request = new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
             DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer.Id, rule.Id);
 
-        var (tournament, notification) = CreateService().CreateTournament(request);
+        var (tournament, notification) = CreateService().CreateTournament(Guid.NewGuid(), request);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(tournament);
@@ -560,7 +560,7 @@ public class TournamentServiceTests
         var request = new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
             DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer.Id, ruleId);
 
-        var (tournament, notification) = CreateService().CreateTournament(request);
+        var (tournament, notification) = CreateService().CreateTournament(Guid.NewGuid(), request);
 
         Assert.IsNull(tournament);
         CollectionAssert.AreEqual(new[] { "Elo rule must reference an existing rule." },

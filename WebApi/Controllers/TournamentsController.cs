@@ -18,7 +18,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(CreateTournamentRequest request)
     {
-        var (tournament, notification) = tournamentService.CreateTournament(request);
+        var (tournament, notification) = tournamentService.CreateTournament(Guid.Empty, request);
 
         if(notification.HasErrors)
         {
