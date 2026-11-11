@@ -143,6 +143,8 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     {
         modelBuilder.Entity<SkillLaunch>(launch =>
         {
+            launch.Property(l => l.LaunchedAt)
+                .HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
             launch.HasOne(l => l.Battle).WithMany(b => b.Launches).HasForeignKey("BattleId");
             launch.HasOne(l => l.Player).WithMany().OnDelete(DeleteBehavior.Restrict);
             launch.HasOne(l => l.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
