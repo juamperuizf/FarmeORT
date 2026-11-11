@@ -66,6 +66,6 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
     {
         return new EnrollmentResponse(enrollment.Id, enrollment.Player.Nickname, enrollment.Player.Elo,
             enrollment.Tournament.Id, enrollment.Tournament.Name, enrollment.Status.ToString(), enrollment.RegisteredAt,
-            string.Empty);
+            enrollment.Tournament.Status.ToString());
     }
 }
