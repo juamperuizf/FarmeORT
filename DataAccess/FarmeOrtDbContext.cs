@@ -101,6 +101,8 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     {
         modelBuilder.Entity<Enrollment>(enrollment =>
         {
+            enrollment.Property(e => e.RegisteredAt)
+                .HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
             enrollment.HasOne(e => e.Player)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
