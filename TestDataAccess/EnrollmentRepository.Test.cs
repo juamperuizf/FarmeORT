@@ -101,6 +101,23 @@ public class EnrollmentRepositoryTests
     }
 
     [TestMethod]
+    public void Should_ReturnRegisteredAtAsUtc_When_EnrollmentsAreReadBack()
+    {
+        var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
+        var player = AddUser("bruno@mail.com", "brunop", Role.Player);
+        var registeredAt = new DateTime(2026, 11, 11, 19, 14, 0, DateTimeKind.Utc);
+        var enrollment = Enrollment.Create(player, AddTournament(organizer), registeredAt, false, 0, []).Enrollment!;
+        _context.Enrollments.Add(enrollment);
+        _context.SaveChanges();
+        _context.ChangeTracker.Clear();
+
+        var stored = _repository.GetByPlayerId(player.Id).Single();
+
+        Assert.AreEqual(DateTimeKind.Utc, stored.RegisteredAt.Kind);
+        Assert.AreEqual(registeredAt, stored.RegisteredAt);
+    }
+
+    [TestMethod]
     public void Should_ApplyAllFilters_When_EnrollmentsAreQueried()
     {
         var organizer = AddUser("org@mail.com", "orgg", Role.Organizer);
