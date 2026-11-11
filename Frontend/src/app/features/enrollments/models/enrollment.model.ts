@@ -1,3 +1,5 @@
+import type { TournamentStatus } from '../../tournaments/models/tournament.model';
+
 export type EnrollmentStatus = 'Accepted' | 'Cancelled' | 'Eliminated';
 
 export const enrollmentStatusLabels: Record<EnrollmentStatus, string> = {
@@ -14,6 +16,7 @@ export interface EnrollmentResponse {
   tournamentName: string;
   status: EnrollmentStatus;
   registeredAt: string;
+  tournamentStatus: TournamentStatus;
 }
 
 export interface EnrollmentQuery {
