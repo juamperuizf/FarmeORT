@@ -21,7 +21,7 @@ import { EloRulesApiService } from '../../elo-rules/services/elo-rules-api.servi
 import { apiErrorMessage } from '../../../platform/http/api-error';
 import { UserResponse } from '../../users/models/user.model';
 import { UsersApiService } from '../../users/services/users-api.service';
-import { TournamentResponse } from '../models/tournament.model';
+import { TournamentResponse, tournamentStatusLabels } from '../models/tournament.model';
 import { TournamentsApiService } from '../services/tournaments-api.service';
 
 interface FormView {
@@ -121,7 +121,10 @@ export class TournamentFormComponent {
       error: null,
       organizers,
       eloRules,
-      lockedStatus: tournament && tournament.status !== 'Open' ? tournament.status : null,
+      lockedStatus:
+        tournament && tournament.status !== 'Open'
+          ? tournamentStatusLabels[tournament.status]
+          : null,
     })),
     catchError((error) =>
       of({
