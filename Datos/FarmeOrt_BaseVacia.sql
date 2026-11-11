@@ -1,13 +1,19 @@
-/*
-  FarmeORT - Batallas de Aura (DA2 - Obligatorio 1)
+﻿/*
+  FarmeORT - Batallas de Aura (DA2 - Obligatorio 2)
   Script: BASE VACIA
 
-  Crea la base de datos FarmeOrt con todo el esquema (tablas, indices, claves) y la
-  cuenta del administrador por defecto (admin@FarmeOrt.test). No contiene otros datos.
+  Crea la base de datos FarmeOrt con todo el esquema (tablas, indices, claves) y los datos
+  minimos que necesita la aplicacion:
+    - la cuenta del administrador por defecto (admin@FarmeOrt.test);
+    - la regla de ELO "Estandar" (K = 32), asignada por defecto a los torneos.
+  No contiene otros datos.
 
   Es el script idempotente generado por EF Core a partir de las migraciones del repositorio
   (dotnet ef migrations script --idempotent): se puede ejecutar mas de una vez y solo aplica
-  las migraciones que falten.
+  las migraciones que falten. Tambien actualiza una base creada con el script de la primera
+  entrega (agrega reglas de ELO, suspension de torneos y auditoria).
+
+  El archivo esta en UTF-8 (con BOM) porque el nombre de la regla lleva tilde.
 
   Uso: ejecutarlo en SQL Server Management Studio / Azure Data Studio, o con
   sqlcmd -S <servidor> -U <usuario> -P <clave> -C -b -i FarmeOrt_BaseVacia.sql
@@ -599,6 +605,145 @@ IF NOT EXISTS (
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
     VALUES (N'20261005223119_AddDefaultAdministrator', N'10.0.12');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106193032_AddEloRules'
+)
+BEGIN
+    ALTER TABLE [Tournaments] ADD [EloRuleId] uniqueidentifier NOT NULL DEFAULT '6f1f2a54-3b0e-4d57-9a38-0c7f4b6f2d11';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106193032_AddEloRules'
+)
+BEGIN
+    CREATE TABLE [EloRules] (
+        [Id] uniqueidentifier NOT NULL,
+        [Name] nvarchar(30) NOT NULL,
+        [KFactor] int NOT NULL,
+        CONSTRAINT [PK_EloRules] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106193032_AddEloRules'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'KFactor', N'Name') AND [object_id] = OBJECT_ID(N'[EloRules]'))
+        SET IDENTITY_INSERT [EloRules] ON;
+    EXEC(N'INSERT INTO [EloRules] ([Id], [KFactor], [Name])
+    VALUES (''6f1f2a54-3b0e-4d57-9a38-0c7f4b6f2d11'', 32, N''Estándar'')');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'KFactor', N'Name') AND [object_id] = OBJECT_ID(N'[EloRules]'))
+        SET IDENTITY_INSERT [EloRules] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106193032_AddEloRules'
+)
+BEGIN
+    CREATE INDEX [IX_Tournaments_EloRuleId] ON [Tournaments] ([EloRuleId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106193032_AddEloRules'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_EloRules_Name] ON [EloRules] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106193032_AddEloRules'
+)
+BEGIN
+    ALTER TABLE [Tournaments] ADD CONSTRAINT [FK_Tournaments_EloRules_EloRuleId] FOREIGN KEY ([EloRuleId]) REFERENCES [EloRules] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106193032_AddEloRules'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261106193032_AddEloRules', N'10.0.12');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261109033321_AddTournamentSuspension'
+)
+BEGIN
+    ALTER TABLE [Tournaments] ADD [SuspensionReason] nvarchar(200) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261109033321_AddTournamentSuspension'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261109033321_AddTournamentSuspension', N'10.0.12');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110024620_AddAuditEntries'
+)
+BEGIN
+    CREATE TABLE [AuditEntries] (
+        [Id] uniqueidentifier NOT NULL,
+        [OccurredAt] datetime2 NOT NULL,
+        [Entity] nvarchar(20) NOT NULL,
+        [EntityId] uniqueidentifier NOT NULL,
+        [Description] nvarchar(500) NOT NULL,
+        [UserId] uniqueidentifier NOT NULL,
+        [UserNickname] nvarchar(20) NOT NULL,
+        CONSTRAINT [PK_AuditEntries] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_AuditEntries_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110024620_AddAuditEntries'
+)
+BEGIN
+    CREATE INDEX [IX_AuditEntries_Entity_EntityId_OccurredAt] ON [AuditEntries] ([Entity], [EntityId], [OccurredAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110024620_AddAuditEntries'
+)
+BEGIN
+    CREATE INDEX [IX_AuditEntries_UserId] ON [AuditEntries] ([UserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110024620_AddAuditEntries'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261110024620_AddAuditEntries', N'10.0.12');
 END;
 
 COMMIT;
