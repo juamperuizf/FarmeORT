@@ -2217,10 +2217,10 @@
                   "    pm.response.to.have.status(400);",
                   "});",
                   "",
-                  "pm.test(\"El mensaje de error informa el motivo: Surname needs to be between 3 and 25 characters.\", function () {",
+                  "pm.test(\"El mensaje de error informa el motivo: Last name needs to be between 3 and 25 characters.\", function () {",
                   "    const body = pm.response.json();",
                   "    pm.expect(body.errors).to.be.an('array');",
-                  "    pm.expect(body.errors.join(' | ')).to.include(\"Surname needs to be between 3 and 25 characters.\");",
+                  "    pm.expect(body.errors.join(' | ')).to.include(\"Last name needs to be between 3 and 25 characters.\");",
                   "});"
                 ]
               }
@@ -2272,10 +2272,10 @@
                   "    pm.response.to.have.status(400);",
                   "});",
                   "",
-                  "pm.test(\"El mensaje de error informa el motivo: Surname needs to be between 3 and 25 characters.\", function () {",
+                  "pm.test(\"El mensaje de error informa el motivo: Last name needs to be between 3 and 25 characters.\", function () {",
                   "    const body = pm.response.json();",
                   "    pm.expect(body.errors).to.be.an('array');",
-                  "    pm.expect(body.errors.join(' | ')).to.include(\"Surname needs to be between 3 and 25 characters.\");",
+                  "    pm.expect(body.errors.join(' | ')).to.include(\"Last name needs to be between 3 and 25 characters.\");",
                   "});"
                 ]
               }
@@ -2327,10 +2327,10 @@
                   "    pm.response.to.have.status(400);",
                   "});",
                   "",
-                  "pm.test(\"El mensaje de error informa el motivo: Surname can't be null or empty.\", function () {",
+                  "pm.test(\"El mensaje de error informa el motivo: Last name can't be null or empty.\", function () {",
                   "    const body = pm.response.json();",
                   "    pm.expect(body.errors).to.be.an('array');",
-                  "    pm.expect(body.errors.join(' | ')).to.include(\"Surname can't be null or empty.\");",
+                  "    pm.expect(body.errors.join(' | ')).to.include(\"Last name can't be null or empty.\");",
                   "});"
                 ]
               }
@@ -5185,10 +5185,10 @@
                   "    pm.response.to.have.status(400);",
                   "});",
                   "",
-                  "pm.test(\"El mensaje de error informa el motivo: Surname needs to be between 3 and 25 characters.\", function () {",
+                  "pm.test(\"El mensaje de error informa el motivo: Last name needs to be between 3 and 25 characters.\", function () {",
                   "    const body = pm.response.json();",
                   "    pm.expect(body.errors).to.be.an('array');",
-                  "    pm.expect(body.errors.join(' | ')).to.include(\"Surname needs to be between 3 and 25 characters.\");",
+                  "    pm.expect(body.errors.join(' | ')).to.include(\"Last name needs to be between 3 and 25 characters.\");",
                   "});"
                 ]
               }
