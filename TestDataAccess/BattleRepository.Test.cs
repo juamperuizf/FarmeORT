@@ -95,6 +95,28 @@ public class BattleRepositoryTests
     }
 
     [TestMethod]
+    public void Should_ReturnLaunchedAtAsUtc_When_LaunchesAreReadBack()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<FarmeOrtDbContext>().UseSqlite(connection).Options;
+        using var context = new FarmeOrtDbContext(options);
+        context.Database.EnsureCreated();
+        var (battleId, startingPlayerId, _) = SeedBattle(context);
+        var repository = new BattleRepository(context);
+        var launchedAt = new DateTime(2026, 11, 11, 22, 2, 0, DateTimeKind.Utc);
+        var (launch, _) = repository.GetById(battleId)!.LaunchSkill(startingPlayerId, context.Skills.Single(),
+            context.PlayerSkills.Single(), launchedAt);
+        repository.AddLaunch(launch!);
+        context.ChangeTracker.Clear();
+
+        var saved = repository.GetById(battleId)!.Launches.Single();
+
+        Assert.AreEqual(DateTimeKind.Utc, saved.LaunchedAt.Kind);
+        Assert.AreEqual(launchedAt, saved.LaunchedAt);
+    }
+
+    [TestMethod]
     public void Should_PersistArbitrationWithoutCurrentPlayer_When_EighthLaunchIsSaved()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");

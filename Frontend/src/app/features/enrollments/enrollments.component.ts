@@ -34,6 +34,18 @@ import { EnrollmentsApiService } from './services/enrollments-api.service';
 
 type EnrollmentFilters = Pick<EnrollmentQuery, 'status' | 'dateFrom' | 'dateTo'>;
 
+/** Start of a local calendar day (yyyy-mm-dd) as a UTC instant, so the filter follows the user's dates. */
+function startOfLocalDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day, 0, 0, 0, 0).toISOString();
+}
+
+/** Last millisecond of a local calendar day (yyyy-mm-dd) as a UTC instant. */
+function endOfLocalDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day, 23, 59, 59, 999).toISOString();
+}
+
 interface EnrollmentsView extends CollectionState<EnrollmentResponse> {
   tournamentId: string | null;
 }
@@ -117,8 +129,8 @@ export class EnrollmentsComponent {
     this.filterError.set(null);
     this.filters.next({
       status: this.status || undefined,
-      dateFrom: this.dateFrom ? `${this.dateFrom}T00:00:00Z` : undefined,
-      dateTo: this.dateTo ? `${this.dateTo}T23:59:59.999Z` : undefined,
+      dateFrom: this.dateFrom ? startOfLocalDay(this.dateFrom) : undefined,
+      dateTo: this.dateTo ? endOfLocalDay(this.dateTo) : undefined,
     });
   }
 

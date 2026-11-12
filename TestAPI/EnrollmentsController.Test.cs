@@ -186,6 +186,29 @@ public class EnrollmentsControllerTests
     }
 
     [TestMethod]
+    public void Should_ReturnTournamentStatus_When_EnrollmentsAreListed()
+    {
+        var enrollment = CreateEnrollment();
+        Assert.IsFalse(enrollment.Tournament.Cancel([enrollment]).HasErrors);
+        var actorId = Guid.NewGuid();
+        _service.Setup(s => s.GetEnrollments(actorId, Role.Player, It.IsAny<GetEnrollmentsQuery>()))
+            .Returns(([enrollment], new Notification()));
+        using var app = CreateApplication();
+        app.Start();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        Authenticate(client, actorId, Role.Player);
+
+        using var httpMessage = new HttpRequestMessage(HttpMethod.Get, "/api/enrollments");
+        using var result = client.Send(httpMessage);
+
+        Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        var response = JsonSerializer.Deserialize<List<EnrollmentResponse>>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
+        Assert.IsNotNull(response);
+        Assert.AreEqual("Cancelled", response.Single().TournamentStatus);
+        _service.VerifyAll();
+    }
+
+    [TestMethod]
     public void Should_ReturnCancelledEnrollment_When_PlayerCancelsOwnEnrollment()
     {
         var enrollment = CreateEnrollment();

@@ -1,7 +1,7 @@
 namespace Models;
 
 public class EnrollmentResponse(Guid id, string playerNickname, int playerElo, Guid tournamentId,
-    string tournamentName, string status, DateTime registeredAt)
+    string tournamentName, string status, DateTime registeredAt, string tournamentStatus)
 {
     public Guid Id { get; } = id;
 
@@ -16,4 +16,6 @@ public class EnrollmentResponse(Guid id, string playerNickname, int playerElo, G
     public string Status { get; } = status;
 
     public DateTime RegisteredAt { get; } = registeredAt;
+
+    public string TournamentStatus { get; } = tournamentStatus;
 }

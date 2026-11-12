@@ -88,7 +88,11 @@
                   <dd>{{ enrollment.playerElo }}</dd>
                 </div>
               </dl>
-              @if (isPlayer && enrollment.status === 'Accepted') {
+              @if (
+                isPlayer &&
+                enrollment.status === 'Accepted' &&
+                enrollment.tournamentStatus === 'Open'
+              ) {
                 @if (confirmingId() === enrollment.id) {
                   <div
                     class="enrollment-card__confirm"

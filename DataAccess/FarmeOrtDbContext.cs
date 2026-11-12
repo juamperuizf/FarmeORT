@@ -1,10 +1,14 @@
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace DataAccess;
 
 public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : DbContext(options)
 {
+    private static readonly ValueConverter<DateTime, DateTime> ReadAsUtc =
+        new(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+
     public DbSet<User> Users => Set<User>();
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<Skill> Skills => Set<Skill>();
@@ -35,7 +39,7 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
         modelBuilder.Entity<AuditEntry>(entry =>
         {
             entry.Property(e => e.OccurredAt)
-                .HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+                .HasConversion(ReadAsUtc);
             entry.Property(e => e.Entity).HasConversion<string>().HasMaxLength(20);
             entry.Property(e => e.Description).HasMaxLength(500);
             entry.Property(e => e.UserNickname).HasMaxLength(20);
@@ -101,6 +105,8 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     {
         modelBuilder.Entity<Enrollment>(enrollment =>
         {
+            enrollment.Property(e => e.RegisteredAt)
+                .HasConversion(ReadAsUtc);
             enrollment.HasOne(e => e.Player)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
@@ -141,6 +147,8 @@ public class FarmeOrtDbContext(DbContextOptions<FarmeOrtDbContext> options) : Db
     {
         modelBuilder.Entity<SkillLaunch>(launch =>
         {
+            launch.Property(l => l.LaunchedAt)
+                .HasConversion(ReadAsUtc);
             launch.HasOne(l => l.Battle).WithMany(b => b.Launches).HasForeignKey("BattleId");
             launch.HasOne(l => l.Player).WithMany().OnDelete(DeleteBehavior.Restrict);
             launch.HasOne(l => l.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);

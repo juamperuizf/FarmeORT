@@ -168,6 +168,11 @@ export class TournamentDetailComponent {
     this.reload,
   ]).pipe(switchMap(([params]) => this.load(params.get('id') ?? '')));
 
+  protected asSentence(text: string): string {
+    const trimmed = text.trim();
+    return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+  }
+
   protected openBattle(battleId: string): void {
     void this.router.navigate(['/battles', battleId]);
   }
