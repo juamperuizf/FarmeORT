@@ -23,11 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\PluginLoader\PluginLoader.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\PluginLoader\PluginLoader.csproj" />
     <ProjectReference Include="..\TestFixtureImporters\TestFixtureImporters.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\TestFixtureDuplicateImporters\TestFixtureDuplicateImporters.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\JsonSkillImporter\JsonSkillImporter.csproj" />
-    <ProjectReference Include="..\XmlSkillImporter\XmlSkillImporter.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\JsonSkillImporter\JsonSkillImporter.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\XmlSkillImporter\XmlSkillImporter.csproj" />
   </ItemGroup>
 
   <ItemGroup>
