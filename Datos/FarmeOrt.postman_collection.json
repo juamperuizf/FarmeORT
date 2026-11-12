@@ -15447,7 +15447,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"T1{{runId}}\", \"name\": \"Copa Postman {{runId}} uno\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"T1{{runId}}\", \"name\": \"Copa Postman {{runId}} uno\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15520,7 +15520,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"T2{{runId}}\", \"name\": \"Copa Postman {{runId}} dos\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"T2{{runId}}\", \"name\": \"Copa Postman {{runId}} dos\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15593,7 +15593,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"T3{{runId}}\", \"name\": \"Copa Postman {{runId}} tres\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org2Id}}\" }",
+              "raw": "{ \"code\": \"T3{{runId}}\", \"name\": \"Copa Postman {{runId}} tres\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org2Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15666,7 +15666,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"T8{{runId}}\", \"name\": \"Copa Postman {{runId}} ocho\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 8, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"T8{{runId}}\", \"name\": \"Copa Postman {{runId}} ocho\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 8, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15730,7 +15730,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"{{code5}}\", \"name\": \"Abcde\", \"description\": \"{{s20}}\", \"startDate\": \"{{todayStart}}\", \"endDate\": \"{{tomorrowStart}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"{{code5}}\", \"name\": \"Abcde\", \"description\": \"{{s20}}\", \"startDate\": \"{{todayStart}}\", \"endDate\": \"{{tomorrowStart}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15794,7 +15794,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"{{code20}}\", \"name\": \"{{s60}}\", \"description\": \"{{s500}}\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 64, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"{{code20}}\", \"name\": \"{{s60}}\", \"description\": \"{{s500}}\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 64, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15856,7 +15856,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"RED{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"id\": \"00000000-0000-0000-0000-000000000001\", \"status\": \"Finished\" }",
+              "raw": "{ \"code\": \"RED{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"id\": \"00000000-0000-0000-0000-000000000001\", \"status\": \"Finished\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15918,7 +15918,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"T1{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"T1{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15980,7 +15980,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"ABCD\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"ABCD\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16042,7 +16042,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"ABCDEFGHIJKLMNOPQRSTU\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"ABCDEFGHIJKLMNOPQRSTU\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16104,7 +16104,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"AB CD-E\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"AB CD-E\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16166,7 +16166,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16229,7 +16229,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16291,7 +16291,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Abcd\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Abcd\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16353,7 +16353,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"{{s61}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"{{s61}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16415,7 +16415,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16478,7 +16478,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": null, \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": null, \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16540,7 +16540,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"1234567890123456789\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"1234567890123456789\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16602,7 +16602,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"{{s501}}\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"{{s501}}\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16664,7 +16664,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16726,7 +16726,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{pastDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{pastDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16788,7 +16788,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{startDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{startDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16850,7 +16850,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{pastDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{pastDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16913,7 +16913,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"mañana\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"mañana\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16976,7 +16976,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": null, \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": null, \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17038,7 +17038,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17100,7 +17100,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 3, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 3, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17162,7 +17162,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 5, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 5, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17224,7 +17224,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 6, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 6, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17286,7 +17286,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 63, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 63, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17348,7 +17348,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 100, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 100, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17410,7 +17410,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 2, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 2, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17472,7 +17472,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 128, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 128, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17534,7 +17534,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 0, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 0, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17596,7 +17596,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": -4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": -4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17658,7 +17658,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17721,7 +17721,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4.5, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4.5, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17784,7 +17784,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": \"cuatro\", \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": \"cuatro\", \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17846,7 +17846,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"11111111-1111-1111-1111-111111111111\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"11111111-1111-1111-1111-111111111111\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17908,7 +17908,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4 }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17971,7 +17971,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"abc\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"abc\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -18033,7 +18033,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{p1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{p1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -18095,7 +18095,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{adminId}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{adminId}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -18386,7 +18386,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -18442,7 +18442,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -18498,7 +18498,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"NT{{runId}}\", \"name\": \"Torneo de prueba {{runId}}\", \"description\": \"Torneo creado desde la colección de Postman para realizar pruebas.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -40588,7 +40588,7 @@
           "response": []
         },
         {
-          "name": "Alta de torneo sin regla: queda con la regla Estándar (201)",
+          "name": "Alta de torneo con la regla Estándar (201)",
           "event": [
             {
               "listen": "test",
@@ -40599,7 +40599,7 @@
                   "    pm.response.to.have.status(201);",
                   "});",
                   "",
-                  "pm.test(\"Asigna la regla Estándar\", function () {",
+                  "pm.test(\"Asigna la regla Estándar pedida\", function () {",
                   "    pm.expect(pm.response.json().eloRuleId).to.equal(pm.collectionVariables.get('stdEloRuleId'));",
                   "});",
                   "",
@@ -40629,7 +40629,67 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \"code\": \"TE{{runId}}\", \"name\": \"Copa Postman {{runId}} estándar\", \"description\": \"Torneo sin regla explícita creado desde la colección de Postman.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
+              "raw": "{ \"code\": \"TE{{runId}}\", \"name\": \"Copa Postman {{runId}} estándar\", \"description\": \"Torneo sin regla explícita creado desde la colección de Postman.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\", \"eloRuleId\": \"{{stdEloRuleId}}\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tournaments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tournaments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Alta de torneo sin regla se rechaza (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa que la regla es obligatoria\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.include(\"Elo rule is required.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"code\": \"TI{{runId}}\", \"name\": \"Copa Postman {{runId}} sin regla\", \"description\": \"Torneo sin regla creado desde la colección de Postman.\", \"startDate\": \"{{startDate}}\", \"endDate\": \"{{endDate}}\", \"capacity\": 4, \"organizerId\": \"{{org1Id}}\" }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -42166,7 +42226,7 @@
     },
     {
       "key": "stdEloRuleId",
-      "value": "",
+      "value": "6f1f2a54-3b0e-4d57-9a38-0c7f4b6f2d11",
       "type": "string"
     },
     {
