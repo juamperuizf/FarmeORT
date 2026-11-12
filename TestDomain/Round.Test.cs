@@ -156,6 +156,27 @@ public class RoundTests
     }
 
     [TestMethod]
+    public void Should_AskToFinishTheTournament_When_OnlyOneAcceptedPlayerRemains()
+    {
+        var tournament = CreateTournament();
+        var players = CreatePlayers();
+        var first = tournament.GenerateRound(players, new EloDescendingPairing(), _randomPlayerSelector.Object).Round!;
+        foreach(var battle in first.Battles)
+        {
+            typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Finished);
+        }
+
+        var (round, notification) = tournament.GenerateRound(players.Take(1).ToList(),
+            new EloDescendingPairing(), _randomPlayerSelector.Object);
+
+        Assert.IsNull(round);
+        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.AreEqual("Only one accepted player remains. Finish the tournament to register the champion.",
+            notification.Errors[0].Message);
+        Assert.AreEqual(Domain.Shared.Validation.NotificationErrorKind.Conflict, notification.Errors[0].Kind);
+    }
+
+    [TestMethod]
     public void Should_NumberNextRound_When_PreviousBattlesAreResolved()
     {
         var tournament = CreateTournament();

@@ -89,7 +89,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Surname can't be null or empty.", notification.Errors[0].Message);
+        Assert.AreEqual("Last name can't be null or empty.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -121,7 +121,8 @@ public class UserTests
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
 
         Assert.IsNull(user);
-        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.AreEqual("Last name needs to be between 3 and 25 characters.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -131,7 +132,8 @@ public class UserTests
             "hashedPassword", new DateOnly(2005, 3, 15), Role.Player);
 
         Assert.IsNull(user);
-        Assert.IsTrue(notification.HasErrors);
+        Assert.AreEqual(1, notification.Errors.Count);
+        Assert.AreEqual("Last name needs to be between 3 and 25 characters.", notification.Errors[0].Message);
     }
 
     [TestMethod]

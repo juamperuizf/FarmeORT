@@ -122,13 +122,13 @@ public class User
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Surname can't be null or empty.");
+            notification.AddError("Last name can't be null or empty.");
             return;
         }
 
         if(value.Length < 3 || value.Length > 25)
         {
-            notification.AddError("Surname needs to be between 3 and 25 characters.");
+            notification.AddError("Last name needs to be between 3 and 25 characters.");
         }
     }
 
