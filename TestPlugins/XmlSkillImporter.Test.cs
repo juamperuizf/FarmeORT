@@ -134,12 +134,12 @@ public class XmlSkillImporterTests
         Assert.AreEqual(1, result.Skills[0].Position);
         Assert.HasCount(3, result.Rejections);
         Assert.AreEqual(2, result.Rejections[0].Position);
-        Assert.AreEqual("Element 'description' is missing or is empty. "
-            + "Element 'difficulty' is missing or is not a whole number.", result.Rejections[0].Reason);
+        Assert.AreEqual("El elemento 'description' falta o está vacío. "
+            + "El elemento 'difficulty' falta o no es un número entero.", result.Rejections[0].Reason);
         Assert.AreEqual(3, result.Rejections[1].Position);
-        Assert.AreEqual("The element 'weapon' is not a 'skill'.", result.Rejections[1].Reason);
+        Assert.AreEqual("El elemento 'weapon' no es un 'skill'.", result.Rejections[1].Reason);
         Assert.AreEqual(4, result.Rejections[2].Position);
-        Assert.AreEqual("Element 'difficulty' is missing or is not a whole number.", result.Rejections[2].Reason);
+        Assert.AreEqual("El elemento 'difficulty' falta o no es un número entero.", result.Rejections[2].Reason);
     }
 
     [TestMethod]
@@ -167,7 +167,7 @@ public class XmlSkillImporterTests
     {
         var exception = Assert.Throws<ImportSourceException>(() => ReadFile("<skills><skill>"));
 
-        Assert.AreEqual("The file is not valid XML.", exception.Message);
+        Assert.AreEqual("El archivo no es un XML válido.", exception.Message);
     }
 
     [TestMethod]
@@ -175,7 +175,7 @@ public class XmlSkillImporterTests
     {
         var exception = Assert.Throws<ImportSourceException>(() => ReadFile("<catalog />"));
 
-        Assert.AreEqual("The XML root element must be 'skills'.", exception.Message);
+        Assert.AreEqual("El elemento raíz del XML debe ser 'skills'.", exception.Message);
     }
 
     [TestMethod]
@@ -186,7 +186,7 @@ public class XmlSkillImporterTests
             <skills>&secret;</skills>
             """));
 
-        Assert.AreEqual("The file is not valid XML.", exception.Message);
+        Assert.AreEqual("El archivo no es un XML válido.", exception.Message);
     }
 
     [TestMethod]
@@ -198,6 +198,6 @@ public class XmlSkillImporterTests
         var exception = Assert.Throws<ImportSourceException>(() =>
             importer.Read(new Dictionary<string, string> { ["path"] = path }));
 
-        Assert.AreEqual($"The file '{path}' could not be read.", exception.Message);
+        Assert.AreEqual($"No se pudo leer el archivo '{path}'.", exception.Message);
     }
 }

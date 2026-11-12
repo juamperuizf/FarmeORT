@@ -237,7 +237,7 @@ public class UserServiceTests
 
         Assert.IsNull(user);
         Assert.HasCount(1, notification.Errors);
-        Assert.AreEqual("Password can't be null or empty.", notification.Errors[0].Message);
+        Assert.AreEqual("La contraseña no puede ser nula ni vacía.", notification.Errors[0].Message);
         _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
     }
 
@@ -337,7 +337,7 @@ public class UserServiceTests
 
         Assert.IsNull(found);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+        Assert.AreEqual("No se encontró el usuario.", notification.Errors.Single().Message);
     }
 
     [TestMethod]
@@ -376,7 +376,7 @@ public class UserServiceTests
 
         Assert.IsNull(user);
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
-        Assert.AreEqual("Role is not valid.", notification.Errors.Single().Message);
+        Assert.AreEqual("El rol no es válido.", notification.Errors.Single().Message);
         _userRepository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
         _passwordHasher.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
     }
@@ -462,7 +462,7 @@ public class UserServiceTests
 
         Assert.IsNull(updated);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+        Assert.AreEqual("No se encontró el usuario.", notification.Errors.Single().Message);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
 
@@ -480,7 +480,7 @@ public class UserServiceTests
 
         Assert.IsNull(updated);
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
-        Assert.AreEqual("Role is not valid.", notification.Errors.Single().Message);
+        Assert.AreEqual("El rol no es válido.", notification.Errors.Single().Message);
         Assert.AreEqual("oldnick", user.Nickname);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
@@ -657,7 +657,7 @@ public class UserServiceTests
         var notification = service.DeleteUser(Guid.NewGuid(), id);
 
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        Assert.AreEqual("User was not found.", notification.Errors.Single().Message);
+        Assert.AreEqual("No se encontró el usuario.", notification.Errors.Single().Message);
         _userRepository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
 

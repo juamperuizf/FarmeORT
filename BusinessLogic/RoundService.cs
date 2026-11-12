@@ -18,13 +18,13 @@ public class RoundService(ITournamentRepository tournamentRepository, IEnrollmen
         var notification = new Notification();
         if(tournament is null)
         {
-            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
         if(tournament.Organizer.Id != actorId)
         {
-            notification.AddError("Only the tournament organizer can generate its rounds.", NotificationErrorKind.Forbidden);
+            notification.AddError("Solo el organizador del torneo puede generar sus rondas.", NotificationErrorKind.Forbidden);
             return (null, notification);
         }
 

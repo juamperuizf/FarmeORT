@@ -108,7 +108,7 @@ public class AuditLogsControllerTests
     public void Should_ReturnBadRequestWithErrors_When_AuditQueryIsRejected()
     {
         var notification = new Notification();
-        notification.AddError("From must be earlier than to.");
+        notification.AddError("La fecha y hora desde debe ser anterior a la fecha y hora hasta.");
         _auditService.Setup(service => service.GetEntries(It.IsAny<GetAuditLogsQuery>()))
             .Returns(((IReadOnlyList<AuditEntryResponse>?)null, notification));
         using var app = CreateApplication();
@@ -122,6 +122,6 @@ public class AuditLogsControllerTests
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
         var body = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(body);
-        CollectionAssert.AreEqual(new[] { "From must be earlier than to." }, body.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "La fecha y hora desde debe ser anterior a la fecha y hora hasta." }, body.Errors.ToArray());
     }
 }

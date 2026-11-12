@@ -97,7 +97,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(tournament);
         Assert.HasCount(1, notification.Errors);
-        Assert.AreEqual("Organizer must reference an existing user.", notification.Errors[0].Message);
+        Assert.AreEqual("El organizador debe ser un usuario existente.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -280,7 +280,7 @@ public class TournamentServiceTests
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        Assert.AreEqual("No se encontró el torneo.", notification.Errors.Single().Message);
     }
 
     private static Tournament CreateTournament(User organizer)
@@ -304,7 +304,7 @@ public class TournamentServiceTests
             ValidUpdateRequest(Guid.NewGuid()));
 
         Assert.IsNull(updated);
-        Assert.AreEqual("Organizer must reference an existing user.", notification.Errors.Single().Message);
+        Assert.AreEqual("El organizador debe ser un usuario existente.", notification.Errors.Single().Message);
         _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -344,7 +344,7 @@ public class TournamentServiceTests
         var (updated, notification) = service.UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsNull(updated);
-        Assert.AreEqual("Capacity must be a power of two between 4 and 64.", notification.Errors.Single().Message);
+        Assert.AreEqual("El cupo debe ser una potencia de dos entre 4 y 64.", notification.Errors.Single().Message);
         _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -403,7 +403,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(tournament);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        Assert.AreEqual("No se encontró el torneo.", notification.Errors.Single().Message);
         _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -497,7 +497,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(response);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        Assert.AreEqual("No se encontró el torneo.", notification.Errors.Single().Message);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -513,7 +513,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(response);
         Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
-        Assert.AreEqual("Only the tournament organizer can finish this tournament.", notification.Errors.Single().Message);
+        Assert.AreEqual("Solo el organizador del torneo puede finalizar este torneo.", notification.Errors.Single().Message);
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.Champion);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
@@ -586,7 +586,7 @@ public class TournamentServiceTests
         var (tournament, notification) = CreateService().CreateTournament(Guid.NewGuid(), request);
 
         Assert.IsNull(tournament);
-        CollectionAssert.AreEqual(new[] { "Elo rule must reference an existing rule." },
+        CollectionAssert.AreEqual(new[] { "La regla de ELO debe ser una regla existente." },
             notification.Errors.Select(error => error.Message).ToArray());
         _tournamentRepository.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
@@ -602,7 +602,7 @@ public class TournamentServiceTests
         var (tournament, notification) = CreateService().CreateTournament(Guid.NewGuid(), request);
 
         Assert.IsNull(tournament);
-        CollectionAssert.AreEqual(new[] { "Elo rule is required." },
+        CollectionAssert.AreEqual(new[] { "La regla de ELO es obligatoria." },
             notification.Errors.Select(error => error.Message).ToArray());
         _tournamentRepository.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
@@ -645,7 +645,7 @@ public class TournamentServiceTests
         var (updated, notification) = CreateService().UpdateTournament(Guid.NewGuid(), tournament.Id, request);
 
         Assert.IsNull(updated);
-        CollectionAssert.AreEqual(new[] { "Elo rule must reference an existing rule." },
+        CollectionAssert.AreEqual(new[] { "La regla de ELO debe ser una regla existente." },
             notification.Errors.Select(error => error.Message).ToArray());
         Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
         _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
@@ -678,7 +678,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(suspended);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        Assert.AreEqual("No se encontró el torneo.", notification.Errors.Single().Message);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -693,7 +693,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(suspended);
         Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
-        Assert.AreEqual("Only the tournament organizer can suspend this tournament.",
+        Assert.AreEqual("Solo el organizador del torneo puede suspender este torneo.",
             notification.Errors.Single().Message);
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
@@ -746,7 +746,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(resumed);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        Assert.AreEqual("Tournament was not found.", notification.Errors.Single().Message);
+        Assert.AreEqual("No se encontró el torneo.", notification.Errors.Single().Message);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -760,7 +760,7 @@ public class TournamentServiceTests
 
         Assert.IsNull(resumed);
         Assert.AreEqual(NotificationErrorKind.Forbidden, notification.Errors.Single().Kind);
-        Assert.AreEqual("Only the tournament organizer can resume this tournament.",
+        Assert.AreEqual("Solo el organizador del torneo puede reanudar este torneo.",
             notification.Errors.Single().Message);
         Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
         _tournamentRepository.Verify(repository => repository.Update(It.IsAny<Tournament>()), Times.Never);

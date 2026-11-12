@@ -6,10 +6,10 @@ namespace TestDomain;
 public class EloRuleTests
 {
     [TestMethod]
-    [DataRow("", "Name can't be null or empty.")]
-    [DataRow("   ", "Name can't be null or empty.")]
-    [DataRow("ab", "Name needs to be between 3 and 30 characters.")]
-    [DataRow("1234567890123456789012345678901", "Name needs to be between 3 and 30 characters.")]
+    [DataRow("", "El nombre no puede ser nulo ni vacío.")]
+    [DataRow("   ", "El nombre no puede ser nulo ni vacío.")]
+    [DataRow("ab", "El nombre debe tener entre 3 y 30 caracteres.")]
+    [DataRow("1234567890123456789012345678901", "El nombre debe tener entre 3 y 30 caracteres.")]
     public void Should_ReturnNameError_When_NameIsInvalid(string name, string expectedMessage)
     {
         var (rule, notification) = EloRule.Create(name, 32);
@@ -27,7 +27,7 @@ public class EloRuleTests
         var (rule, notification) = EloRule.Create("Intensiva", kFactor);
 
         Assert.IsNull(rule);
-        CollectionAssert.AreEqual(new[] { "K factor needs to be between 0 and 64." },
+        CollectionAssert.AreEqual(new[] { "El factor K debe estar entre 0 y 64." },
             notification.Errors.Select(error => error.Message).ToArray());
     }
 
@@ -47,7 +47,7 @@ public class EloRuleTests
         var (rule, notification) = EloRule.Create(" ab ", 48);
 
         Assert.IsNull(rule);
-        CollectionAssert.AreEqual(new[] { "Name needs to be between 3 and 30 characters." },
+        CollectionAssert.AreEqual(new[] { "El nombre debe tener entre 3 y 30 caracteres." },
             notification.Errors.Select(error => error.Message).ToArray());
     }
 
@@ -86,7 +86,7 @@ public class EloRuleTests
         var notification = rule.Update("ab", 65);
 
         CollectionAssert.AreEqual(
-            new[] { "Name needs to be between 3 and 30 characters.", "K factor needs to be between 0 and 64." },
+            new[] { "El nombre debe tener entre 3 y 30 caracteres.", "El factor K debe estar entre 0 y 64." },
             notification.Errors.Select(error => error.Message).ToArray());
         Assert.AreEqual("Intensiva", rule.Name);
         Assert.AreEqual(48, rule.KFactor);

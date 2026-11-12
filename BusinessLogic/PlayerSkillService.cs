@@ -16,20 +16,20 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
         var player = userRepository.GetById(playerId);
         if(player is null)
         {
-            notification.AddError("Player was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró el jugador.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
         if(request.SkillId == Guid.Empty)
         {
-            notification.AddError("Skill id can't be empty.");
+            notification.AddError("El id de la skill no puede estar vacío.");
             return (null, notification);
         }
 
         var skill = skillRepository.GetById(request.SkillId);
         if(skill is null)
         {
-            notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró la skill.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
@@ -42,7 +42,7 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
 
         if(playerSkillRepository.Exists(playerId, request.SkillId))
         {
-            notification.AddError("Skill is already declared.", NotificationErrorKind.Conflict);
+            notification.AddError("La skill ya está declarada.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
@@ -61,7 +61,7 @@ public class PlayerSkillService(IUserRepository userRepository, ISkillRepository
         var declaration = playerSkillRepository.GetByPlayerAndSkill(playerId, skillId);
         if(declaration is null)
         {
-            notification.AddError("Skill is not declared by the player.", NotificationErrorKind.NotFound);
+            notification.AddError("El jugador no tiene declarada la skill.", NotificationErrorKind.NotFound);
             return notification;
         }
 

@@ -51,7 +51,7 @@ public class SkillImportServiceTests
         Assert.IsNull(response);
         Assert.IsTrue(notification.HasErrors);
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
-        Assert.AreEqual("Importer was not found.", notification.Errors[0].Message);
+        Assert.AreEqual("No se encontró el importador.", notification.Errors[0].Message);
         _importerCatalog.VerifyAll();
         _skillService.VerifyNoOtherCalls();
     }
@@ -78,7 +78,7 @@ public class SkillImportServiceTests
         Assert.IsNull(response);
         Assert.IsTrue(notification.HasErrors);
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
-        Assert.AreEqual("Parameter 'path' is required.", notification.Errors[0].Message);
+        Assert.AreEqual("El parámetro 'path' es obligatorio.", notification.Errors[0].Message);
         Assert.IsFalse(wasRead);
         _skillService.VerifyNoOtherCalls();
     }
@@ -133,12 +133,12 @@ public class SkillImportServiceTests
         _skillService.Setup(s => s.CreateImportedSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "FIRE1"), It.IsAny<string>()))
             .Returns((CreateSkill("FIRE1"), new Notification()));
         var duplicated = new Notification();
-        duplicated.AddError("Code is already registered.", NotificationErrorKind.Conflict);
+        duplicated.AddError("El código ya está registrado.", NotificationErrorKind.Conflict);
         _skillService.Setup(s => s.CreateImportedSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "ICE01"), It.IsAny<string>()))
             .Returns((null, duplicated));
         var invalid = new Notification();
-        invalid.AddError("Name needs to be between 3 and 40 characters.");
-        invalid.AddError("Difficulty needs to be between 1 and 5.");
+        invalid.AddError("El nombre debe tener entre 3 y 40 caracteres.");
+        invalid.AddError("La dificultad debe estar entre 1 y 5.");
         _skillService.Setup(s => s.CreateImportedSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "BAD01"), It.IsAny<string>()))
             .Returns((null, invalid));
         var service = CreateService();
@@ -152,10 +152,10 @@ public class SkillImportServiceTests
         Assert.HasCount(2, response.Rejected);
         Assert.AreEqual(2, response.Rejected[0].Position);
         Assert.AreEqual("ICE01", response.Rejected[0].Code);
-        Assert.AreEqual("Code is already registered.", response.Rejected[0].Reason);
+        Assert.AreEqual("El código ya está registrado.", response.Rejected[0].Reason);
         Assert.AreEqual(3, response.Rejected[1].Position);
         Assert.AreEqual("BAD01", response.Rejected[1].Code);
-        Assert.AreEqual("Name needs to be between 3 and 40 characters. Difficulty needs to be between 1 and 5.",
+        Assert.AreEqual("El nombre debe tener entre 3 y 40 caracteres. La dificultad debe estar entre 1 y 5.",
             response.Rejected[1].Reason);
         _skillService.VerifyAll();
     }
@@ -172,7 +172,7 @@ public class SkillImportServiceTests
         _skillService.Setup(s => s.CreateImportedSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "FIRE1"), It.IsAny<string>()))
             .Returns((CreateSkill("FIRE1"), new Notification()));
         var duplicated = new Notification();
-        duplicated.AddError("Code is already registered.", NotificationErrorKind.Conflict);
+        duplicated.AddError("El código ya está registrado.", NotificationErrorKind.Conflict);
         _skillService.Setup(s => s.CreateImportedSkill(It.IsAny<Guid>(), It.Is<CreateSkillRequest>(r => r.Code == "ICE01"), It.IsAny<string>()))
             .Returns((null, duplicated));
         var service = CreateService();

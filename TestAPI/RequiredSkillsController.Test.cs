@@ -207,7 +207,7 @@ public class RequiredSkillsControllerTests
     public void Should_ReturnForbiddenWithError_When_OrganizerDoesNotOwnTournament()
     {
         var notification = new Notification();
-        notification.AddError("Only the tournament organizer can manage its required skills.",
+        notification.AddError("Solo el organizador del torneo puede gestionar sus skills obligatorias.",
             NotificationErrorKind.Forbidden);
         _requiredSkillService.Setup(s => s.AddRequiredSkill(It.IsAny<Guid>(), It.IsAny<Guid>(),
             It.IsAny<RequiredSkillRequest>())).Returns(((IReadOnlyList<Skill>?)null, notification));
@@ -226,7 +226,7 @@ public class RequiredSkillsControllerTests
         Assert.AreEqual(HttpStatusCode.Forbidden, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Only the tournament organizer can manage its required skills." },
+        CollectionAssert.AreEqual(new[] { "Solo el organizador del torneo puede gestionar sus skills obligatorias." },
             response.Errors.ToArray());
     }
 
@@ -378,7 +378,7 @@ public class RequiredSkillsControllerTests
     public void Should_ReturnNotFoundWithError_When_TournamentOfRequiredSkillsDoesNotExist()
     {
         var notification = new Notification();
-        notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+        notification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
         _requiredSkillService.Setup(s => s.GetRequiredSkills(It.IsAny<Guid>(), It.IsAny<bool>()))
             .Returns(((IReadOnlyList<Skill>?)null, notification));
         using var app = CreateApplication();
@@ -391,6 +391,6 @@ public class RequiredSkillsControllerTests
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "No se encontró el torneo." }, response.Errors.ToArray());
     }
 }

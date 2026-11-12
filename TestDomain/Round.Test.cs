@@ -171,7 +171,7 @@ public class RoundTests
 
         Assert.IsNull(round);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Only one accepted player remains. Finish the tournament to register the champion.",
+        Assert.AreEqual("Queda un solo jugador aceptado. Finalice el torneo para registrar al campeón.",
             notification.Errors[0].Message);
         Assert.AreEqual(Domain.Shared.Validation.NotificationErrorKind.Conflict, notification.Errors[0].Kind);
     }

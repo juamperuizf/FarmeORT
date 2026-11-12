@@ -67,14 +67,14 @@ public class EloRule
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Name can't be null or empty.");
+            notification.AddError("El nombre no puede ser nulo ni vacío.");
             return;
         }
 
         var trimmedLength = value.Trim().Length;
         if(trimmedLength < MinimumNameLength || trimmedLength > MaximumNameLength)
         {
-            notification.AddError("Name needs to be between 3 and 30 characters.");
+            notification.AddError("El nombre debe tener entre 3 y 30 caracteres.");
         }
     }
 
@@ -82,7 +82,7 @@ public class EloRule
     {
         if(value < MinimumKFactor || value > MaximumKFactor)
         {
-            notification.AddError("K factor needs to be between 0 and 64.");
+            notification.AddError("El factor K debe estar entre 0 y 64.");
         }
     }
 }

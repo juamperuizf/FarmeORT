@@ -171,7 +171,7 @@ public class TournamentsControllerTests
     {
         var request = ValidRequest();
         var notification = new Notification();
-        notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
+        notification.AddError("El código ya está registrado.", NotificationErrorKind.Conflict);
         _tournamentService.Setup(s => s.CreateTournament(It.IsAny<Guid>(), request)).Returns(((Tournament?)null, notification));
         var controller = CreateController();
 
@@ -180,7 +180,7 @@ public class TournamentsControllerTests
         Assert.IsNotNull(result);
         var response = result.Value as ErrorResponse;
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Code is already registered." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "El código ya está registrado." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -302,7 +302,7 @@ public class TournamentsControllerTests
     {
         var id = Guid.NewGuid();
         var notification = new Notification();
-        notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+        notification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
         _tournamentService.Setup(s => s.GetTournament(id, false)).Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -314,7 +314,7 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "No se encontró el torneo." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -395,7 +395,7 @@ public class TournamentsControllerTests
     public void Should_ReturnBadRequest_When_TournamentServiceReturnsNotificationOnUpdate()
     {
         var notification = new Notification();
-        notification.AddError("Capacity must be a power of two between 4 and 64.");
+        notification.AddError("El cupo debe ser una potencia de dos entre 4 y 64.");
         _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
@@ -412,7 +412,7 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Capacity must be a power of two between 4 and 64." },
+        CollectionAssert.AreEqual(new[] { "El cupo debe ser una potencia de dos entre 4 y 64." },
             response.Errors.ToArray());
     }
 
@@ -420,7 +420,7 @@ public class TournamentsControllerTests
     public void Should_ReturnNotFoundWithError_When_TournamentToUpdateDoesNotExist()
     {
         var notification = new Notification();
-        notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+        notification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
         _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
@@ -437,14 +437,14 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "No se encontró el torneo." }, response.Errors.ToArray());
     }
 
     [TestMethod]
     public void Should_ReturnConflictWithError_When_TournamentToUpdateIsNotOpen()
     {
         var notification = new Notification();
-        notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
+        notification.AddError("Solo se puede modificar un torneo abierto.", NotificationErrorKind.Conflict);
         _tournamentService.Setup(s => s.UpdateTournament(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateTournamentRequest>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
@@ -461,7 +461,7 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Only an open tournament can be modified." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Solo se puede modificar un torneo abierto." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -744,7 +744,7 @@ public class TournamentsControllerTests
     public void Should_ReturnNotFoundWithError_When_TournamentToCancelDoesNotExist()
     {
         var notification = new Notification();
-        notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+        notification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
         _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()))
             .Returns(((Tournament?)null, notification));
         using var app = CreateApplication();
@@ -761,14 +761,14 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Tournament was not found." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "No se encontró el torneo." }, response.Errors.ToArray());
     }
 
     [TestMethod]
     public void Should_ReturnConflictWithError_When_TournamentToCancelIsFinishedOrCancelled()
     {
         var notification = new Notification();
-        notification.AddError("Only an open, in progress or suspended tournament can be cancelled.",
+        notification.AddError("Solo se puede cancelar un torneo abierto, en curso o suspendido.",
             NotificationErrorKind.Conflict);
         _tournamentService.Setup(s => s.CancelTournament(It.IsAny<Guid>(), It.IsAny<Guid>()))
             .Returns(((Tournament?)null, notification));
@@ -786,7 +786,7 @@ public class TournamentsControllerTests
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Only an open, in progress or suspended tournament can be cancelled." },
+        CollectionAssert.AreEqual(new[] { "Solo se puede cancelar un torneo abierto, en curso o suspendido." },
             response.Errors.ToArray());
     }
 

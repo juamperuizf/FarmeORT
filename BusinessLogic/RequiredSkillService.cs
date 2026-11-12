@@ -16,7 +16,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
         var tournament = tournamentRepository.GetById(tournamentId);
         if(tournament is null)
         {
-            return (null, NotFound("Tournament was not found."));
+            return (null, NotFound("No se encontró el torneo."));
         }
 
         if(tournament.Organizer.Id != actorId)
@@ -27,14 +27,14 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
         if(request.SkillId == Guid.Empty)
         {
             var invalid = new Notification();
-            invalid.AddError("Skill id can't be empty.");
+            invalid.AddError("El id de la skill no puede estar vacío.");
             return (null, invalid);
         }
 
         var skill = skillRepository.GetById(request.SkillId);
         if(skill is null)
         {
-            return (null, NotFound("Skill was not found."));
+            return (null, NotFound("No se encontró la skill."));
         }
 
         var playersWithoutSkill = enrollmentRepository.GetAcceptedPlayersWithoutSkill(tournamentId,
@@ -55,7 +55,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
     private static Notification Forbidden()
     {
         var notification = new Notification();
-        notification.AddError("Only the tournament organizer can manage its required skills.",
+        notification.AddError("Solo el organizador del torneo puede gestionar sus skills obligatorias.",
             NotificationErrorKind.Forbidden);
         return notification;
     }
@@ -72,7 +72,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
         var tournament = tournamentRepository.GetById(tournamentId);
         if(tournament is null)
         {
-            return NotFound("Tournament was not found.");
+            return NotFound("No se encontró el torneo.");
         }
 
         if(tournament.Organizer.Id != actorId)
@@ -101,7 +101,7 @@ public class RequiredSkillService(ITournamentRepository tournamentRepository, IS
 
         if(tournament is null || !TournamentVisibility.For(isAuthenticated).Contains(tournament.Status))
         {
-            return (null, NotFound("Tournament was not found."));
+            return (null, NotFound("No se encontró el torneo."));
         }
 
         return (tournament.RequiredSkills, new Notification());

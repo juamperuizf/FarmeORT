@@ -18,25 +18,25 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         if(tournamentRepository.ExistsByCode(request.Code))
         {
-            notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
+            notification.AddError("El código ya está registrado.", NotificationErrorKind.Conflict);
         }
 
         var organizer = userRepository.GetById(request.OrganizerId);
         if(organizer is null)
         {
-            notification.AddError("Organizer must reference an existing user.");
+            notification.AddError("El organizador debe ser un usuario existente.");
             return (null, notification);
         }
 
         if(request.EloRuleId is null)
         {
-            notification.AddError("Elo rule is required.");
+            notification.AddError("La regla de ELO es obligatoria.");
             return (null, notification);
         }
 
         if(eloRuleRepository.GetById(request.EloRuleId.Value) is null)
         {
-            notification.AddError("Elo rule must reference an existing rule.");
+            notification.AddError("La regla de ELO debe ser una regla existente.");
             return (null, notification);
         }
 
@@ -78,7 +78,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
 
         if(tournament is null || !visibleStatuses.Contains(tournament.Status))
         {
-            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
@@ -93,7 +93,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         if(tournament is null)
         {
             var missingNotification = new Notification();
-            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            missingNotification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
             return (null, missingNotification);
         }
 
@@ -102,14 +102,14 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         if(organizer is null)
         {
             var organizerNotification = new Notification();
-            organizerNotification.AddError("Organizer must reference an existing user.");
+            organizerNotification.AddError("El organizador debe ser un usuario existente.");
             return (null, organizerNotification);
         }
 
         if(request.EloRuleId is not null && eloRuleRepository.GetById(request.EloRuleId.Value) is null)
         {
             var ruleNotification = new Notification();
-            ruleNotification.AddError("Elo rule must reference an existing rule.");
+            ruleNotification.AddError("La regla de ELO debe ser una regla existente.");
             return (null, ruleNotification);
         }
 
@@ -139,7 +139,7 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         if(tournament is null)
         {
             var missingNotification = new Notification();
-            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            missingNotification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
             return (null, missingNotification);
         }
 
@@ -164,14 +164,14 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         if(tournament is null)
         {
             var missingNotification = new Notification();
-            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            missingNotification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
             return (null, missingNotification);
         }
 
         if(tournament.Organizer.Id != actorId)
         {
             var forbiddenNotification = new Notification();
-            forbiddenNotification.AddError("Only the tournament organizer can finish this tournament.",
+            forbiddenNotification.AddError("Solo el organizador del torneo puede finalizar este torneo.",
                 NotificationErrorKind.Forbidden);
             return (null, forbiddenNotification);
         }
@@ -195,13 +195,13 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
     public (Tournament? Tournament, Notification Notification) SuspendTournament(Guid actorId, Guid id,
         string? reason)
     {
-        return ChangeStatusAsOrganizer(actorId, id, "suspend", tournament => tournament.Suspend(reason),
+        return ChangeStatusAsOrganizer(actorId, id, "suspender", tournament => tournament.Suspend(reason),
             tournament => $"Tournament suspended. Reason: {tournament.SuspensionReason}");
     }
 
     public (Tournament? Tournament, Notification Notification) ResumeTournament(Guid actorId, Guid id)
     {
-        return ChangeStatusAsOrganizer(actorId, id, "resume", tournament => tournament.Resume(),
+        return ChangeStatusAsOrganizer(actorId, id, "reanudar", tournament => tournament.Resume(),
             _ => "Tournament resumed.");
     }
 
@@ -212,14 +212,14 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
         if(tournament is null)
         {
             var missingNotification = new Notification();
-            missingNotification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            missingNotification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
             return (null, missingNotification);
         }
 
         if(tournament.Organizer.Id != actorId)
         {
             var forbiddenNotification = new Notification();
-            forbiddenNotification.AddError($"Only the tournament organizer can {action} this tournament.",
+            forbiddenNotification.AddError($"Solo el organizador del torneo puede {action} este torneo.",
                 NotificationErrorKind.Forbidden);
             return (null, forbiddenNotification);
         }

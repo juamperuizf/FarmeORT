@@ -48,14 +48,14 @@ public class JsonImporter : ISkillImporter
 
             if(document.RootElement.ValueKind != JsonValueKind.Array)
             {
-                throw new ImportSourceException("The JSON document must be an array of skills.");
+                throw new ImportSourceException("El documento JSON debe ser un arreglo de skills.");
             }
 
             return document.RootElement.EnumerateArray().Select(element => element.Clone()).ToList();
         }
         catch(JsonException exception)
         {
-            throw new ImportSourceException("The file is not valid JSON.", exception);
+            throw new ImportSourceException("El archivo no es un JSON válido.", exception);
         }
     }
 
@@ -67,7 +67,7 @@ public class JsonImporter : ISkillImporter
         }
         catch(SystemException exception)
         {
-            throw new ImportSourceException($"The file '{path}' could not be read.", exception);
+            throw new ImportSourceException($"No se pudo leer el archivo '{path}'.", exception);
         }
     }
 
@@ -75,7 +75,7 @@ public class JsonImporter : ISkillImporter
     {
         if(record.ValueKind != JsonValueKind.Object)
         {
-            problems.Add("The record must be a JSON object.");
+            problems.Add("El registro debe ser un objeto JSON.");
             return null;
         }
 
@@ -97,7 +97,7 @@ public class JsonImporter : ISkillImporter
             return value.GetString();
         }
 
-        problems.Add($"Field '{field}' is missing or is not text.");
+        problems.Add($"El campo '{field}' falta o no es texto.");
         return null;
     }
 
@@ -109,7 +109,7 @@ public class JsonImporter : ISkillImporter
             return number;
         }
 
-        problems.Add($"Field '{field}' is missing or is not a whole number.");
+        problems.Add($"El campo '{field}' falta o no es un número entero.");
         return null;
     }
 }

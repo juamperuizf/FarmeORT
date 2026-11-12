@@ -36,7 +36,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         if(actorId == id)
         {
             var forbidden = new Notification();
-            forbidden.AddError("An administrator cannot modify their own user.", NotificationErrorKind.Forbidden);
+            forbidden.AddError("Un administrador no puede modificar su propio usuario.", NotificationErrorKind.Forbidden);
             return (null, forbidden);
         }
 
@@ -44,7 +44,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         if(user is null)
         {
             var notFound = new Notification();
-            notFound.AddError("User was not found.", NotificationErrorKind.NotFound);
+            notFound.AddError("No se encontró el usuario.", NotificationErrorKind.NotFound);
             return (null, notFound);
         }
 
@@ -56,12 +56,12 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         var conflicts = new Notification();
         if(userRepository.ExistsByEmail(request.Email, id))
         {
-            conflicts.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+            conflicts.AddError("El correo electrónico ya está registrado.", NotificationErrorKind.Conflict);
         }
 
         if(userRepository.ExistsByNickname(request.Nickname, id))
         {
-            conflicts.AddError("Nickname is already registered.", NotificationErrorKind.Conflict);
+            conflicts.AddError("El nickname ya está registrado.", NotificationErrorKind.Conflict);
         }
 
         if(conflicts.HasErrors)
@@ -95,7 +95,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         if(actorId == id)
         {
             var forbidden = new Notification();
-            forbidden.AddError("An administrator cannot delete their own user.", NotificationErrorKind.Forbidden);
+            forbidden.AddError("Un administrador no puede eliminar su propio usuario.", NotificationErrorKind.Forbidden);
             return forbidden;
         }
 
@@ -103,7 +103,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         if(user is null)
         {
             var notFound = new Notification();
-            notFound.AddError("User was not found.", NotificationErrorKind.NotFound);
+            notFound.AddError("No se encontró el usuario.", NotificationErrorKind.NotFound);
             return notFound;
         }
 
@@ -148,7 +148,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
         var notification = new Notification();
         if(user is null)
         {
-            notification.AddError("User was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró el usuario.", NotificationErrorKind.NotFound);
         }
 
         return (user, notification);
@@ -178,7 +178,7 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
     private static Notification InvalidRole()
     {
         var notification = new Notification();
-        notification.AddError("Role is not valid.");
+        notification.AddError("El rol no es válido.");
         return notification;
     }
 
@@ -191,12 +191,12 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
 
         if(userRepository.ExistsByEmail(email))
         {
-            notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+            notification.AddError("El correo electrónico ya está registrado.", NotificationErrorKind.Conflict);
         }
 
         if(userRepository.ExistsByNickname(nickname))
         {
-            notification.AddError("Nickname is already registered.", NotificationErrorKind.Conflict);
+            notification.AddError("El nickname ya está registrado.", NotificationErrorKind.Conflict);
         }
 
         var passwordHash = notification.HasErrors ? string.Empty : passwordHasher.Hash(password);
@@ -219,33 +219,33 @@ public class UserService(IUserRepository userRepository, IPasswordHasher passwor
     {
         if(string.IsNullOrEmpty(password))
         {
-            notification.AddError("Password can't be null or empty.");
+            notification.AddError("La contraseña no puede ser nula ni vacía.");
             return;
         }
 
         if(password.Length < MinimumPasswordLength || password.Length > MaximumPasswordLength)
         {
-            notification.AddError("Password needs to be between 15 and 25 characters.");
+            notification.AddError("La contraseña debe tener entre 15 y 25 caracteres.");
         }
 
         if(!password.Any(char.IsUpper))
         {
-            notification.AddError("Password needs at least one uppercase letter.");
+            notification.AddError("La contraseña debe tener al menos una letra mayúscula.");
         }
 
         if(!password.Any(char.IsLower))
         {
-            notification.AddError("Password needs at least one lowercase letter.");
+            notification.AddError("La contraseña debe tener al menos una letra minúscula.");
         }
 
         if(!password.Any(char.IsDigit))
         {
-            notification.AddError("Password needs at least one number.");
+            notification.AddError("La contraseña debe tener al menos un número.");
         }
 
         if(password.All(char.IsLetterOrDigit))
         {
-            notification.AddError("Password needs at least one symbol.");
+            notification.AddError("La contraseña debe tener al menos un símbolo.");
         }
     }
 }

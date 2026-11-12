@@ -71,6 +71,6 @@ public class PlayerSkillTest
 
         Assert.IsNull(declaration);
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
-        StringAssert.Contains(notification.Errors[0].Message, "inactive");
+        StringAssert.Contains(notification.Errors[0].Message, "inactiva");
     }
 }

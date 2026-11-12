@@ -10,7 +10,7 @@ public class ExceptionFilter(ILogger<ExceptionFilter> logger) : IExceptionFilter
     {
         logger.LogError("Unexpected MVC exception of type {ExceptionType}.", context.Exception.GetType().Name);
 
-        context.Result = new ObjectResult(new ErrorResponse(["An unexpected error occurred."]))
+        context.Result = new ObjectResult(new ErrorResponse(["Ocurrió un error inesperado."]))
         {
             StatusCode = StatusCodes.Status500InternalServerError,
         };

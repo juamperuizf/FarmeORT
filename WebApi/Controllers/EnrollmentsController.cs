@@ -32,7 +32,7 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
     {
         if(request.Status != nameof(EnrollmentStatus.Cancelled))
         {
-            return BadRequest(new ErrorResponse(["Status must be Cancelled."]));
+            return BadRequest(new ErrorResponse(["El estado debe ser Cancelled."]));
         }
 
         var playerId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

@@ -86,7 +86,7 @@ public class SkillsControllerTests
     public void Should_ReturnConflict_When_SkillCodeAlreadyExists()
     {
         var notification = new Notification();
-        notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
+        notification.AddError("El código ya está registrado.", NotificationErrorKind.Conflict);
         _skillService.Setup(s => s.CreateSkill(It.IsAny<Guid>(), It.IsAny<CreateSkillRequest>()))
             .Returns(((Skill?)null, notification));
         using var app = CreateApplication();
@@ -103,7 +103,7 @@ public class SkillsControllerTests
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Code is already registered." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "El código ya está registrado." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -193,7 +193,7 @@ public class SkillsControllerTests
     {
         var id = Guid.NewGuid();
         var notification = new Notification();
-        notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+        notification.AddError("No se encontró la skill.", NotificationErrorKind.NotFound);
         _skillService.Setup(s => s.GetSkill(id)).Returns(((Skill?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -206,7 +206,7 @@ public class SkillsControllerTests
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Skill was not found." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "No se encontró la skill." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -334,7 +334,7 @@ public class SkillsControllerTests
     public void Should_ReturnBadRequest_When_SkillServiceReturnsNotificationOnUpdate()
     {
         var notification = new Notification();
-        notification.AddError("Difficulty needs to be between 1 and 5.");
+        notification.AddError("La dificultad debe estar entre 1 y 5.");
         _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
             .Returns(((Skill?)null, notification));
         using var app = CreateApplication();
@@ -351,14 +351,14 @@ public class SkillsControllerTests
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Difficulty needs to be between 1 and 5." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "La dificultad debe estar entre 1 y 5." }, response.Errors.ToArray());
     }
 
     [TestMethod]
     public void Should_ReturnNotFoundWithError_When_SkillToUpdateDoesNotExist()
     {
         var notification = new Notification();
-        notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+        notification.AddError("No se encontró la skill.", NotificationErrorKind.NotFound);
         _skillService.Setup(s => s.UpdateSkill(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateSkillRequest>()))
             .Returns(((Skill?)null, notification));
         using var app = CreateApplication();
@@ -375,7 +375,7 @@ public class SkillsControllerTests
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Skill was not found." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "No se encontró la skill." }, response.Errors.ToArray());
     }
 
     [TestMethod]

@@ -83,18 +83,18 @@ public class Skill
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Code can't be null or empty.");
+            notification.AddError("El código no puede ser nulo ni vacío.");
             return;
         }
 
         if(value.Length < 5 || value.Length > 20)
         {
-            notification.AddError("Code needs to be between 5 and 20 characters.");
+            notification.AddError("El código debe tener entre 5 y 20 caracteres.");
         }
 
         if(!value.All(char.IsLetterOrDigit))
         {
-            notification.AddError("Code has to be alphanumeric and without spaces.");
+            notification.AddError("El código debe ser alfanumérico y no puede contener espacios.");
         }
     }
 
@@ -102,13 +102,13 @@ public class Skill
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Name can't be null or empty.");
+            notification.AddError("El nombre no puede ser nulo ni vacío.");
             return;
         }
 
         if(value.Length < 3 || value.Length > 40)
         {
-            notification.AddError("Name needs to be between 3 and 40 characters.");
+            notification.AddError("El nombre debe tener entre 3 y 40 caracteres.");
         }
     }
 
@@ -116,13 +116,13 @@ public class Skill
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Description can't be null or empty.");
+            notification.AddError("La descripción no puede ser nula ni vacía.");
             return;
         }
 
         if(value.Length < 20 || value.Length > 300)
         {
-            notification.AddError("Description needs to be between 20 and 300 characters.");
+            notification.AddError("La descripción debe tener entre 20 y 300 caracteres.");
         }
     }
 
@@ -130,7 +130,7 @@ public class Skill
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Category can't be null or empty.");
+            notification.AddError("La categoría no puede ser nula ni vacía.");
         }
     }
 
@@ -138,7 +138,7 @@ public class Skill
     {
         if(value < 1 || value > 5)
         {
-            notification.AddError("Difficulty needs to be between 1 and 5.");
+            notification.AddError("La dificultad debe estar entre 1 y 5.");
         }
     }
 }

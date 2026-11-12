@@ -94,7 +94,7 @@ public class Tournament
         var notification = new Notification();
         if(Status != TournamentStatus.Finished && Status != TournamentStatus.Cancelled)
         {
-            notification.AddError($"The user is the organizer of tournament '{Name}'.",
+            notification.AddError($"El usuario es el organizador del torneo '{Name}'.",
                 NotificationErrorKind.Conflict);
         }
 
@@ -131,29 +131,29 @@ public class Tournament
 
         if(Status != TournamentStatus.Open)
         {
-            notification.AddError("Required skills can only be modified while the tournament is open.",
+            notification.AddError("Las skills obligatorias solo se pueden modificar mientras el torneo está abierto.",
                 NotificationErrorKind.Conflict);
         }
 
         if(!skill.IsActive)
         {
-            notification.AddError("Skill is inactive and cannot be required.", NotificationErrorKind.Conflict);
+            notification.AddError("La skill está inactiva y no se puede exigir como obligatoria.", NotificationErrorKind.Conflict);
         }
 
         if(_requiredSkills.Any(required => required.Id == skill.Id))
         {
-            notification.AddError("Skill is already required by the tournament.", NotificationErrorKind.Conflict);
+            notification.AddError("El torneo ya exige esta skill.", NotificationErrorKind.Conflict);
         }
 
         foreach(var player in playersWithoutSkill)
         {
-            notification.AddError($"Player '{player.Nickname}' does not have the skill declared.",
+            notification.AddError($"El jugador '{player.Nickname}' no tiene la skill declarada.",
                 NotificationErrorKind.Conflict);
         }
 
         if(_requiredSkills.Count >= MaximumRequiredSkills)
         {
-            notification.AddError("A tournament can have at most 2 required skills.", NotificationErrorKind.Conflict);
+            notification.AddError("Un torneo puede tener como máximo 2 skills obligatorias.", NotificationErrorKind.Conflict);
         }
 
         if(notification.HasErrors)
@@ -172,14 +172,14 @@ public class Tournament
 
         if(Status != TournamentStatus.Open)
         {
-            notification.AddError("Required skills can only be modified while the tournament is open.",
+            notification.AddError("Las skills obligatorias solo se pueden modificar mientras el torneo está abierto.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
 
         if(_requiredSkills.RemoveAll(required => required.Id == skillId) == 0)
         {
-            notification.AddError("Skill is not a required skill of the tournament.", NotificationErrorKind.NotFound);
+            notification.AddError("La skill no es una skill obligatoria del torneo.", NotificationErrorKind.NotFound);
         }
 
         return notification;
@@ -227,7 +227,7 @@ public class Tournament
         if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress
             && Status != TournamentStatus.Suspended)
         {
-            notification.AddError("Only an open, in progress or suspended tournament can be cancelled.",
+            notification.AddError("Solo se puede cancelar un torneo abierto, en curso o suspendido.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
@@ -254,19 +254,19 @@ public class Tournament
 
         if(Status != TournamentStatus.InProgress)
         {
-            notification.AddError("Only a tournament in progress can be finished.", NotificationErrorKind.Conflict);
+            notification.AddError("Solo se puede finalizar un torneo en curso.", NotificationErrorKind.Conflict);
             return notification;
         }
 
         if(HasUnresolvedBattles())
         {
-            notification.AddError("All battles must be resolved before finishing the tournament.",
+            notification.AddError("Todas las batallas deben estar resueltas antes de finalizar el torneo.",
                 NotificationErrorKind.Conflict);
         }
 
         if(acceptedEnrollments.Count != 1)
         {
-            notification.AddError("Exactly one non-eliminated player must remain to finish the tournament.",
+            notification.AddError("Debe quedar exactamente un jugador sin eliminar para finalizar el torneo.",
                 NotificationErrorKind.Conflict);
         }
 
@@ -287,7 +287,7 @@ public class Tournament
 
         if(Status != TournamentStatus.InProgress)
         {
-            notification.AddError("Only a tournament in progress can be suspended.", NotificationErrorKind.Conflict);
+            notification.AddError("Solo se puede suspender un torneo en curso.", NotificationErrorKind.Conflict);
             return notification;
         }
 
@@ -309,7 +309,7 @@ public class Tournament
 
         if(Status != TournamentStatus.Suspended)
         {
-            notification.AddError("Only a suspended tournament can be resumed.", NotificationErrorKind.Conflict);
+            notification.AddError("Solo se puede reanudar un torneo suspendido.", NotificationErrorKind.Conflict);
             return notification;
         }
 
@@ -328,35 +328,35 @@ public class Tournament
         var notification = new Notification();
         if(Status != TournamentStatus.Open && Status != TournamentStatus.InProgress)
         {
-            notification.AddError("Rounds can only be generated for an open or in progress tournament.",
+            notification.AddError("Solo se pueden generar rondas en un torneo abierto o en curso.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
 
         if(_rounds.Count == 0 && acceptedPlayers.Count != Capacity)
         {
-            notification.AddError("The first round requires exactly the tournament capacity of accepted players.",
+            notification.AddError("La primera ronda requiere exactamente tantos jugadores aceptados como el cupo del torneo.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
 
         if(HasUnresolvedBattles())
         {
-            notification.AddError("All battles from previous rounds must be resolved before generating another round.",
+            notification.AddError("Todas las batallas de las rondas anteriores deben estar resueltas antes de generar otra ronda.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
 
         if(acceptedPlayers.Count == 1)
         {
-            notification.AddError("Only one accepted player remains. Finish the tournament to register the champion.",
+            notification.AddError("Queda un solo jugador aceptado. Finalice el torneo para registrar al campeón.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
 
         if(acceptedPlayers.Count < 2 || acceptedPlayers.Count % 2 != 0)
         {
-            notification.AddError("A round requires an even number of at least two accepted players.",
+            notification.AddError("Una ronda requiere una cantidad par de al menos dos jugadores aceptados.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
@@ -364,7 +364,7 @@ public class Tournament
         if(acceptedPlayers.Any(player => player.Role != Role.Player)
             || acceptedPlayers.Select(player => player.Id).Distinct().Count() != acceptedPlayers.Count)
         {
-            notification.AddError("Round participants must be distinct players.", NotificationErrorKind.Conflict);
+            notification.AddError("Los participantes de una ronda deben ser jugadores distintos.", NotificationErrorKind.Conflict);
             return notification;
         }
 
@@ -375,18 +375,18 @@ public class Tournament
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Code can't be null or empty.");
+            notification.AddError("El código no puede ser nulo ni vacío.");
             return;
         }
 
         if(value.Length < 5 || value.Length > 20)
         {
-            notification.AddError("Code needs to be between 5 and 20 characters.");
+            notification.AddError("El código debe tener entre 5 y 20 caracteres.");
         }
 
         if(!value.All(char.IsLetterOrDigit))
         {
-            notification.AddError("Code has to be alphanumeric and without spaces.");
+            notification.AddError("El código debe ser alfanumérico y no puede contener espacios.");
         }
     }
 
@@ -394,13 +394,13 @@ public class Tournament
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Name can't be null or empty.");
+            notification.AddError("El nombre no puede ser nulo ni vacío.");
             return;
         }
 
         if(value.Length < 5 || value.Length > 60)
         {
-            notification.AddError("Name needs to be between 5 and 60 characters.");
+            notification.AddError("El nombre debe tener entre 5 y 60 caracteres.");
         }
     }
 
@@ -408,13 +408,13 @@ public class Tournament
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Description can't be null or empty.");
+            notification.AddError("La descripción no puede ser nula ni vacía.");
             return;
         }
 
         if(value.Length < 20 || value.Length > 500)
         {
-            notification.AddError("Description needs to be between 20 and 500 characters.");
+            notification.AddError("La descripción debe tener entre 20 y 500 caracteres.");
         }
     }
 
@@ -422,7 +422,7 @@ public class Tournament
     {
         if(startDate.Date < DateTime.Now.Date)
         {
-            notification.AddError("Start date can't be earlier than today.");
+            notification.AddError("La fecha de inicio no puede ser anterior a hoy.");
         }
 
         ValidateEndDate(startDate, endDate, notification);
@@ -432,7 +432,7 @@ public class Tournament
     {
         if(endDate <= startDate)
         {
-            notification.AddError("End date must be after start date.");
+            notification.AddError("La fecha de fin debe ser posterior a la fecha de inicio.");
         }
     }
 
@@ -442,7 +442,7 @@ public class Tournament
 
         if(!isPowerOfTwo || value < MinimumCapacity || value > MaximumCapacity)
         {
-            notification.AddError("Capacity must be a power of two between 4 and 64.");
+            notification.AddError("El cupo debe ser una potencia de dos entre 4 y 64.");
         }
     }
 
@@ -450,7 +450,7 @@ public class Tournament
     {
         if(eloRuleId == Guid.Empty)
         {
-            notification.AddError("Elo rule is required.");
+            notification.AddError("La regla de ELO es obligatoria.");
         }
     }
 
@@ -458,13 +458,13 @@ public class Tournament
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Suspension reason can't be null or empty.");
+            notification.AddError("El motivo de la suspensión no puede ser nulo ni vacío.");
             return;
         }
 
         if(value.Length < MinimumSuspensionReasonLength || value.Length > MaximumSuspensionReasonLength)
         {
-            notification.AddError("Suspension reason needs to be between 10 and 200 characters.");
+            notification.AddError("El motivo de la suspensión debe tener entre 10 y 200 caracteres.");
         }
     }
 
@@ -472,7 +472,7 @@ public class Tournament
     {
         if(status != TournamentStatus.Open)
         {
-            notification.AddError("Only an open tournament can be modified.", NotificationErrorKind.Conflict);
+            notification.AddError("Solo se puede modificar un torneo abierto.", NotificationErrorKind.Conflict);
         }
     }
 
@@ -480,7 +480,7 @@ public class Tournament
     {
         if(capacity < acceptedCount)
         {
-            notification.AddError("Capacity cannot be smaller than the number of accepted enrollments.",
+            notification.AddError("El cupo no puede ser menor que la cantidad de inscripciones aceptadas.",
                 NotificationErrorKind.Conflict);
         }
     }
@@ -489,7 +489,7 @@ public class Tournament
     {
         if(organizer.Role != Role.Organizer)
         {
-            notification.AddError("Organizer must have the Organizer role.");
+            notification.AddError("El organizador debe tener el rol Organizer.");
         }
     }
 }

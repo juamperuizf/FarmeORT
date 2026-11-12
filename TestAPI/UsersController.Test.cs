@@ -243,7 +243,7 @@ public class UsersControllerTests
     {
         var id = Guid.NewGuid();
         var notification = new Notification();
-        notification.AddError("User was not found.", NotificationErrorKind.NotFound);
+        notification.AddError("No se encontró el usuario.", NotificationErrorKind.NotFound);
         _userService.Setup(service => service.GetUser(id)).Returns(((User?)null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -257,7 +257,7 @@ public class UsersControllerTests
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(),
             JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "User was not found." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "No se encontró el usuario." }, response.Errors.ToArray());
     }
 
     [TestMethod]

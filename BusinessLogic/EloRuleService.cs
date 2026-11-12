@@ -19,7 +19,7 @@ public class EloRuleService(IEloRuleRepository eloRuleRepository) : IEloRuleServ
 
         if(eloRuleRepository.ExistsByName(rule!.Name))
         {
-            notification.AddError("Name is already registered.", NotificationErrorKind.Conflict);
+            notification.AddError("El nombre ya está registrado.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
@@ -39,7 +39,7 @@ public class EloRuleService(IEloRuleRepository eloRuleRepository) : IEloRuleServ
         var notification = new Notification();
         if(rule is null)
         {
-            notification.AddError("Elo rule was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró la regla de ELO.", NotificationErrorKind.NotFound);
         }
 
         return (rule, notification);
@@ -52,7 +52,7 @@ public class EloRuleService(IEloRuleRepository eloRuleRepository) : IEloRuleServ
         if(rule is null)
         {
             var missingNotification = new Notification();
-            missingNotification.AddError("Elo rule was not found.", NotificationErrorKind.NotFound);
+            missingNotification.AddError("No se encontró la regla de ELO.", NotificationErrorKind.NotFound);
             return (null, missingNotification);
         }
 
@@ -60,7 +60,7 @@ public class EloRuleService(IEloRuleRepository eloRuleRepository) : IEloRuleServ
         if(candidateName.Length > 0 && eloRuleRepository.ExistsByNameExcluding(candidateName, id))
         {
             var conflictNotification = new Notification();
-            conflictNotification.AddError("Name is already registered.", NotificationErrorKind.Conflict);
+            conflictNotification.AddError("El nombre ya está registrado.", NotificationErrorKind.Conflict);
             return (null, conflictNotification);
         }
 

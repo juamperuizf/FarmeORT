@@ -424,7 +424,7 @@ public class BattleServiceTests
         Assert.IsNull(response);
         var error = notification.Errors.Single();
         Assert.AreEqual(NotificationErrorKind.Forbidden, error.Kind);
-        Assert.AreEqual("The user cannot consult the battles of this tournament.", error.Message);
+        Assert.AreEqual("El usuario no puede consultar las batallas de este torneo.", error.Message);
         tournaments.Verify(repository => repository.GetById(tournament.Id), Times.Once);
         tournaments.VerifyNoOtherCalls();
         enrollments.Verify(repository => repository.GetAll(It.IsAny<EnrollmentFilter>()), Times.Never);
@@ -524,7 +524,7 @@ public class BattleServiceTests
         Assert.IsNull(detail);
         var error = notification.Errors.Single();
         Assert.AreEqual(NotificationErrorKind.Forbidden, error.Kind);
-        Assert.AreEqual("The user cannot consult the battles of this tournament.", error.Message);
+        Assert.AreEqual("El usuario no puede consultar las batallas de este torneo.", error.Message);
         battles.Verify(repository => repository.GetById(battle.Id), Times.Once);
         battles.VerifyNoOtherCalls();
         enrollments.VerifyNoOtherCalls();
@@ -716,7 +716,7 @@ public class BattleServiceTests
             battle.Id, new ResolveBattleRequest(battle.PlayerA.Id, "The opponent did not appear for the battle."));
 
         Assert.IsNull(response);
-        CollectionAssert.AreEqual(new[] { "The Elo rule of the tournament was not found." },
+        CollectionAssert.AreEqual(new[] { "No se encontró la regla de ELO del torneo." },
             notification.Errors.Select(error => error.Message).ToArray());
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
         _eloCalculator.Verify(calculator => calculator.Calculate(It.IsAny<User>(), It.IsAny<User>(),
@@ -772,7 +772,7 @@ public class BattleServiceTests
             new LaunchSkillRequest(skill.Id));
 
         Assert.IsNull(response);
-        Assert.AreEqual("Battles of a suspended tournament cannot be played.", notification.Errors.Single().Message);
+        Assert.AreEqual("Las batallas de un torneo suspendido no se pueden jugar.", notification.Errors.Single().Message);
         _battles.Verify(repository => repository.AddLaunch(It.IsAny<SkillLaunch>()), Times.Never);
     }
 

@@ -31,12 +31,12 @@ public class PlayerSkill
         var notification = new Notification();
         if(masteryLevel < 1 || masteryLevel > 5)
         {
-            notification.AddError("Mastery level needs to be between 1 and 5.");
+            notification.AddError("El nivel de dominio debe estar entre 1 y 5.");
         }
 
         if(!skill.IsActive)
         {
-            notification.AddError("Skill is inactive and cannot be declared.", NotificationErrorKind.Conflict);
+            notification.AddError("La skill está inactiva y no se puede declarar.", NotificationErrorKind.Conflict);
         }
 
         if(notification.HasErrors)

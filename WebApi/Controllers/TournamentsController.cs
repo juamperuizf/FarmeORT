@@ -82,7 +82,7 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
             nameof(TournamentStatus.Cancelled) => Cancel(id, role, actorId),
             nameof(TournamentStatus.Suspended) => Suspend(id, role, actorId, request.Reason),
             nameof(TournamentStatus.InProgress) => Resume(id, role, actorId),
-            _ => BadRequest(new ErrorResponse(["Status must be Cancelled, Finished, Suspended or InProgress."]))
+            _ => BadRequest(new ErrorResponse(["El estado debe ser Cancelled, Finished, Suspended o InProgress."]))
         };
     }
 

@@ -94,7 +94,7 @@ public class EloRuleServiceTests
         var (rule, notification) = service.CreateEloRule(new CreateEloRuleRequest("Intensiva", 48));
 
         Assert.IsNull(rule);
-        CollectionAssert.AreEqual(new[] { "Name is already registered." },
+        CollectionAssert.AreEqual(new[] { "El nombre ya está registrado." },
             notification.Errors.Select(error => error.Message).ToArray());
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
         _eloRuleRepository.Verify(r => r.Add(It.IsAny<EloRule>()), Times.Never);
@@ -110,7 +110,7 @@ public class EloRuleServiceTests
         var (rule, notification) = service.GetEloRule(id);
 
         Assert.IsNull(rule);
-        CollectionAssert.AreEqual(new[] { "Elo rule was not found." },
+        CollectionAssert.AreEqual(new[] { "No se encontró la regla de ELO." },
             notification.Errors.Select(error => error.Message).ToArray());
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors[0].Kind);
     }
@@ -140,7 +140,7 @@ public class EloRuleServiceTests
         var (result, notification) = service.UpdateEloRule(rule.Id, new UpdateEloRuleRequest(" Estandar ", 16));
 
         Assert.IsNull(result);
-        CollectionAssert.AreEqual(new[] { "Name is already registered." },
+        CollectionAssert.AreEqual(new[] { "El nombre ya está registrado." },
             notification.Errors.Select(error => error.Message).ToArray());
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors[0].Kind);
         Assert.AreEqual("Intensiva", rule.Name);

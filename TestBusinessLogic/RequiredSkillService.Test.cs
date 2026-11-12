@@ -170,7 +170,7 @@ public class RequiredSkillServiceTests
             new RequiredSkillRequest(skill.Id));
 
         Assert.IsNull(skills);
-        CollectionAssert.AreEqual(new[] { "Player 'brunop' does not have the skill declared." },
+        CollectionAssert.AreEqual(new[] { "El jugador 'brunop' no tiene la skill declarada." },
             notification.Errors.Select(error => error.Message).ToArray());
         _tournamentRepository.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }

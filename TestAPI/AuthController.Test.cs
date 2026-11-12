@@ -169,7 +169,7 @@ public class AuthControllerTests
         Assert.AreEqual("application/json", result.Content.Headers.ContentType?.MediaType);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "An unexpected error occurred." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "Ocurrió un error inesperado." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -202,7 +202,7 @@ public class AuthControllerTests
     public void Should_ReturnConflict_When_RegisterEmailAlreadyExists()
     {
         var notification = new Notification();
-        notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+        notification.AddError("El correo electrónico ya está registrado.", NotificationErrorKind.Conflict);
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
             .Returns(((User?)null, notification));
         using var app = CreateApplication();
@@ -218,14 +218,14 @@ public class AuthControllerTests
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Email is already registered." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "El correo electrónico ya está registrado." }, response.Errors.ToArray());
     }
 
     [TestMethod]
     public void Should_ReturnBadRequest_When_RegistrationHasValidationAndConflictErrors()
     {
         var notification = new Notification();
-        notification.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+        notification.AddError("El correo electrónico ya está registrado.", NotificationErrorKind.Conflict);
         notification.AddError("Password is too short.");
         _userService.Setup(s => s.RegisterUser(It.IsAny<RegisterUserRequest>()))
             .Returns(((User?)null, notification));
@@ -242,7 +242,7 @@ public class AuthControllerTests
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Email is already registered.", "Password is too short." },
+        CollectionAssert.AreEqual(new[] { "El correo electrónico ya está registrado.", "Password is too short." },
             response.Errors.ToArray());
     }
 
@@ -270,7 +270,7 @@ public class AuthControllerTests
     {
         var request = ValidRequest();
         var notification = new Notification();
-        notification.AddError("Password can't be null or empty.");
+        notification.AddError("La contraseña no puede ser nula ni vacía.");
         _userService.Setup(s => s.RegisterUser(request)).Returns(((User?)null, notification));
         var controller = CreateController();
 
@@ -279,7 +279,7 @@ public class AuthControllerTests
         Assert.IsNotNull(result);
         var response = result.Value as ErrorResponse;
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Password can't be null or empty." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "La contraseña no puede ser nula ni vacía." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -325,7 +325,7 @@ public class AuthControllerTests
     {
         var request = new LoginRequest(string.Empty, string.Empty);
         var notification = new Notification();
-        notification.AddError("Email can't be null or empty.");
+        notification.AddError("El correo electrónico no puede ser nulo ni vacío.");
         _authService.Setup(s => s.Login(request)).Returns(((LoginResponse?)null, notification));
         var controller = CreateController();
 
@@ -334,7 +334,7 @@ public class AuthControllerTests
         Assert.IsNotNull(result);
         var response = result.Value as ErrorResponse;
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Email can't be null or empty." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "El correo electrónico no puede ser nulo ni vacío." }, response.Errors.ToArray());
     }
 
     [TestMethod]
@@ -342,7 +342,7 @@ public class AuthControllerTests
     {
         var request = new LoginRequest("bruno@mail.com", "WrongPassword#123");
         var notification = new Notification();
-        notification.AddError("Invalid credentials.", NotificationErrorKind.AuthenticationFailed);
+        notification.AddError("Credenciales inválidas.", NotificationErrorKind.AuthenticationFailed);
         _authService.Setup(s => s.Login(request)).Returns(((LoginResponse?)null, notification));
         var controller = CreateController();
 

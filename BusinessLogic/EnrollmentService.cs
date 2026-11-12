@@ -15,13 +15,13 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
         var tournament = tournamentRepository.GetById(tournamentId);
         if(tournament is null)
         {
-            return (null, NotFound("Tournament was not found."));
+            return (null, NotFound("No se encontró el torneo."));
         }
 
         var player = userRepository.GetById(playerId);
         if(player is null)
         {
-            return (null, NotFound("Player was not found."));
+            return (null, NotFound("No se encontró el jugador."));
         }
 
         var hasAcceptedEnrollment = enrollmentRepository.ExistsAccepted(playerId, tournamentId);
@@ -43,13 +43,13 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
         var enrollment = enrollmentRepository.GetById(enrollmentId);
         if(enrollment is null)
         {
-            return (null, NotFound("Enrollment was not found."));
+            return (null, NotFound("No se encontró la inscripción."));
         }
 
         if(enrollment.Player.Id != playerId)
         {
             var forbidden = new Notification();
-            forbidden.AddError("Only the player who owns the enrollment can cancel it.",
+            forbidden.AddError("Solo el jugador dueño de la inscripción puede cancelarla.",
                 NotificationErrorKind.Forbidden);
             return (null, forbidden);
         }
@@ -70,7 +70,7 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
         if(actorRole != Role.Player && actorRole != Role.Organizer && actorRole != Role.Administrator)
         {
             var forbidden = new Notification();
-            forbidden.AddError("Role cannot consult enrollments.", NotificationErrorKind.Forbidden);
+            forbidden.AddError("El rol no puede consultar inscripciones.", NotificationErrorKind.Forbidden);
             return (null, forbidden);
         }
 
@@ -97,13 +97,13 @@ public class EnrollmentService(IUserRepository userRepository, ITournamentReposi
             }
             else
             {
-                notification.AddError("Enrollment status is invalid.");
+                notification.AddError("El estado de la inscripción no es válido.");
             }
         }
 
         if(query.DateFrom > query.DateTo)
         {
-            notification.AddError("Date from must not be after date to.");
+            notification.AddError("La fecha desde no puede ser posterior a la fecha hasta.");
         }
 
         return (status, notification);

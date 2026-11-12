@@ -20,13 +20,13 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         var battle = battleRepository.GetById(battleId);
         if(battle is null)
         {
-            notification.AddError("Battle was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró la batalla.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
         if(battle.Round.Tournament.Organizer.Id != actorId)
         {
-            notification.AddError("Only the tournament organizer can resolve this battle.",
+            notification.AddError("Solo el organizador del torneo puede resolver esta batalla.",
                 NotificationErrorKind.Forbidden);
             return (null, notification);
         }
@@ -43,7 +43,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             .SingleOrDefault(enrollment => enrollment.Player.Id == loser.Id);
         if(loserEnrollment is null)
         {
-            notification.AddError("The losing player has no accepted enrollment in this tournament.",
+            notification.AddError("El jugador perdedor no tiene una inscripción aceptada en este torneo.",
                 NotificationErrorKind.Conflict);
             return (null, notification);
         }
@@ -51,7 +51,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         var eloRule = eloRuleRepository.GetById(battle.Round.Tournament.EloRuleId);
         if(eloRule is null)
         {
-            notification.AddError("The Elo rule of the tournament was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró la regla de ELO del torneo.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
@@ -83,7 +83,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         var notification = new Notification();
         if(query.TournamentId is null || query.TournamentId == Guid.Empty)
         {
-            notification.AddError("Tournament id is required.");
+            notification.AddError("El id del torneo es obligatorio.");
             return (null, notification);
         }
 
@@ -96,7 +96,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         var tournament = tournamentRepository.GetById(query.TournamentId.Value);
         if(tournament is null)
         {
-            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
@@ -130,7 +130,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         var battle = battleRepository.GetById(battleId);
         if(battle is null)
         {
-            notification.AddError("Battle was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró la batalla.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
@@ -149,20 +149,20 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
         var battle = battleRepository.GetById(battleId);
         if(battle is null)
         {
-            notification.AddError("Battle was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró la batalla.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
         if(request.SkillId == Guid.Empty)
         {
-            notification.AddError("Skill id can't be empty.");
+            notification.AddError("El id de la skill no puede estar vacío.");
             return (null, notification);
         }
 
         var skill = skillRepository.GetById(request.SkillId);
         if(skill is null)
         {
-            notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró la skill.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
@@ -191,13 +191,13 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
             }
             else
             {
-                notification.AddError("Battle status is invalid.");
+                notification.AddError("El estado de la batalla no es válido.");
             }
         }
 
         if(query.Round < 1)
         {
-            notification.AddError("Round must be at least 1.");
+            notification.AddError("La ronda debe ser al menos 1.");
         }
 
         return (status, notification);
@@ -218,7 +218,7 @@ public class BattleService(IBattleRepository battleRepository, ISkillRepository 
     private static Notification CannotConsultBattles()
     {
         var notification = new Notification();
-        notification.AddError("The user cannot consult the battles of this tournament.",
+        notification.AddError("El usuario no puede consultar las batallas de este torneo.",
             NotificationErrorKind.Forbidden);
         return notification;
     }

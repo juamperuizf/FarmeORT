@@ -164,7 +164,7 @@ public class PlayerSkillsControllerTests
     public void Should_ReturnBadRequest_When_MasteryLevelIsInvalid()
     {
         var notification = new Notification();
-        notification.AddError("Mastery level needs to be between 1 and 5.");
+        notification.AddError("El nivel de dominio debe estar entre 1 y 5.");
         _playerSkillService.Setup(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()))
             .Returns(((PlayerSkill?)null, notification));
         using var app = CreateApplication();
@@ -180,14 +180,14 @@ public class PlayerSkillsControllerTests
         Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Mastery level needs to be between 1 and 5." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "El nivel de dominio debe estar entre 1 y 5." }, response.Errors.ToArray());
     }
 
     [TestMethod]
     public void Should_ReturnNotFound_When_DeclaringMissingSkill()
     {
         var notification = new Notification();
-        notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+        notification.AddError("No se encontró la skill.", NotificationErrorKind.NotFound);
         _playerSkillService.Setup(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()))
             .Returns(((PlayerSkill?)null, notification));
         using var app = CreateApplication();
@@ -203,14 +203,14 @@ public class PlayerSkillsControllerTests
         Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Skill was not found." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "No se encontró la skill." }, response.Errors.ToArray());
     }
 
     [TestMethod]
     public void Should_ReturnConflict_When_SkillIsAlreadyDeclared()
     {
         var notification = new Notification();
-        notification.AddError("Skill is already declared.", NotificationErrorKind.Conflict);
+        notification.AddError("La skill ya está declarada.", NotificationErrorKind.Conflict);
         _playerSkillService.Setup(s => s.DeclareSkill(It.IsAny<Guid>(), It.IsAny<PlayerSkillRequest>()))
             .Returns(((PlayerSkill?)null, notification));
         using var app = CreateApplication();
@@ -226,7 +226,7 @@ public class PlayerSkillsControllerTests
         Assert.AreEqual(HttpStatusCode.Conflict, result.StatusCode);
         var response = JsonSerializer.Deserialize<ErrorResponse>(result.Content.ReadAsStream(), JsonSerializerOptions.Web);
         Assert.IsNotNull(response);
-        CollectionAssert.AreEqual(new[] { "Skill is already declared." }, response.Errors.ToArray());
+        CollectionAssert.AreEqual(new[] { "La skill ya está declarada." }, response.Errors.ToArray());
     }
 
     [TestMethod]

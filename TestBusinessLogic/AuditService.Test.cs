@@ -58,9 +58,9 @@ public class AuditServiceTests
     }
 
     [TestMethod]
-    [DataRow(null, "Entity is required.")]
-    [DataRow("  ", "Entity is required.")]
-    [DataRow("Battle", "Entity must be Skill or Tournament.")]
+    [DataRow(null, "La entidad es obligatoria.")]
+    [DataRow("  ", "La entidad es obligatoria.")]
+    [DataRow("Battle", "La entidad debe ser Skill o Tournament.")]
     public void Should_RejectWithoutQuerying_When_EntityIsMissingOrUnknown(string? entity, string expected)
     {
         var (entries, notification) = CreateService().GetEntries(
@@ -83,7 +83,7 @@ public class AuditServiceTests
             new GetAuditLogsQuery("Tournament", entityId, From, To));
 
         Assert.IsNull(entries);
-        Assert.AreEqual("Entity id is required.", notification.Errors.Single().Message);
+        Assert.AreEqual("El id de la entidad es obligatorio.", notification.Errors.Single().Message);
         _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
     }
 
@@ -94,7 +94,7 @@ public class AuditServiceTests
             new GetAuditLogsQuery("Tournament", Guid.NewGuid(), null, null));
 
         Assert.IsNull(entries);
-        CollectionAssert.AreEqual(new[] { "From is required.", "To is required." },
+        CollectionAssert.AreEqual(new[] { "La fecha y hora desde es obligatoria.", "La fecha y hora hasta es obligatoria." },
             notification.Errors.Select(error => error.Message).ToArray());
         _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
     }
@@ -109,7 +109,7 @@ public class AuditServiceTests
 
         Assert.IsNull(entries);
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
-        Assert.AreEqual("From must be earlier than to.", notification.Errors.Single().Message);
+        Assert.AreEqual("La fecha y hora desde debe ser anterior a la fecha y hora hasta.", notification.Errors.Single().Message);
         _auditRepository.Verify(repository => repository.GetAll(It.IsAny<AuditFilter>()), Times.Never);
     }
 }

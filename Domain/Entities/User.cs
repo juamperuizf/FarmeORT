@@ -88,7 +88,7 @@ public class User
         var notification = new Notification();
         if(newElo < 100)
         {
-            notification.AddError("Elo cannot be below 100.");
+            notification.AddError("El ELO no puede ser menor que 100.");
             return notification;
         }
 
@@ -114,7 +114,7 @@ public class User
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Name can't be null or empty.");
+            notification.AddError("El nombre no puede ser nulo ni vacío.");
         }
     }
 
@@ -122,13 +122,13 @@ public class User
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Last name can't be null or empty.");
+            notification.AddError("El apellido no puede ser nulo ni vacío.");
             return;
         }
 
         if(value.Length < 3 || value.Length > 25)
         {
-            notification.AddError("Last name needs to be between 3 and 25 characters.");
+            notification.AddError("El apellido debe tener entre 3 y 25 caracteres.");
         }
     }
 
@@ -136,13 +136,13 @@ public class User
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Email can't be null or empty.");
+            notification.AddError("El correo electrónico no puede ser nulo ni vacío.");
             return;
         }
 
         if(!MailAddress.TryCreate(value, out _))
         {
-            notification.AddError("Email does not have a valid format.");
+            notification.AddError("El correo electrónico no tiene un formato válido.");
         }
     }
 
@@ -150,18 +150,18 @@ public class User
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Nickname can't be null or empty.");
+            notification.AddError("El nickname no puede ser nulo ni vacío.");
             return;
         }
 
         if(value.Length < 3 || value.Length > 20)
         {
-            notification.AddError("Nickname has to be between 3 and 20 characters.");
+            notification.AddError("El nickname debe tener entre 3 y 20 caracteres.");
         }
 
         if(!value.All(char.IsLetterOrDigit))
         {
-            notification.AddError("Nickname has to be alphanumeric and without spaces.");
+            notification.AddError("El nickname debe ser alfanumérico y no puede contener espacios.");
         }
     }
 
@@ -169,13 +169,13 @@ public class User
     {
         if(value == default)
         {
-            notification.AddError("Birthday can't be empty.");
+            notification.AddError("La fecha de nacimiento no puede estar vacía.");
             return;
         }
 
         if(GetAge(value) < MinimumAge)
         {
-            notification.AddError("User needs to be 13 or older.");
+            notification.AddError("El usuario debe tener 13 años o más.");
         }
     }
 

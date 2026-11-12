@@ -15,22 +15,22 @@ public class AuditService(IAuditRepository auditRepository) : IAuditService
         var entity = ParseEntity(query.Entity, notification);
         if(query.EntityId is null || query.EntityId == Guid.Empty)
         {
-            notification.AddError("Entity id is required.");
+            notification.AddError("El id de la entidad es obligatorio.");
         }
 
         if(query.From is null)
         {
-            notification.AddError("From is required.");
+            notification.AddError("La fecha y hora desde es obligatoria.");
         }
 
         if(query.To is null)
         {
-            notification.AddError("To is required.");
+            notification.AddError("La fecha y hora hasta es obligatoria.");
         }
 
         if(query.From >= query.To)
         {
-            notification.AddError("From must be earlier than to.");
+            notification.AddError("La fecha y hora desde debe ser anterior a la fecha y hora hasta.");
         }
 
         if(notification.HasErrors)
@@ -47,14 +47,14 @@ public class AuditService(IAuditRepository auditRepository) : IAuditService
     {
         if(string.IsNullOrWhiteSpace(value))
         {
-            notification.AddError("Entity is required.");
+            notification.AddError("La entidad es obligatoria.");
             return null;
         }
 
         if(!Enum.TryParse<AuditedEntity>(value.Trim(), true, out var entity)
            || !Enum.IsDefined(entity))
         {
-            notification.AddError("Entity must be Skill or Tournament.");
+            notification.AddError("La entidad debe ser Skill o Tournament.");
             return null;
         }
 

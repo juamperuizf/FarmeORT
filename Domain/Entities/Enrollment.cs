@@ -57,7 +57,7 @@ public class Enrollment
         var notification = new Notification();
         if(Tournament.Status != TournamentStatus.InProgress || Status != EnrollmentStatus.Accepted)
         {
-            notification.AddError("Only an accepted enrollment in a tournament in progress can be eliminated.",
+            notification.AddError("Solo se puede eliminar una inscripción aceptada de un torneo en curso.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
@@ -82,7 +82,7 @@ public class Enrollment
             && Tournament.Status != TournamentStatus.Cancelled
             && Tournament.RequiredSkills.Any(skill => skill.Id == skillId))
         {
-            notification.AddError($"Skill is required by tournament '{Tournament.Name}' while the enrollment is accepted.",
+            notification.AddError($"La skill es obligatoria en el torneo '{Tournament.Name}' mientras la inscripción esté aceptada.",
                 NotificationErrorKind.Conflict);
         }
 
@@ -96,7 +96,7 @@ public class Enrollment
             && Tournament.Status != TournamentStatus.Finished
             && Tournament.Status != TournamentStatus.Cancelled)
         {
-            notification.AddError($"The user has an accepted enrollment in tournament '{Tournament.Name}'.",
+            notification.AddError($"El usuario tiene una inscripción aceptada en el torneo '{Tournament.Name}'.",
                 NotificationErrorKind.Conflict);
         }
 
@@ -107,7 +107,7 @@ public class Enrollment
     {
         if(status != EnrollmentStatus.Accepted)
         {
-            notification.AddError("Only an accepted enrollment can be cancelled.", NotificationErrorKind.Conflict);
+            notification.AddError("Solo se puede cancelar una inscripción aceptada.", NotificationErrorKind.Conflict);
         }
     }
 
@@ -115,7 +115,7 @@ public class Enrollment
     {
         if(player.Role != Role.Player)
         {
-            notification.AddError("Only players can enroll in tournaments.", NotificationErrorKind.Forbidden);
+            notification.AddError("Solo los jugadores pueden inscribirse en torneos.", NotificationErrorKind.Forbidden);
         }
     }
 
@@ -123,7 +123,7 @@ public class Enrollment
     {
         if(tournament.Status != TournamentStatus.Open)
         {
-            notification.AddError("Enrollments can only be modified while the tournament is open.",
+            notification.AddError("Las inscripciones solo se pueden modificar mientras el torneo está abierto.",
                 NotificationErrorKind.Conflict);
         }
     }
@@ -132,7 +132,7 @@ public class Enrollment
     {
         if(hasAcceptedEnrollment)
         {
-            notification.AddError("Player already has an accepted enrollment in this tournament.",
+            notification.AddError("El jugador ya tiene una inscripción aceptada en este torneo.",
                 NotificationErrorKind.Conflict);
         }
     }
@@ -141,7 +141,7 @@ public class Enrollment
     {
         if(acceptedCount >= tournament.Capacity)
         {
-            notification.AddError("Tournament has reached its capacity.", NotificationErrorKind.Conflict);
+            notification.AddError("El torneo alcanzó su cupo.", NotificationErrorKind.Conflict);
         }
     }
 
@@ -151,7 +151,7 @@ public class Enrollment
         foreach(var skill in tournament.RequiredSkills.Where(required =>
                     declaredSkills.All(declared => declared.Id != required.Id)))
         {
-            notification.AddError($"Required skill '{skill.Name}' must be declared before enrolling.",
+            notification.AddError($"La skill obligatoria '{skill.Name}' debe estar declarada antes de inscribirse.",
                 NotificationErrorKind.Conflict);
         }
     }

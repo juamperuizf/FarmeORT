@@ -378,7 +378,7 @@ public class BattleTests
 
         Assert.IsNull(launch);
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Battles of a suspended tournament cannot be played.", notification.Errors.Single().Message);
+        Assert.AreEqual("Las batallas de un torneo suspendido no se pueden jugar.", notification.Errors.Single().Message);
         Assert.AreEqual(BattleStatus.Pending, battle.Status);
         Assert.AreSame(player, battle.CurrentPlayer);
         Assert.IsEmpty(battle.Launches);
@@ -394,7 +394,7 @@ public class BattleTests
         var notification = battle.Resolve(battle.PlayerA.Id, "Gano por mejor desempeno", 16, -16);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Battles of a suspended tournament cannot be played.", notification.Errors.Single().Message);
+        Assert.AreEqual("Las batallas de un torneo suspendido no se pueden jugar.", notification.Errors.Single().Message);
         Assert.AreEqual(BattleStatus.Pending, battle.Status);
         Assert.IsNull(battle.Winner);
         Assert.AreSame(currentPlayer, battle.CurrentPlayer);

@@ -21,12 +21,12 @@ public class AuthService(IUserRepository userRepository, IPasswordHasher passwor
 
         if(string.IsNullOrWhiteSpace(request.Email))
         {
-            notification.AddError("Email can't be null or empty.");
+            notification.AddError("El correo electrónico no puede ser nulo ni vacío.");
         }
 
         if(string.IsNullOrWhiteSpace(request.Password))
         {
-            notification.AddError("Password can't be null or empty.");
+            notification.AddError("La contraseña no puede ser nula ni vacía.");
         }
 
         if(notification.HasErrors)
@@ -37,7 +37,7 @@ public class AuthService(IUserRepository userRepository, IPasswordHasher passwor
         var user = userRepository.GetByEmail(request.Email);
         if(user is null || !passwordHasher.Verify(request.Password, user.PasswordHash))
         {
-            notification.AddError("Invalid credentials.", NotificationErrorKind.AuthenticationFailed);
+            notification.AddError("Credenciales inválidas.", NotificationErrorKind.AuthenticationFailed);
             return (null, notification);
         }
 

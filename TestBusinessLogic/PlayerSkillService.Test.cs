@@ -139,7 +139,7 @@ public class PlayerSkillServiceTests
 
         Assert.IsNull(declaration);
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
-        Assert.AreEqual("Skill id can't be empty.", notification.Errors[0].Message);
+        Assert.AreEqual("El id de la skill no puede estar vacío.", notification.Errors[0].Message);
         _skillRepository.Verify(r => r.GetById(It.IsAny<Guid>()), Times.Never);
         _playerSkillRepository.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Never);
     }

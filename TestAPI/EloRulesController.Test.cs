@@ -216,7 +216,7 @@ public class EloRulesControllerTests
     {
         var id = Guid.NewGuid();
         var notification = new Notification();
-        notification.AddError("Elo rule was not found.", NotificationErrorKind.NotFound);
+        notification.AddError("No se encontró la regla de ELO.", NotificationErrorKind.NotFound);
         _eloRuleService.Setup(s => s.GetEloRule(id)).Returns((null, notification));
         using var app = CreateApplication();
         app.Start();
@@ -232,7 +232,7 @@ public class EloRulesControllerTests
     public void Should_ReturnConflict_When_EloRuleNameAlreadyExists()
     {
         var notification = new Notification();
-        notification.AddError("Name is already registered.", NotificationErrorKind.Conflict);
+        notification.AddError("El nombre ya está registrado.", NotificationErrorKind.Conflict);
         _eloRuleService.Setup(s => s.CreateEloRule(It.IsAny<CreateEloRuleRequest>())).Returns((null, notification));
         using var app = CreateApplication();
         app.Start();

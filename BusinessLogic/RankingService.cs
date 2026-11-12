@@ -17,13 +17,13 @@ public class RankingService(IRankingRepository rankingRepository, ITournamentRep
         var top = query.Top ?? DefaultTop;
         if(top < 1)
         {
-            notification.AddError("Top must be at least 1.");
+            notification.AddError("El parámetro top debe ser al menos 1.");
             return (null, notification);
         }
 
         if(query.TournamentId is not null && tournamentRepository.GetById(query.TournamentId.Value) is null)
         {
-            notification.AddError("Tournament was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró el torneo.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 

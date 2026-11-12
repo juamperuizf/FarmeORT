@@ -33,7 +33,7 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
 
         if(skillRepository.ExistsByCode(skill!.Code))
         {
-            notification.AddError("Code is already registered.", NotificationErrorKind.Conflict);
+            notification.AddError("El código ya está registrado.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
@@ -56,7 +56,7 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
         var notification = new Notification();
         if(skill is null)
         {
-            notification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró la skill.", NotificationErrorKind.NotFound);
         }
 
         return (skill, notification);
@@ -69,7 +69,7 @@ public class SkillService(ISkillRepository skillRepository, IAuditTrail auditTra
         if(skill is null)
         {
             var missingNotification = new Notification();
-            missingNotification.AddError("Skill was not found.", NotificationErrorKind.NotFound);
+            missingNotification.AddError("No se encontró la skill.", NotificationErrorKind.NotFound);
             return (null, missingNotification);
         }
 

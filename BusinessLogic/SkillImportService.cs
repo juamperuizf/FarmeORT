@@ -22,7 +22,7 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
         if(importer is null)
         {
             var notification = new Notification();
-            notification.AddError("Importer was not found.", NotificationErrorKind.NotFound);
+            notification.AddError("No se encontró el importador.", NotificationErrorKind.NotFound);
             return (null, notification);
         }
 
@@ -33,7 +33,7 @@ public class SkillImportService(IImporterCatalog importerCatalog, ISkillService 
         if(missing.Count > 0)
         {
             var validation = new Notification();
-            missing.ForEach(parameter => validation.AddError($"Parameter '{parameter.Name}' is required."));
+            missing.ForEach(parameter => validation.AddError($"El parámetro '{parameter.Name}' es obligatorio."));
             return (null, validation);
         }
 

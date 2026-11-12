@@ -19,11 +19,11 @@ public class NotificationTests
     {
         var notification = new Notification();
 
-        notification.AddError("Name can't be null or empty.");
+        notification.AddError("El nombre no puede ser nulo ni vacío.");
 
         Assert.IsTrue(notification.HasErrors);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Name can't be null or empty.", notification.Errors[0].Message);
+        Assert.AreEqual("El nombre no puede ser nulo ni vacío.", notification.Errors[0].Message);
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors[0].Kind);
     }
 
@@ -32,8 +32,8 @@ public class NotificationTests
     {
         var notification = new Notification();
 
-        notification.AddError("Name can't be null or empty.");
-        notification.AddError("Email does not have a valid format.");
+        notification.AddError("El nombre no puede ser nulo ni vacío.");
+        notification.AddError("El correo electrónico no tiene un formato válido.");
 
         Assert.AreEqual(2, notification.Errors.Count);
     }
@@ -44,13 +44,13 @@ public class NotificationTests
         var notification = new Notification();
         notification.AddError("Password is too short.");
         var other = new Notification();
-        other.AddError("Email is already registered.", NotificationErrorKind.Conflict);
+        other.AddError("El correo electrónico ya está registrado.", NotificationErrorKind.Conflict);
 
         notification.Merge(other);
 
         Assert.AreEqual(2, notification.Errors.Count);
         Assert.IsTrue(notification.Errors.Any(error => error.Message == "Password is too short."));
-        Assert.IsTrue(notification.Errors.Any(error => error.Message == "Email is already registered."
+        Assert.IsTrue(notification.Errors.Any(error => error.Message == "El correo electrónico ya está registrado."
             && error.Kind == NotificationErrorKind.Conflict));
     }
 }

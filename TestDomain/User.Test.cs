@@ -89,7 +89,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Last name can't be null or empty.", notification.Errors[0].Message);
+        Assert.AreEqual("El apellido no puede ser nulo ni vacío.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -100,7 +100,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Email can't be null or empty.", notification.Errors[0].Message);
+        Assert.AreEqual("El correo electrónico no puede ser nulo ni vacío.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -111,7 +111,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Nickname can't be null or empty.", notification.Errors[0].Message);
+        Assert.AreEqual("El nickname no puede ser nulo ni vacío.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -122,7 +122,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Last name needs to be between 3 and 25 characters.", notification.Errors[0].Message);
+        Assert.AreEqual("El apellido debe tener entre 3 y 25 caracteres.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -133,7 +133,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Last name needs to be between 3 and 25 characters.", notification.Errors[0].Message);
+        Assert.AreEqual("El apellido debe tener entre 3 y 25 caracteres.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -227,7 +227,7 @@ public class UserTests
 
         Assert.IsNull(user);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Birthday can't be empty.", notification.Errors[0].Message);
+        Assert.AreEqual("La fecha de nacimiento no puede estar vacía.", notification.Errors[0].Message);
     }
 
     private static User CreateUser(Role role = Role.Player)

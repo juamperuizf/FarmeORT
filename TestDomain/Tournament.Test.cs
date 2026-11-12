@@ -78,7 +78,7 @@ public class TournamentTest
 
         Assert.IsNull(tournament);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Code can't be null or empty.", notification.Errors[0].Message);
+        Assert.AreEqual("El código no puede ser nulo ni vacío.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -202,7 +202,7 @@ public class TournamentTest
 
         Assert.IsNull(tournament);
         Assert.AreEqual(1, notification.Errors.Count);
-        Assert.AreEqual("Organizer must have the Organizer role.", notification.Errors[0].Message);
+        Assert.AreEqual("El organizador debe tener el rol Organizer.", notification.Errors[0].Message);
     }
 
     [TestMethod]
@@ -274,7 +274,7 @@ public class TournamentTest
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, CreateOrganizer(), 0);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Only an open tournament can be modified.", notification.Errors.Single().Message);
+        Assert.AreEqual("Solo se puede modificar un torneo abierto.", notification.Errors.Single().Message);
         Assert.AreEqual("Copa FarmeORT", tournament.Name);
         Assert.AreEqual(16, tournament.Capacity);
         Assert.AreEqual(organizer, tournament.Organizer);
@@ -315,7 +315,7 @@ public class TournamentTest
 
         var notification = UpdateWith(tournament, name: "Copa");
 
-        Assert.AreEqual("Name needs to be between 5 and 60 characters.", notification.Errors.Single().Message);
+        Assert.AreEqual("El nombre debe tener entre 5 y 60 caracteres.", notification.Errors.Single().Message);
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
         Assert.AreEqual("Copa FarmeORT", tournament.Name);
         Assert.AreEqual(16, tournament.Capacity);
@@ -328,7 +328,7 @@ public class TournamentTest
 
         var notification = UpdateWith(tournament, description: "Corta");
 
-        Assert.AreEqual("Description needs to be between 20 and 500 characters.",
+        Assert.AreEqual("La descripción debe tener entre 20 y 500 caracteres.",
             notification.Errors.Single().Message);
     }
 
@@ -340,7 +340,7 @@ public class TournamentTest
 
         var notification = UpdateWith(tournament, startDate: start, endDate: start);
 
-        Assert.AreEqual("End date must be after start date.", notification.Errors.Single().Message);
+        Assert.AreEqual("La fecha de fin debe ser posterior a la fecha de inicio.", notification.Errors.Single().Message);
     }
 
     [TestMethod]
@@ -353,7 +353,7 @@ public class TournamentTest
 
         var notification = UpdateWith(tournament, capacity: capacity);
 
-        Assert.AreEqual("Capacity must be a power of two between 4 and 64.", notification.Errors.Single().Message);
+        Assert.AreEqual("El cupo debe ser una potencia de dos entre 4 y 64.", notification.Errors.Single().Message);
     }
 
     [TestMethod]
@@ -366,7 +366,7 @@ public class TournamentTest
 
         var notification = UpdateWith(tournament, organizer: player);
 
-        Assert.AreEqual("Organizer must have the Organizer role.", notification.Errors.Single().Message);
+        Assert.AreEqual("El organizador debe tener el rol Organizer.", notification.Errors.Single().Message);
     }
 
     [TestMethod]
@@ -410,7 +410,7 @@ public class TournamentTest
         var notification = tournament.AddRequiredSkill(skill, []);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Skill is inactive and cannot be required.", notification.Errors.Single().Message);
+        Assert.AreEqual("La skill está inactiva y no se puede exigir como obligatoria.", notification.Errors.Single().Message);
         Assert.IsEmpty(tournament.RequiredSkills);
     }
 
@@ -426,7 +426,7 @@ public class TournamentTest
         var notification = tournament.AddRequiredSkill(CreateRequiredCandidate(), []);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Required skills can only be modified while the tournament is open.",
+        Assert.AreEqual("Las skills obligatorias solo se pueden modificar mientras el torneo está abierto.",
             notification.Errors.Single().Message);
         Assert.IsEmpty(tournament.RequiredSkills);
     }
@@ -441,7 +441,7 @@ public class TournamentTest
         var notification = tournament.AddRequiredSkill(skill, []);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Skill is already required by the tournament.", notification.Errors.Single().Message);
+        Assert.AreEqual("El torneo ya exige esta skill.", notification.Errors.Single().Message);
         Assert.HasCount(1, tournament.RequiredSkills);
     }
 
@@ -455,7 +455,7 @@ public class TournamentTest
         var notification = tournament.AddRequiredSkill(CreateRequiredCandidate("SKILLTHREE"), []);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("A tournament can have at most 2 required skills.", notification.Errors.Single().Message);
+        Assert.AreEqual("Un torneo puede tener como máximo 2 skills obligatorias.", notification.Errors.Single().Message);
         Assert.HasCount(2, tournament.RequiredSkills);
     }
 
@@ -475,8 +475,8 @@ public class TournamentTest
         CollectionAssert.AreEqual(
             new[]
             {
-                "Player 'brunop' does not have the skill declared.",
-                "Player 'carlal' does not have the skill declared.",
+                "El jugador 'brunop' no tiene la skill declarada.",
+                "El jugador 'carlal' no tiene la skill declarada.",
             },
             notification.Errors.Select(error => error.Message).ToArray());
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
@@ -522,7 +522,7 @@ public class TournamentTest
         var notification = tournament.RemoveRequiredSkill(Guid.NewGuid());
 
         Assert.AreEqual(NotificationErrorKind.NotFound, notification.Errors.Single().Kind);
-        Assert.AreEqual("Skill is not a required skill of the tournament.", notification.Errors.Single().Message);
+        Assert.AreEqual("La skill no es una skill obligatoria del torneo.", notification.Errors.Single().Message);
     }
 
     private static Enrollment CreateAcceptedEnrollment(Tournament tournament, string nickname)
@@ -603,7 +603,7 @@ public class TournamentTest
         var notification = tournament.Cancel([enrollment]);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Only an open, in progress or suspended tournament can be cancelled.",
+        Assert.AreEqual("Solo se puede cancelar un torneo abierto, en curso o suspendido.",
             notification.Errors.Single().Message);
         Assert.AreEqual(status, tournament.Status);
         Assert.AreEqual(EnrollmentStatus.Accepted, enrollment.Status);
@@ -690,7 +690,7 @@ public class TournamentTest
         var notification = tournament.Finish([enrollments[0]]);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Only a tournament in progress can be finished.", notification.Errors.Single().Message);
+        Assert.AreEqual("Solo se puede finalizar un torneo en curso.", notification.Errors.Single().Message);
         Assert.AreEqual(status, tournament.Status);
         Assert.IsNull(tournament.Champion);
     }
@@ -708,7 +708,7 @@ public class TournamentTest
         var notification = tournament.Finish([enrollments[0]]);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("All battles must be resolved before finishing the tournament.",
+        Assert.AreEqual("Todas las batallas deben estar resueltas antes de finalizar el torneo.",
             notification.Errors.Single().Message);
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.Champion);
@@ -729,7 +729,7 @@ public class TournamentTest
         var notification = tournament.Finish(enrollments.Take(acceptedCount).ToList());
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Exactly one non-eliminated player must remain to finish the tournament.",
+        Assert.AreEqual("Debe quedar exactamente un jugador sin eliminar para finalizar el torneo.",
             notification.Errors.Single().Message);
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.Champion);
@@ -815,9 +815,9 @@ public class TournamentTest
             DateTime.Now.AddDays(10), DateTime.Now.AddDays(30), 32, organizer, 0, Guid.Empty);
 
         Assert.IsNull(created);
-        CollectionAssert.AreEqual(new[] { "Elo rule is required." },
+        CollectionAssert.AreEqual(new[] { "La regla de ELO es obligatoria." },
             createNotification.Errors.Select(error => error.Message).ToArray());
-        CollectionAssert.AreEqual(new[] { "Elo rule is required." },
+        CollectionAssert.AreEqual(new[] { "La regla de ELO es obligatoria." },
             updateNotification.Errors.Select(error => error.Message).ToArray());
         Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
     }
@@ -837,7 +837,7 @@ public class TournamentTest
         var notification = tournament.Suspend(ValidSuspensionReason);
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Only a tournament in progress can be suspended.", notification.Errors.Single().Message);
+        Assert.AreEqual("Solo se puede suspender un torneo en curso.", notification.Errors.Single().Message);
         Assert.AreEqual(status, tournament.Status);
         Assert.IsNull(tournament.SuspensionReason);
     }
@@ -853,7 +853,7 @@ public class TournamentTest
         var notification = tournament.Suspend(reason);
 
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
-        Assert.AreEqual("Suspension reason can't be null or empty.", notification.Errors.Single().Message);
+        Assert.AreEqual("El motivo de la suspensión no puede ser nulo ni vacío.", notification.Errors.Single().Message);
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.SuspensionReason);
     }
@@ -868,7 +868,7 @@ public class TournamentTest
         var notification = tournament.Suspend(new string('a', length));
 
         Assert.AreEqual(NotificationErrorKind.Validation, notification.Errors.Single().Kind);
-        Assert.AreEqual("Suspension reason needs to be between 10 and 200 characters.",
+        Assert.AreEqual("El motivo de la suspensión debe tener entre 10 y 200 caracteres.",
             notification.Errors.Single().Message);
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.SuspensionReason);
@@ -914,7 +914,7 @@ public class TournamentTest
         var notification = tournament.Resume();
 
         Assert.AreEqual(NotificationErrorKind.Conflict, notification.Errors.Single().Kind);
-        Assert.AreEqual("Only a suspended tournament can be resumed.", notification.Errors.Single().Message);
+        Assert.AreEqual("Solo se puede reanudar un torneo suspendido.", notification.Errors.Single().Message);
         Assert.AreEqual(status, tournament.Status);
     }
 

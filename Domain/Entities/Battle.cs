@@ -6,7 +6,7 @@ namespace Domain.Entities;
 
 public class Battle
 {
-    private const string SuspendedTournamentMessage = "Battles of a suspended tournament cannot be played.";
+    private const string SuspendedTournamentMessage = "Las batallas de un torneo suspendido no se pueden jugar.";
 
     private readonly List<SkillLaunch> _launches = [];
 
@@ -79,20 +79,20 @@ public class Battle
 
         if(Status != BattleStatus.Pending && Status != BattleStatus.Arbitration)
         {
-            notification.AddError("Only a pending or arbitration battle can be resolved.",
+            notification.AddError("Solo se puede resolver una batalla pendiente o en arbitraje.",
                 NotificationErrorKind.Conflict);
             return notification;
         }
 
         if(winnerPlayerId != PlayerA.Id && winnerPlayerId != PlayerB.Id)
         {
-            notification.AddError("Winner must participate in the battle.");
+            notification.AddError("El ganador debe participar en la batalla.");
         }
 
         var trimmedComment = comment?.Trim();
         if(string.IsNullOrEmpty(trimmedComment) || trimmedComment.Length < 10 || trimmedComment.Length > 500)
         {
-            notification.AddError("Comment must contain between 10 and 500 characters.");
+            notification.AddError("El comentario debe tener entre 10 y 500 caracteres.");
         }
 
         return notification;
@@ -110,32 +110,32 @@ public class Battle
 
         if(Status != BattleStatus.Pending)
         {
-            notification.AddError("Skills can only be launched in a pending battle.", NotificationErrorKind.Conflict);
+            notification.AddError("Solo se pueden lanzar skills en una batalla pendiente.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
         var player = PlayerA.Id == actorId ? PlayerA : PlayerB.Id == actorId ? PlayerB : null;
         if(player is null)
         {
-            notification.AddError("Only a battle participant can launch a skill.", NotificationErrorKind.Forbidden);
+            notification.AddError("Solo un participante de la batalla puede lanzar una skill.", NotificationErrorKind.Forbidden);
             return (null, notification);
         }
 
         if(CurrentPlayer?.Id != actorId)
         {
-            notification.AddError("It is not this player's turn.", NotificationErrorKind.Conflict);
+            notification.AddError("No es el turno de este jugador.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
         if(declaration is null || declaration.PlayerId != actorId || declaration.SkillId != skill.Id)
         {
-            notification.AddError("Skill is not declared by this player.", NotificationErrorKind.Conflict);
+            notification.AddError("El jugador no tiene declarada esta skill.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
         if(_launches.Any(launch => launch.Player.Id == actorId && launch.Skill.Id == skill.Id))
         {
-            notification.AddError("Skill was already launched by this player in the battle.", NotificationErrorKind.Conflict);
+            notification.AddError("El jugador ya lanzó esta skill en la batalla.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
@@ -145,7 +145,7 @@ public class Battle
         if(remainingRequiredSkills == remainingTurns &&
            !Round.Tournament.RequiredSkills.Any(requiredSkill => requiredSkill.Id == skill.Id))
         {
-            notification.AddError("Remaining turns must be used for required skills.", NotificationErrorKind.Conflict);
+            notification.AddError("Los turnos restantes deben usarse para las skills obligatorias.", NotificationErrorKind.Conflict);
             return (null, notification);
         }
 
@@ -169,7 +169,7 @@ public class Battle
         var notification = new Notification();
         if(IsUnresolved)
         {
-            notification.AddError($"The user has an unresolved battle in tournament '{Round.Tournament.Name}'.",
+            notification.AddError($"El usuario tiene una batalla sin resolver en el torneo '{Round.Tournament.Name}'.",
                 NotificationErrorKind.Conflict);
         }
 
