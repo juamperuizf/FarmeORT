@@ -56,6 +56,10 @@ export class RankingComponent {
     ),
   );
 
+  protected get scopeTitle(): string {
+    return this.query.value.tournamentId ? 'Clasificación del torneo' : 'Clasificación global';
+  }
+
   protected search(form: NgForm): void {
     if (form.valid) {
       this.query.next({ top: this.top, tournamentId: this.tournamentId || undefined });

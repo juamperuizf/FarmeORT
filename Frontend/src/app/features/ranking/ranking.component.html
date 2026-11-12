@@ -57,7 +57,7 @@
 
   @if (state$ | async; as state) {
     <div class="ranking__results-heading" aria-live="polite">
-      <h2 class="ranking__results-title">Clasificación global</h2>
+      <h2 class="ranking__results-title">{{ scopeTitle }}</h2>
       @if (!state.loading && !state.error) {
         <span class="ranking__count"
           >{{ state.data.length }} {{ state.data.length === 1 ? 'jugador' : 'jugadores' }}</span
