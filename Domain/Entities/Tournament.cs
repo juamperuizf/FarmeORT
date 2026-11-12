@@ -347,6 +347,13 @@ public class Tournament
             return notification;
         }
 
+        if(acceptedPlayers.Count == 1)
+        {
+            notification.AddError("Only one accepted player remains. Finish the tournament to register the champion.",
+                NotificationErrorKind.Conflict);
+            return notification;
+        }
+
         if(acceptedPlayers.Count < 2 || acceptedPlayers.Count % 2 != 0)
         {
             notification.AddError("A round requires an even number of at least two accepted players.",
