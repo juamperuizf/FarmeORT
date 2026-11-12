@@ -40844,7 +40844,7 @@
                   "});",
                   "",
                   "pm.test(\"Informa el motivo del rechazo\", function () {",
-                  "    pm.expect(pm.response.json().errors).to.include(\"La regla de ELO es obligatoria.\");",
+                  "    pm.expect(pm.response.json().errors).to.include(\"La regla de ELO debe ser una regla existente.\");",
                   "});"
                 ]
               }
