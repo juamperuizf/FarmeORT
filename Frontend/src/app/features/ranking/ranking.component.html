@@ -41,6 +41,17 @@
         <mat-error>Ingresá un número entero mayor o igual a 1.</mat-error>
       }
     </mat-form-field>
+    <mat-form-field appearance="outline" class="ranking__tournament-filter">
+      <mat-label>Torneo</mat-label>
+      <mat-select name="tournamentId" [(ngModel)]="tournamentId">
+        <mat-option value="">Ranking global</mat-option>
+        @for (tournament of tournaments$ | async; track tournament.id) {
+          <mat-option [value]="tournament.id"
+            >{{ tournament.code }} · {{ tournament.name }}</mat-option
+          >
+        }
+      </mat-select>
+    </mat-form-field>
     <button mat-flat-button type="submit" [disabled]="filters.invalid">Actualizar ranking</button>
   </form>
 

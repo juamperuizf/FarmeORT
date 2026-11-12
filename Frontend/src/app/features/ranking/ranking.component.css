@@ -52,6 +52,11 @@
   width: 250px;
 }
 
+.ranking__tournament-filter {
+  width: 320px;
+  max-width: 100%;
+}
+
 .ranking__filters button {
   margin-top: 8px;
 }

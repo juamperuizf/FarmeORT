@@ -9,11 +9,13 @@ import { RankingEntryResponse } from '../models/ranking-entry.model';
 export class RankingApiService {
   private readonly http = inject(HttpClient);
 
-  getAll(top: number): Observable<RankingEntryResponse[]> {
+  getAll(top: number, tournamentId?: string): Observable<RankingEntryResponse[]> {
+    let params = new HttpParams().set('top', top);
+    if (tournamentId) {
+      params = params.set('tournamentId', tournamentId);
+    }
     return this.http
-      .get<RankingEntryResponse[]>(`${environment.apiUrl}/ranking`, {
-        params: new HttpParams().set('top', top),
-      })
+      .get<RankingEntryResponse[]>(`${environment.apiUrl}/ranking`, { params })
       .pipe(retryTransientRead());
   }
 }
