@@ -140,7 +140,7 @@ public class RankingRepositoryTests
         context.Database.EnsureCreated();
         var organizer = CreateUser("organizer", 1200, Role.Organizer);
         var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a ranking",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer, EloRule.StandardId).Tournament!;
         var players = CreatePlayers("player", 1300, 1250, 1200, 1150);
         var enrollments = players.Select(player => Enrollment.Create(player, tournament, DateTime.UtcNow,
             false, tournament.Enrollments.Count, []).Enrollment!).ToList();
@@ -162,7 +162,7 @@ public class RankingRepositoryTests
     {
         var organizer = CreateUser($"{code.ToLowerInvariant()}organizer", 1200, Role.Organizer);
         var tournament = Tournament.Create(code, "Copa FarmeORT", "Tournament description for a ranking",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer, EloRule.StandardId).Tournament!;
         var enrollments = players.Select(player => Enrollment.Create(player, tournament, DateTime.UtcNow,
             false, tournament.Enrollments.Count, []).Enrollment!).ToList();
         var selector = new Mock<IRandomPlayerSelector>();

@@ -103,7 +103,7 @@ public class Tournament
 
     public static (Tournament? Tournament, Notification Notification) Create(string code, string name,
         string description, DateTime startDate, DateTime endDate, int capacity, User organizer,
-        Guid? eloRuleId = null)
+        Guid eloRuleId)
     {
         var notification = new Notification();
 
@@ -121,7 +121,7 @@ public class Tournament
         }
 
         var tournament = new Tournament(code, name, description, startDate, endDate, capacity, organizer);
-        tournament.EloRuleId = eloRuleId ?? EloRule.StandardId;
+        tournament.EloRuleId = eloRuleId;
         return (tournament, notification);
     }
 

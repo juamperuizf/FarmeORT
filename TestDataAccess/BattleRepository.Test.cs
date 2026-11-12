@@ -262,7 +262,7 @@ public class BattleRepositoryTests
         bool starts)
     {
         var tournament = Tournament.Create(code, $"Tournament {code}", "Tournament for the battle turns test",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer, EloRule.StandardId).Tournament;
         Assert.IsNotNull(tournament);
         List<User> players = [player, .. Enumerable.Range(1, 3).Select(i => CreateUser($"{code}{i}", Role.Player))];
         foreach(var participant in players)
@@ -294,7 +294,7 @@ public class BattleRepositoryTests
     {
         var organizer = CreateUser($"{prefix}organizer", Role.Organizer);
         var tournament = Tournament.Create(code, "Copa FarmeORT", "Tournament description for a battle",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer, EloRule.StandardId).Tournament!;
         var players = Enumerable.Range(1, 4).Select(number => CreateUser($"{prefix}player{number}", Role.Player))
             .ToList();
         var enrollments = players.Select(player => Enrollment.Create(player, tournament, DateTime.UtcNow,
@@ -392,7 +392,7 @@ public class BattleRepositoryTests
     {
         var organizer = CreateUser("organizer", Role.Organizer);
         var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a battle",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer, EloRule.StandardId).Tournament!;
         var skill = Skill.Create("SKILL1", "Skill One", "Skill description longer than twenty characters",
             "Meme", 3).Skill!;
         var players = Enumerable.Range(1, 4).Select(number => CreateUser($"player{number}", Role.Player)).ToList();
