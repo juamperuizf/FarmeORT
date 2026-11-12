@@ -583,6 +583,22 @@ public class TournamentServiceTests
     }
 
     [TestMethod]
+    public void Should_ReturnErrorAndNotPersist_When_RuleIsMissingOnCreate()
+    {
+        var organizer = CreateOrganizer();
+        _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        var request = new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer.Id);
+
+        var (tournament, notification) = CreateService().CreateTournament(Guid.NewGuid(), request);
+
+        Assert.IsNull(tournament);
+        CollectionAssert.AreEqual(new[] { "Elo rule is required." },
+            notification.Errors.Select(error => error.Message).ToArray());
+        _tournamentRepository.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
     public void Should_UpdateTournamentRule_When_RequestGivesExistingRule()
     {
         AllowAnyAuditRecord();
