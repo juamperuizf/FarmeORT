@@ -66,6 +66,9 @@ export interface ChangeTournamentStatusRequest {
 export interface TournamentQuery {
   name?: string;
   status?: TournamentStatus;
+  dateFrom?: string;
+  dateTo?: string;
+  requiredSkillId?: string;
 }
 
 export interface CreateTournamentRequest {

@@ -25,6 +25,15 @@ export class TournamentsApiService {
     if (query.status) {
       params = params.set('status', query.status);
     }
+    if (query.dateFrom) {
+      params = params.set('dateFrom', query.dateFrom);
+    }
+    if (query.dateTo) {
+      params = params.set('dateTo', query.dateTo);
+    }
+    if (query.requiredSkillId) {
+      params = params.set('requiredSkillId', query.requiredSkillId);
+    }
     return this.http
       .get<TournamentResponse[]>(`${environment.apiUrl}/tournaments`, { params })
       .pipe(retryTransientRead());
