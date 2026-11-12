@@ -65,9 +65,14 @@ export class TournamentsComponent {
   protected readonly filterError = signal<string | null>(null);
   protected readonly statusLabels = tournamentStatusLabels;
 
-  protected readonly skills$: Observable<SkillResponse[]> = this.skillsApi
-    .getAll({})
-    .pipe(catchError(() => of([])));
+  // The skill catalog requires a session, so visitors do not get this filter.
+  protected readonly canFilterBySkill$ = this.sessions.session$.pipe(map((session) => !!session));
+
+  protected readonly skills$: Observable<SkillResponse[]> = this.sessions.session$.pipe(
+    switchMap((session) =>
+      session ? this.skillsApi.getAll({}).pipe(catchError(() => of([]))) : of([]),
+    ),
+  );
 
   protected readonly isAdministrator$ = this.sessions.session$.pipe(
     map((session) => session?.role === UserRole.Administrator),
