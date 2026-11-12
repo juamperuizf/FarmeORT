@@ -39,8 +39,30 @@
         <mat-option value="Finished">Finalizado</mat-option>
       </mat-select>
     </mat-form-field>
+    @if (canFilterBySkill$ | async) {
+      <mat-form-field appearance="outline" class="tournaments__skill-filter">
+        <mat-label>Skill obligatoria</mat-label>
+        <mat-select name="requiredSkillId" [(ngModel)]="requiredSkillId">
+          <mat-option value="">Cualquier skill</mat-option>
+          @for (skill of skills$ | async; track skill.id) {
+            <mat-option [value]="skill.id">{{ skill.code }} · {{ skill.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline" class="tournaments__date-filter">
+      <mat-label>Inicia desde</mat-label>
+      <input matInput type="date" name="dateFrom" [(ngModel)]="dateFrom" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="tournaments__date-filter">
+      <mat-label>Inicia hasta</mat-label>
+      <input matInput type="date" name="dateTo" [(ngModel)]="dateTo" />
+    </mat-form-field>
     <button mat-flat-button type="submit">Buscar</button>
     <button mat-button type="button" (click)="clear()">Limpiar</button>
+    @if (filterError(); as message) {
+      <p class="tournaments__filter-error" role="alert">{{ message }}</p>
+    }
   </form>
 
   @if (state$ | async; as state) {
@@ -56,7 +78,7 @@
       <app-query-status
         [loading]="state.loading"
         [error]="state.error"
-        emptyMessage="No encontramos torneos con esos filtros. Probá con otro nombre o estado."
+        emptyMessage="No encontramos torneos con esos filtros. Probá con otros filtros."
         (retry)="retry()"
       />
     } @else {
