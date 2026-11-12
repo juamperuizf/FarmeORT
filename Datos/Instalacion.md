@@ -1,17 +1,17 @@
 # Instalación, datos de prueba y colección de Postman
 
-Guía para instalar y probar **FarmeORT - Batallas de Aura** (Obligatorio 1, Diseño de Aplicaciones 2).
+Guía para instalar y probar **FarmeORT - Batallas de Aura** (Obligatorio 2, Diseño de Aplicaciones 2).
 
 ## 1. Contenido de esta carpeta
 
 | Archivo | Descripción |
 | --- | --- |
-| `FarmeOrt_BaseVacia.sql` | Crea la base `FarmeOrt` con todo el esquema y el administrador por defecto. Sin otros datos. |
-| `FarmeOrt_BaseConDatosDePrueba.sql` | Igual que el anterior y además carga un escenario de demostración (usuarios, skills, torneos en todos los estados, batallas y ranking). |
+| `FarmeOrt_BaseVacia.sql` | Crea la base `FarmeOrt` con todo el esquema, el administrador por defecto y la regla de ELO *Estándar* (K = 32). Sin otros datos. |
+| `FarmeOrt_BaseConDatosDePrueba.sql` | Igual que el anterior y además carga un escenario de demostración (usuarios, reglas de ELO, skills, torneos en todos los estados, batallas, ranking y auditoría). |
 | `FarmeOrt.postman_collection.json` | Colección de Postman con todos los endpoints de la API y sus pruebas automáticas. |
 | `Instalacion.md` | Esta guía. |
 
-Los dos scripts SQL son **idempotentes**: se pueden ejecutar más de una vez. Hay que elegir **uno** de los dos.
+Los dos scripts SQL son **idempotentes**: se pueden ejecutar más de una vez. Hay que elegir **uno** de los dos. Están guardados en UTF-8 con BOM (el nombre de la regla *Estándar* lleva tilde); SQL Server Management Studio, Azure Data Studio y `sqlcmd` lo reconocen sin configuración adicional.
 
 ## 2. Requisitos
 
@@ -34,6 +34,8 @@ sqlcmd -S localhost -U sa -P "<contraseña>" -C -b -i Datos/FarmeOrt_BaseVacia.s
 
 Para empezar de nuevo se elimina la base (`DROP DATABASE FarmeOrt;`) y se vuelve a ejecutar el script elegido.
 
+Si ya existe una base creada con los scripts de la primera entrega, `FarmeOrt_BaseVacia.sql` la actualiza: agrega las reglas de ELO, la suspensión de torneos y la auditoría, y asigna la regla *Estándar* a los torneos existentes. Para cargar el escenario nuevo de `FarmeOrt_BaseConDatosDePrueba.sql` hay que eliminar antes esa base, porque el script no vuelve a insertar datos cuando los usuarios de prueba ya existen.
+
 Si no hay un SQL Server instalado, se puede levantar uno con Docker:
 
 ```bash
@@ -48,7 +50,7 @@ Con la cadena de conexión configurada (sección 4), desde la raíz del reposito
 dotnet ef database update --project DataAccess --startup-project WebApi
 ```
 
-Crea el esquema completo y el administrador por defecto, igual que `FarmeOrt_BaseVacia.sql`.
+Crea el esquema completo, el administrador por defecto y la regla *Estándar*, igual que `FarmeOrt_BaseVacia.sql`.
 
 ## 4. Configuración de la API
 
@@ -122,22 +124,29 @@ La base **con datos de prueba** agrega estos usuarios, todos con la contraseña 
 
 ### Escenario cargado en `FarmeOrt_BaseConDatosDePrueba.sql`
 
+El escenario se generó usando la propia API, así que el ELO, el ranking y la auditoría los calculó la aplicación.
+
 | Torneo | Estado | Contenido |
 | --- | --- | --- |
-| `COPAPRIMAVERA` | Abierto | 5 inscripciones aceptadas y 1 cancelada; exige la skill *Llama de Aura*. |
-| `RELAMPAGO01` | En curso | Ronda 1: una batalla en arbitraje y otra resuelta; exige la skill *Rayo Sonico*. |
+| `LIGAAURA` | En curso | 8 jugadores, regla *Competitiva*, exige *Rayo Sonico*. Fue suspendido y reanudado. Ronda 1: una batalla resuelta por arbitraje, otra por abandono, una en arbitraje (la puede fallar `valesuarez`) y una pendiente en la que le toca lanzar a `luciaf`. |
+| `RELAMPAGO01` | Suspendido | 4 jugadores, exige *Llama de Aura*, con su motivo de suspensión. Una batalla resuelta y otra pendiente, que no cuenta como turno mientras el torneo siga suspendido. Lo puede reanudar `martintech`. |
 | `FUNDADORES26` | Finalizado | Dos rondas completas; campeón `mateog`. |
 | `INVIERNO2026` | Cancelado | Con inscripciones canceladas. |
-| `VERANO2026` | Abierto | Sin inscripciones. |
+| `COPAPRIMAVERA` | Abierto | Regla cambiada de *Estándar* a *Amistosa*; exige *Llama de Aura*; 5 inscripciones aceptadas y 1 cancelada. |
+| `VERANO2027` | Abierto | Regla *Exhibicion* (K = 0), sin inscripciones. |
 
-Hay 7 skills (una de ellas inactiva, *Antigua Senda*) con sus declaraciones por jugador, y el ranking sale de las batallas resueltas.
+Reglas de ELO: *Estándar* (K = 32), *Competitiva* (K = 48), *Amistosa* (K = 16) y *Exhibicion* (K = 0).
+
+Hay 10 skills (una de ellas inactiva, *Antigua Senda*), con sus declaraciones por jugador. *Viento Cortante* y *Muro de Piedra* se crearon con el importador `json` y *Eco Sombrio* con el importador `xml`.
+
+La auditoría registra las altas, modificaciones y cambios de estado de esas skills y torneos. Los registros tienen la fecha y hora en que se generó el escenario (11/11/2026). Para verlos en la pantalla de auditoría hay que elegir un rango que incluya ese día, porque la pantalla propone por defecto los últimos 7 días.
 
 ## 7. Colección de Postman
 
 1. En Postman: **Import** y elegir `FarmeOrt.postman_collection.json`.
 2. Levantar la API (sección 5) con la base ya creada.
 3. Si la API no escucha en `http://localhost:5076`, cambiar únicamente la variable de colección **`baseUrl`** (pestaña *Variables* de la colección).
-4. Ejecutar la colección completa con el **Collection Runner**, en el orden en que está (21 carpetas, 650 requests, más de 1200 verificaciones).
+4. Ejecutar la colección completa con el **Collection Runner**, en el orden en que está (24 carpetas, 727 requests, más de 1300 verificaciones).
 
 Cómo está parametrizada:
 
@@ -148,7 +157,7 @@ Cómo está parametrizada:
 Detalles a tener en cuenta:
 
 - La primera carpeta genera un identificador único por corrida (`runId`) con el que se nombran los usuarios, skills y torneos que crea la colección. Por eso **no depende de los datos de prueba**: funciona igual sobre la base vacía y sobre la base con datos, y se puede ejecutar varias veces seguidas sobre la misma base.
-- Las carpetas siguen las funcionalidades de la letra (1.1 a 1.10 y 2.1 a 2.6). Las marcadas con (\*) (1.5 Inscripción, 1.8 Lanzar una skill, 1.9 Fallar una batalla, 2.2 Catálogo de skills y 2.5 Generar rondas y finalizar el torneo) incluyen casos elaborados: valores inválidos y límites, tipos de datos erróneos, vacíos, nulos, campos omitidos o redundantes, body vacío `{}`, JSON mal formado, Content-Type no soportado y reglas de negocio (altas duplicadas, bajas de elementos inexistentes, estados incorrectos, permisos por rol).
+- Las carpetas siguen las funcionalidades de la letra (1.1 a 1.10 y 2.1 a 2.9). Las marcadas con (\*) (1.5 Inscripción, 1.8 Lanzar una skill, 1.9 Fallar una batalla, 2.2 Catálogo de skills y 2.5 Generar rondas y finalizar el torneo) incluyen casos elaborados: valores inválidos y límites, tipos de datos erróneos, vacíos, nulos, campos omitidos o redundantes, body vacío `{}`, JSON mal formado, Content-Type no soportado y reglas de negocio (altas duplicadas, bajas de elementos inexistentes, estados incorrectos, permisos por rol).
 - Los tokens vencen a los 60 minutos. Si se ejecuta una request suelta después de ese tiempo, repetir el login correspondiente (o volver a correr la colección completa).
 - Cada request incluye sus propias pruebas (`pm.test`): al correr la colección todas deben figurar como superadas.
 
