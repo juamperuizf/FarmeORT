@@ -47,7 +47,7 @@ Reiniciar la API después de cambiar su configuración. Las credenciales SQL y l
 En una terminal situada en la raíz del repositorio, iniciar la API:
 
 ```powershell
-dotnet run --project WebApi --launch-profile http
+dotnet run --project src/WebApi --launch-profile http
 ```
 
 En otra terminal, situada en `Frontend`, iniciar Angular:

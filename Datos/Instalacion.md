@@ -47,14 +47,14 @@ docker run -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="<contraseña segura>" -p 1433:
 Con la cadena de conexión configurada (sección 4), desde la raíz del repositorio:
 
 ```bash
-dotnet ef database update --project DataAccess --startup-project WebApi
+dotnet ef database update --project src/DataAccess --startup-project src/WebApi
 ```
 
 Crea el esquema completo, el administrador por defecto y la regla *Estándar*, igual que `FarmeOrt_BaseVacia.sql`.
 
 ## 4. Configuración de la API
 
-`WebApi/appsettings.json` trae la cadena de conexión y la clave JWT **vacías** a propósito: los valores reales no se versionan. Se configuran con variables de entorno (o con un `appsettings.Development.json` local, que Git ignora).
+`src/WebApi/appsettings.json` trae la cadena de conexión y la clave JWT **vacías** a propósito: los valores reales no se versionan. Se configuran con variables de entorno (o con un `appsettings.Development.json` local, que Git ignora).
 
 PowerShell:
 
@@ -70,7 +70,9 @@ export ConnectionStrings__FarmeOrt="Server=localhost,1433;Database=FarmeOrt;User
 export Jwt__Key="<clave secreta de al menos 32 caracteres>"
 ```
 
-Alternativa con archivo local `WebApi/appsettings.Development.json` (ignorado por Git):
+Si ya tenías un archivo local en `WebApi/appsettings.Development.json`, movelo a `src/WebApi/appsettings.Development.json`.
+
+Alternativa con archivo local `src/WebApi/appsettings.Development.json` (ignorado por Git):
 
 ```json
 {
@@ -88,7 +90,7 @@ Desde la raíz del repositorio:
 ```bash
 dotnet build -c Release
 dotnet test
-dotnet run --project WebApi --launch-profile http
+dotnet run --project src/WebApi --launch-profile http
 ```
 
 La API queda disponible en `http://localhost:5076` (perfil `https`: `https://localhost:7020`, requiere `dotnet dev-certs https --trust`).
@@ -198,7 +200,7 @@ Requisitos: el [runtime de ASP.NET Core 10](https://dotnet.microsoft.com/downloa
 Para volver a generar la carpeta a partir del código, desde la raíz del repositorio:
 
 ```powershell
-dotnet publish WebApi/WebApi.csproj -c Release -r win-x64 --no-self-contained -p:SatelliteResourceLanguages=en -o "Aplicación"
+dotnet publish src/WebApi/WebApi.csproj -c Release -r win-x64 --no-self-contained -p:SatelliteResourceLanguages=en -o "Aplicación"
 ```
 
 El archivo `appsettings.Development.json` (configuración local, ignorado por Git) no debe incluirse en esa carpeta.
