@@ -45,7 +45,7 @@ public class TournamentsControllerTests
         Assert.IsNotNull(organizer);
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
             "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), capacity,
-            organizer);
+            organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         return tournament;
     }
@@ -1286,7 +1286,7 @@ public class FinishTournamentTests
         var (organizer, _) = User.Create("Ana", "Gomez", "organizer@mail.com", "organizer",
             "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer!);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer!, EloRule.StandardId);
         var enrollments = Enumerable.Range(0, 4).Select(number =>
             Enrollment.Create(User.Create("Ana", "Gomez", $"player{number}@mail.com", $"player{number}",
                 "hashed-value", new DateOnly(1990, 1, 1), Role.Player).User!, tournament!, DateTime.UtcNow, false,

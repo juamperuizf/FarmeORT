@@ -23,7 +23,7 @@ public class TournamentServiceTests
     private static CreateTournamentRequest ValidRequest(Guid organizerId)
     {
         return new CreateTournamentRequest("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizerId);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizerId, EloRule.StandardId);
     }
 
     private static User CreateOrganizer()
@@ -40,6 +40,12 @@ public class TournamentServiceTests
             _eloRuleRepository.Object, _auditTrail.Object);
     }
 
+    private void AllowStandardRule()
+    {
+        var (rule, _) = EloRule.Create(EloRule.StandardName, EloRule.StandardKFactor);
+        _eloRuleRepository.Setup(r => r.GetById(EloRule.StandardId)).Returns(rule);
+    }
+
     private void AllowAnyAuditRecord()
     {
         _auditTrail.Setup(audit => audit.Record(It.IsAny<AuditedEntity>(), It.IsAny<Guid>(), It.IsAny<string>(),
@@ -49,6 +55,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_CreateOpenTournament_When_DataIsValid()
     {
+        AllowStandardRule();
         AllowAnyAuditRecord();
         var organizer = CreateOrganizer();
         _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
@@ -66,6 +73,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_ReturnError_When_CodeIsAlreadyRegistered()
     {
+        AllowStandardRule();
         var organizer = CreateOrganizer();
         _userRepository.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
         _tournamentRepository.Setup(r => r.ExistsByCode("TORNEO1")).Returns(true);
@@ -95,6 +103,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_ReturnError_When_OrganizerDoesNotHaveOrganizerRole()
     {
+        AllowStandardRule();
         var (player, _) = User.Create("Bruno", "Perez", "bruno@mail.com", "brunop",
             "hashed-value", new DateOnly(2005, 3, 15), Role.Player);
         Assert.IsNotNull(player);
@@ -128,7 +137,7 @@ public class TournamentServiceTests
     {
         var organizer = CreateOrganizer();
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         _tournamentRepository.Setup(r => r.GetAll(It.IsAny<TournamentFilter>())).Returns([tournament]);
         var service = CreateService();
@@ -163,7 +172,7 @@ public class TournamentServiceTests
     {
         var organizer = CreateOrganizer();
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
         var service = CreateService();
@@ -190,7 +199,7 @@ public class TournamentServiceTests
     {
         var organizer = CreateOrganizer();
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
 
         // Tournament.Cancel() todavía no existe (llega en PR #13); se fuerza el estado por reflection
@@ -210,7 +219,7 @@ public class TournamentServiceTests
     {
         var organizer = CreateOrganizer();
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, TournamentStatus.Cancelled);
         _tournamentRepository.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
@@ -278,7 +287,7 @@ public class TournamentServiceTests
     {
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
             "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16,
-            organizer);
+            organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         return tournament;
     }
@@ -440,7 +449,7 @@ public class TournamentServiceTests
     private static Tournament CreateTournamentWithRound()
     {
         var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateOrganizer()).Tournament!;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateOrganizer(), EloRule.StandardId).Tournament!;
         var players = Enumerable.Range(1, 4).Select(number =>
             User.Create("Ana", "Gomez", $"player{number}@mail.com", $"player{number}",
                 "hashed-value", new DateOnly(1990, 1, 1), Role.Player).User!).ToList();
@@ -772,6 +781,7 @@ public class TournamentServiceTests
     [TestMethod]
     public void Should_RecordCreationByActorBeforeSaving_When_TournamentIsCreated()
     {
+        AllowStandardRule();
         var actorId = Guid.NewGuid();
         var organizer = CreateOrganizer();
         var calls = new List<string>();

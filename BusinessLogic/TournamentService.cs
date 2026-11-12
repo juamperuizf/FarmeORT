@@ -28,14 +28,21 @@ public class TournamentService(ITournamentRepository tournamentRepository, IUser
             return (null, notification);
         }
 
-        if(request.EloRuleId is not null && eloRuleRepository.GetById(request.EloRuleId.Value) is null)
+        if(request.EloRuleId is null)
+        {
+            notification.AddError("Elo rule is required.");
+            return (null, notification);
+        }
+
+        if(eloRuleRepository.GetById(request.EloRuleId.Value) is null)
         {
             notification.AddError("Elo rule must reference an existing rule.");
             return (null, notification);
         }
 
         var (tournament, domainNotification) = Tournament.Create(request.Code, request.Name,
-            request.Description, request.StartDate, request.EndDate, request.Capacity, organizer, request.EloRuleId);
+            request.Description, request.StartDate, request.EndDate, request.Capacity, organizer,
+            request.EloRuleId.Value);
 
         notification.Merge(domainNotification);
 

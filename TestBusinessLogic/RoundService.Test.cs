@@ -54,7 +54,7 @@ public class RoundServiceTests
             "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
         Assert.IsNotNull(organizer);
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         return tournament;
     }

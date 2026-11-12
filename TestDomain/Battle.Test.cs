@@ -335,7 +335,7 @@ public class BattleTests
     {
         var organizer = CreateUser("organizer", Role.Organizer);
         var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a battle",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer, EloRule.StandardId).Tournament!;
         foreach(var skill in requiredSkills)
         {
             Assert.IsFalse(tournament.AddRequiredSkill(skill, []).HasErrors);

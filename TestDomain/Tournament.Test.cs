@@ -30,7 +30,7 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament, notification) = Tournament.Create("TORNEO1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer, EloRule.StandardId);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(tournament);
@@ -45,7 +45,7 @@ public class TournamentTest
         var organizer = CreateOrganizer();
 
         var (tournament, notification) = Tournament.Create("TORNEO1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", DateTime.Now.Date, DateTime.Now.AddDays(14), 16, organizer);
+            "Torneo de prueba con descripcion valida", DateTime.Now.Date, DateTime.Now.AddDays(14), 16, organizer, EloRule.StandardId);
 
         Assert.IsFalse(notification.HasErrors);
         Assert.IsNotNull(tournament);
@@ -58,9 +58,9 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament1, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer, EloRule.StandardId);
         var (tournament2, _) = Tournament.Create("TORNEO2", "Copa FarmeORT dos",
-            "Otro torneo de prueba con descripcion valida", start, end, 16, organizer);
+            "Otro torneo de prueba con descripcion valida", start, end, 16, organizer, EloRule.StandardId);
 
         Assert.IsNotNull(tournament1);
         Assert.IsNotNull(tournament2);
@@ -74,7 +74,7 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament, notification) = Tournament.Create(string.Empty, "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.AreEqual(1, notification.Errors.Count);
@@ -88,7 +88,7 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament, notification) = Tournament.Create("AB", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -101,7 +101,7 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament, notification) = Tournament.Create("TORNEO123456789012345", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -114,7 +114,7 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament, notification) = Tournament.Create("TORNEO 1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -127,7 +127,7 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament, notification) = Tournament.Create("TORNEO1", "Copa",
-            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -140,7 +140,7 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament, notification) = Tournament.Create("TORNEO1", "Copa FarmeORT", "muy corta",
-            start, end, 16, organizer);
+            start, end, 16, organizer, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -153,7 +153,7 @@ public class TournamentTest
 
         var (tournament, notification) = Tournament.Create("TORNEO1", "Copa FarmeORT",
             "Torneo de prueba con descripcion valida", DateTime.Now.AddDays(-1), DateTime.Now.AddDays(21), 16,
-            organizer);
+            organizer, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -166,7 +166,7 @@ public class TournamentTest
         var start = DateTime.Now.AddDays(7);
 
         var (tournament, notification) = Tournament.Create("TORNEO1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, start, 16, organizer);
+            "Torneo de prueba con descripcion valida", start, start, 16, organizer, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -183,7 +183,7 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament, notification) = Tournament.Create("TORNEO1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, capacity, organizer);
+            "Torneo de prueba con descripcion valida", start, end, capacity, organizer, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.IsTrue(notification.HasErrors);
@@ -198,7 +198,7 @@ public class TournamentTest
         var (start, end) = ValidDates();
 
         var (tournament, notification) = Tournament.Create("TORNEO1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, 16, player);
+            "Torneo de prueba con descripcion valida", start, end, 16, player, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.AreEqual(1, notification.Errors.Count);
@@ -214,7 +214,7 @@ public class TournamentTest
         var invalidDate = DateTime.Now.AddDays(-1);
 
         var (tournament, notification) = Tournament.Create("AB", "Copa", "corta",
-            invalidDate, invalidDate, 3, player);
+            invalidDate, invalidDate, 3, player, EloRule.StandardId);
 
         Assert.IsNull(tournament);
         Assert.AreEqual(7, notification.Errors.Count);
@@ -233,7 +233,7 @@ public class TournamentTest
     {
         var (start, end) = ValidDates();
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, 16, organizer);
+            "Torneo de prueba con descripcion valida", start, end, 16, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         return tournament;
     }
@@ -639,7 +639,7 @@ public class TournamentTest
     private static (Tournament Tournament, IReadOnlyList<Enrollment> Enrollments) CreateInProgressTournament()
     {
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateOrganizer());
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateOrganizer(), EloRule.StandardId);
         Assert.IsNotNull(tournament);
         var enrollments = Enumerable.Range(1, 4)
             .Select(number => CreateAcceptedEnrollment(tournament, $"player{number}")).ToList();
@@ -746,18 +746,6 @@ public class TournamentTest
         Assert.IsTrue(notification.Errors.All(error => error.Kind == NotificationErrorKind.Conflict));
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.Champion);
-    }
-
-    [TestMethod]
-    public void Should_AssignStandardEloRule_When_TournamentIsCreatedWithoutRule()
-    {
-        var (start, end) = ValidDates();
-
-        var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT",
-            "Torneo de prueba con descripcion valida", start, end, 16, CreateOrganizer());
-
-        Assert.IsNotNull(tournament);
-        Assert.AreEqual(EloRule.StandardId, tournament.EloRuleId);
     }
 
     [TestMethod]

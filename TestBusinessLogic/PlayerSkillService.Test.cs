@@ -44,7 +44,7 @@ public class PlayerSkillServiceTests
             "hashed-value", new DateOnly(1990, 1, 1), Role.Organizer);
         Assert.IsNotNull(organizer);
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         Assert.IsFalse(tournament.AddRequiredSkill(skill, []).HasErrors);
         var (enrollment, _) = Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, [skill]);

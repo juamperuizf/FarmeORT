@@ -44,7 +44,7 @@ public class EnrollmentRepositoryTests
     private Tournament AddTournament(User organizer, string code = "TORNEO1")
     {
         var (tournament, _) = Tournament.Create(code, "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         _context.Tournaments.Add(tournament);
         return tournament;

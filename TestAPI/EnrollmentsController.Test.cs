@@ -36,7 +36,7 @@ public class EnrollmentsControllerTests
         var player = CreateUser(Role.Player, "player1");
         var organizer = CreateUser(Role.Organizer, "organizer1");
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         return Enrollment.Create(player, tournament, DateTime.UtcNow, false, 0, []).Enrollment!;
     }

@@ -629,7 +629,7 @@ public class UsersControllerTests
     {
         var player = CreateUser("player", Role.Player);
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateUser("organizer", Role.Organizer));
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateUser("organizer", Role.Organizer), Guid.NewGuid());
         var (enrollment, _) = Enrollment.Create(player, tournament!, DateTime.UtcNow, false, 0, []);
         _userRepository.Setup(repository => repository.GetById(player.Id)).Returns(player);
         _enrollmentRepository.Setup(repository => repository.GetByPlayerId(player.Id)).Returns([enrollment!]);
@@ -767,7 +767,7 @@ public class UsersControllerTests
     private static Battle CreateBattleOf(User player)
     {
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateUser("organizer", Role.Organizer));
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateUser("organizer", Role.Organizer), Guid.NewGuid());
         var players = new List<User> { player };
         players.AddRange(new[] { "second", "third", "fourth" }.Select(nickname => CreateUser(nickname, Role.Player)));
         var random = new Mock<IRandomPlayerSelector>();

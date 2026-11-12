@@ -175,7 +175,7 @@ public class RoundsControllerTests
     {
         var organizer = CreateUser("organizer", Role.Organizer);
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         var players = Enumerable.Range(1, 4).Select(number => CreateUser($"player{number}", Role.Player)).ToList();
         var accepted = players.Select((player, index) =>

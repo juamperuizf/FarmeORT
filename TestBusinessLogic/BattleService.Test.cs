@@ -643,7 +643,7 @@ public class BattleServiceTests
     {
         var organizer = CreateUser("organizer", Role.Organizer);
         var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a battle",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer, EloRule.StandardId).Tournament!;
         var players = Enumerable.Range(1, 4).Select(number => CreateUser($"player{number}", Role.Player)).ToList();
         foreach(var player in players)
         {

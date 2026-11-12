@@ -62,7 +62,7 @@ public class RankingControllerTests
         var organizer = User.Create("Ana", "Gomez", "organizer@mail.com", "organizer", "hashed-value",
             new DateOnly(1990, 1, 1), Role.Organizer).User!;
         return Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a ranking",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer, EloRule.StandardId).Tournament!;
     }
 
     private static HttpResponseMessage Get(HttpClient client, string uri)

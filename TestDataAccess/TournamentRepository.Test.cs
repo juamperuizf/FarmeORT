@@ -51,7 +51,7 @@ public class TournamentRepositoryTests
         var effectiveStartDate = startDate ?? DateTime.Now.AddDays(7);
         var (tournament, _) = Tournament.Create(code, name,
             "Torneo de prueba con descripcion valida", effectiveStartDate, effectiveStartDate.AddDays(14), 16,
-            organizer);
+            organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         return tournament;
     }
@@ -547,7 +547,7 @@ public class TournamentCancellationTests
         var first = CreateUser("bruno@mail.com", "brunop", Role.Player);
         var second = CreateUser("luis@mail.com", "luisp", Role.Player);
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 16, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         _context.Tournaments.Add(tournament);
         _context.Enrollments.Add(Enrollment.Create(first, tournament, DateTime.UtcNow, false, 0, []).Enrollment!);
@@ -622,7 +622,7 @@ public class RoundPersistenceTests
     {
         var organizer = CreateUser("organizer", Role.Organizer);
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Torneo de prueba con descripcion valida",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer);
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, organizer, EloRule.StandardId);
         Assert.IsNotNull(tournament);
         _context.Tournaments.Add(tournament);
         for(var index = 0; index < 4; index++)

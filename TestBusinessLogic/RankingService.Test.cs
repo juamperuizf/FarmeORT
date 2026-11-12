@@ -84,7 +84,7 @@ public class RankingServiceTests
         var organizer = User.Create("Ana", "Gomez", "organizer@mail.com", "organizer", "hashed-value",
             new DateOnly(1990, 1, 1), Role.Organizer).User!;
         var tournament = Tournament.Create("TORNEO1", "Copa FarmeORT", "Tournament description for a ranking",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer).Tournament!;
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(14), 4, organizer, EloRule.StandardId).Tournament!;
         _tournaments.Setup(repository => repository.GetById(tournament.Id)).Returns(tournament);
         _rankings.Setup(repository => repository.GetStandings(It.Is<RankingFilter>(filter =>
                 filter.Top == 4 && filter.TournamentId == tournament.Id)))

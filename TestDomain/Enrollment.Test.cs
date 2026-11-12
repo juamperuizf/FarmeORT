@@ -18,7 +18,7 @@ public class EnrollmentTest
     private static Tournament CreateTournament(TournamentStatus status = TournamentStatus.Open)
     {
         var (tournament, _) = Tournament.Create("TORNEO1", "Copa FarmeORT", "Sample tournament description",
-            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateUser(Role.Organizer));
+            DateTime.Now.AddDays(7), DateTime.Now.AddDays(21), 4, CreateUser(Role.Organizer), EloRule.StandardId);
         Assert.IsNotNull(tournament);
         typeof(Tournament).GetProperty(nameof(Tournament.Status))!.SetValue(tournament, status);
         return tournament;
