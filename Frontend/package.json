@@ -6,7 +6,9 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "servir:dist": "npx -y serve@14 -s dist/farmeort-web/browser -l 4200",
+    "publicar": "wrangler deploy"
   },
   "private": true,
   "engines": {
@@ -30,6 +32,7 @@
     "@angular/cli": "^21.2.29",
     "@angular/compiler-cli": "^21.2.0",
     "prettier": "^3.8.1",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "wrangler": "^4.161.0"
   }
 }
