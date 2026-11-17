@@ -40,7 +40,7 @@
                   "pm.collectionVariables.set('rangeTo', iso(Date.now() + 3 * day));",
                   "pm.collectionVariables.set('todayStart', ymd(now) + 'T00:00:00');",
                   "pm.collectionVariables.set('tomorrowStart', ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) + 'T00:00:00');",
-                  "['adminToken', 'org1Token', 'org2Token', 'actorToken', 'p1Token', 'p2Token', 'p3Token', 'p4Token', 'p5Token']",
+                  "['adminToken', 'org1Token', 'org2Token', 'actorToken', 'p1Token', 'p2Token', 'p3Token', 'p4Token', 'p5Token', 'c3Token']",
                   "    .forEach((k) => pm.collectionVariables.set(k, ''));"
                 ]
               }
@@ -35935,7 +35935,13 @@
                   "    pm.expect(body.battles).to.have.lengthOf(1);",
                   "});",
                   "",
-                  "if (pm.response.code === 201) { pm.collectionVariables.set('c3Id', pm.response.json().battles[0].id); }"
+                  "if (pm.response.code === 201) {",
+                  "    const battle = pm.response.json().battles[0];",
+                  "    const map = JSON.parse(pm.collectionVariables.get('nickMap'));",
+                  "    pm.collectionVariables.set('c3Id', battle.id);",
+                  "    // En la ronda 2 juegan los dos ganadores de la ronda 1, y no siempre está p1.",
+                  "    pm.collectionVariables.set('c3Token', map[battle.playerANickname].token);",
+                  "}"
                 ]
               }
             }
@@ -37018,7 +37024,7 @@
           "response": []
         },
         {
-          "name": "Mis turnos de p1 no incluye la batalla de T3 suspendido (200)",
+          "name": "Mis turnos de un finalista de T3 no incluye la batalla de T3 suspendido (200)",
           "event": [
             {
               "listen": "test",
@@ -37043,7 +37049,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{p1Token}}",
+                  "value": "{{c3Token}}",
                   "type": "string"
                 }
               ]
@@ -37064,7 +37070,7 @@
           "response": []
         },
         {
-          "name": "Mis batallas de p1 marcan T3 como suspendido y sin turno (200)",
+          "name": "Mis batallas de un finalista de T3 marcan T3 como suspendido y sin turno (200)",
           "event": [
             {
               "listen": "test",
@@ -37091,7 +37097,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{p1Token}}",
+                  "value": "{{c3Token}}",
                   "type": "string"
                 }
               ]
