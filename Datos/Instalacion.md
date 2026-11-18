@@ -174,33 +174,50 @@ Detalles a tener en cuenta:
 
 ## 9. Ejecutar la aplicación compilada (carpeta `Aplicación`)
 
-La carpeta `Aplicación`, en la raíz del repositorio, contiene la API ya compilada en modo Release para Windows x64. Sirve para ejecutarla sin compilar el código.
+`Aplicación` contiene la API publicada en Release para Windows x64 y el frontend Angular compilado en `Aplicación/Frontend/`. Podés ejecutar ambos directamente desde esa carpeta.
 
-Requisitos: el [runtime de ASP.NET Core 10](https://dotnet.microsoft.com/download) (o el SDK de .NET 10) y una base creada con uno de los scripts de la sección 3.
+### API publicada
 
-1. Configurar la cadena de conexión y la clave JWT con variables de entorno (sección 4). En modo Release la API **no lee** `appsettings.Development.json`, así que las variables son obligatorias.
+Se necesita el [runtime de ASP.NET Core 10](https://dotnet.microsoft.com/download) (o el SDK de .NET 10) y una base creada con uno de los scripts de la sección 3.
 
-   PowerShell:
-
-   ```powershell
-   $env:ConnectionStrings__FarmeOrt = "Server=localhost,1433;Database=FarmeOrt;User Id=sa;Password=<contraseña>;TrustServerCertificate=True"
-   $env:Jwt__Key = "<clave secreta de al menos 32 caracteres>"
-   ```
-
-2. Ejecutar la aplicación desde la raíz del repositorio:
+1. Con SQL Server en ejecución, abrir PowerShell en la raíz del repositorio. Completar la conexión y la clave JWT con los valores de la máquina que aloja la API (sección 4). El entorno `Production` usa la configuración del paquete y las variables de entorno de esa terminal.
 
    ```powershell
-   dotnet "Aplicación/WebApi.dll" --urls http://localhost:5076
+   $env:ConnectionStrings__FarmeOrt = 'Server=localhost,1433;Database=FarmeOrt;User Id=sa;Password=<contraseña>;TrustServerCertificate=True'
+   $env:Jwt__Key = '<clave secreta de al menos 32 caracteres>'
+   $env:Cors__AllowedOrigins__0 = 'http://localhost:4200'
+   $env:DOTNET_ENVIRONMENT = 'Production'
    ```
 
-   También se puede abrir `Aplicación/WebApi.exe` con las mismas variables definidas.
+2. Entrar a la carpeta publicada y arrancar la API desde la misma terminal:
 
-3. Comprobar que responde: `http://localhost:5076/api/ranking` devuelve `[]` con la base vacía. Después se puede ejecutar la colección de Postman (sección 7), que usa esa misma dirección.
+   ```powershell
+   Set-Location -LiteralPath '.\Aplicación'
+   dotnet .\WebApi.dll --urls http://localhost:5076
+   ```
 
-Para volver a generar la carpeta a partir del código, desde la raíz del repositorio:
+3. Con la terminal abierta, visitar `http://localhost:5076/api/tournaments` en el navegador. La API debe devolver una lista JSON. Con la base vacía devuelve `[]`.
+
+### Frontend compilado
+
+1. Con [Node.js 24 y npm](https://nodejs.org/) disponibles, abrir una segunda terminal PowerShell en la raíz del repositorio y servir los archivos entregados:
+
+   ```powershell
+   npx.cmd --yes serve@14 -s '.\Aplicación\Frontend' -l tcp://localhost:4200
+   ```
+
+   La primera ejecución descarga `serve` si hace falta. Dejar ambas terminales abiertas.
+2. Abrir `http://localhost:4200` y consultar **Torneos** o **Ranking**. Iniciar sesión con el [administrador de prueba](#6-usuarios-disponibles) y entrar a **Skills → Importar skills**. En el selector deben aparecer `json` y `xml`.
+3. Al terminar, detener cada servidor con `Ctrl+C` en su terminal.
+
+El `config.json` incluido en `Aplicación/Frontend/` apunta a `http://localhost:5076/api`. Si la API se aloja en otra dirección, actualizar `apiUrl` en ese archivo conservando el sufijo `/api`. Configurar CORS con el origen exacto del sitio Angular. Para publicar en internet, seguir la [sección de Cloudflare](GuiaInstalacionFrontend.md#5-publicar-en-internet-con-cloudflare).
+
+### Volver a publicar la API
+
+Desde la raíz del repositorio:
 
 ```powershell
-dotnet publish src/WebApi/WebApi.csproj -c Release -r win-x64 --no-self-contained -p:SatelliteResourceLanguages=en -o "Aplicación"
+dotnet publish src/WebApi/WebApi.csproj -c Release -r win-x64 --no-self-contained -p:SatelliteResourceLanguages=en '-p:DefaultExcludesInProjectFolder=appsettings.*.json' -o "Aplicación"
 ```
 
-El archivo `appsettings.Development.json` (configuración local, ignorado por Git) no debe incluirse en esa carpeta.
+Los valores locales de conexión y JWT se configuran en la máquina que ejecuta la API.

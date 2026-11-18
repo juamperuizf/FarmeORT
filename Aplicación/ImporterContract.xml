@@ -1,0 +1,175 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ImporterContract</name>
+    </assembly>
+    <members>
+        <member name="T:ImporterContract.ImportedSkill">
+            <summary>
+            A skill as read from the source. The host decides whether it is valid.
+            </summary>
+            <param name="Position">The one-based position of the record in the source.</param>
+            <param name="Code">The skill code.</param>
+            <param name="Name">The skill name.</param>
+            <param name="Description">The skill description.</param>
+            <param name="Category">The skill category.</param>
+            <param name="Difficulty">The skill difficulty.</param>
+        </member>
+        <member name="M:ImporterContract.ImportedSkill.#ctor(System.Int32,System.String,System.String,System.String,System.String,System.Int32)">
+            <summary>
+            A skill as read from the source. The host decides whether it is valid.
+            </summary>
+            <param name="Position">The one-based position of the record in the source.</param>
+            <param name="Code">The skill code.</param>
+            <param name="Name">The skill name.</param>
+            <param name="Description">The skill description.</param>
+            <param name="Category">The skill category.</param>
+            <param name="Difficulty">The skill difficulty.</param>
+        </member>
+        <member name="P:ImporterContract.ImportedSkill.Position">
+            <summary>The one-based position of the record in the source.</summary>
+        </member>
+        <member name="P:ImporterContract.ImportedSkill.Code">
+            <summary>The skill code.</summary>
+        </member>
+        <member name="P:ImporterContract.ImportedSkill.Name">
+            <summary>The skill name.</summary>
+        </member>
+        <member name="P:ImporterContract.ImportedSkill.Description">
+            <summary>The skill description.</summary>
+        </member>
+        <member name="P:ImporterContract.ImportedSkill.Category">
+            <summary>The skill category.</summary>
+        </member>
+        <member name="P:ImporterContract.ImportedSkill.Difficulty">
+            <summary>The skill difficulty.</summary>
+        </member>
+        <member name="T:ImporterContract.ImporterParameter">
+            <summary>
+            A value an importer needs before it can read its source.
+            </summary>
+            <param name="Name">The key under which the value is received.</param>
+            <param name="Label">The text shown to the person filling the form.</param>
+            <param name="Type">The kind of value, which decides the form control.</param>
+            <param name="IsRequired">Whether the importer cannot run without the value.</param>
+        </member>
+        <member name="M:ImporterContract.ImporterParameter.#ctor(System.String,System.String,ImporterContract.ParameterType,System.Boolean)">
+            <summary>
+            A value an importer needs before it can read its source.
+            </summary>
+            <param name="Name">The key under which the value is received.</param>
+            <param name="Label">The text shown to the person filling the form.</param>
+            <param name="Type">The kind of value, which decides the form control.</param>
+            <param name="IsRequired">Whether the importer cannot run without the value.</param>
+        </member>
+        <member name="P:ImporterContract.ImporterParameter.Name">
+            <summary>The key under which the value is received.</summary>
+        </member>
+        <member name="P:ImporterContract.ImporterParameter.Label">
+            <summary>The text shown to the person filling the form.</summary>
+        </member>
+        <member name="P:ImporterContract.ImporterParameter.Type">
+            <summary>The kind of value, which decides the form control.</summary>
+        </member>
+        <member name="P:ImporterContract.ImporterParameter.IsRequired">
+            <summary>Whether the importer cannot run without the value.</summary>
+        </member>
+        <member name="T:ImporterContract.ImportReadResult">
+            <summary>
+            What an importer found in its source.
+            </summary>
+            <param name="Skills">The records that could be read as skills.</param>
+            <param name="Rejections">The records that could not be understood.</param>
+        </member>
+        <member name="M:ImporterContract.ImportReadResult.#ctor(System.Collections.Generic.IReadOnlyList{ImporterContract.ImportedSkill},System.Collections.Generic.IReadOnlyList{ImporterContract.ImportRejection})">
+            <summary>
+            What an importer found in its source.
+            </summary>
+            <param name="Skills">The records that could be read as skills.</param>
+            <param name="Rejections">The records that could not be understood.</param>
+        </member>
+        <member name="P:ImporterContract.ImportReadResult.Skills">
+            <summary>The records that could be read as skills.</summary>
+        </member>
+        <member name="P:ImporterContract.ImportReadResult.Rejections">
+            <summary>The records that could not be understood.</summary>
+        </member>
+        <member name="T:ImporterContract.ImportRejection">
+            <summary>
+            A record of the source that the importer could not understand.
+            </summary>
+            <param name="Position">The one-based position of the record in the source.</param>
+            <param name="Reason">Why the record could not be read.</param>
+        </member>
+        <member name="M:ImporterContract.ImportRejection.#ctor(System.Int32,System.String)">
+            <summary>
+            A record of the source that the importer could not understand.
+            </summary>
+            <param name="Position">The one-based position of the record in the source.</param>
+            <param name="Reason">Why the record could not be read.</param>
+        </member>
+        <member name="P:ImporterContract.ImportRejection.Position">
+            <summary>The one-based position of the record in the source.</summary>
+        </member>
+        <member name="P:ImporterContract.ImportRejection.Reason">
+            <summary>Why the record could not be read.</summary>
+        </member>
+        <member name="T:ImporterContract.ImportSourceException">
+            <summary>
+            Thrown by an importer when the source as a whole cannot be read, for example a missing or malformed file.
+            </summary>
+        </member>
+        <member name="M:ImporterContract.ImportSourceException.#ctor(System.String)">
+            <summary>
+            Initializes a new instance of the <see cref="T:ImporterContract.ImportSourceException"/> class.
+            </summary>
+            <param name="message">What is wrong with the source.</param>
+        </member>
+        <member name="M:ImporterContract.ImportSourceException.#ctor(System.String,System.Exception)">
+            <summary>
+            Initializes a new instance of the <see cref="T:ImporterContract.ImportSourceException"/> class.
+            </summary>
+            <param name="message">What is wrong with the source.</param>
+            <param name="innerException">The error that caused it.</param>
+        </member>
+        <member name="T:ImporterContract.ISkillImporter">
+            <summary>
+            Reads skills from an external source. Implementations live in their own assembly, which is copied to the
+            plugins folder and discovered at runtime; the assembly only needs to reference this contract.
+            </summary>
+        </member>
+        <member name="P:ImporterContract.ISkillImporter.Name">
+            <summary>
+            Gets the name that identifies the importer. It must be unique among the loaded importers.
+            </summary>
+        </member>
+        <member name="P:ImporterContract.ISkillImporter.Parameters">
+            <summary>
+            Gets the parameters the importer needs, so a form can be built from them without knowing the importer.
+            </summary>
+        </member>
+        <member name="M:ImporterContract.ISkillImporter.Read(System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+            <summary>
+            Reads the source described by the parameter values.
+            </summary>
+            <param name="parameterValues">The value of each declared parameter, by parameter name.</param>
+            <returns>The skills that could be read and the records that could not be understood.</returns>
+            <exception cref="T:ImporterContract.ImportSourceException">The source as a whole could not be read.</exception>
+        </member>
+        <member name="T:ImporterContract.ParameterType">
+            <summary>
+            The kinds of parameter value an importer can ask for.
+            </summary>
+        </member>
+        <member name="F:ImporterContract.ParameterType.Text">
+            <summary>
+            Free text.
+            </summary>
+        </member>
+        <member name="F:ImporterContract.ParameterType.FilePath">
+            <summary>
+            The path of a file that the server can read.
+            </summary>
+        </member>
+    </members>
+</doc>

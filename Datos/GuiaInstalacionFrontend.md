@@ -1,5 +1,7 @@
 # Guía de instalación del frontend
 
+Para ejecutar el frontend ya compilado que acompaña la entrega, seguir [Frontend compilado](Instalacion.md#frontend-compilado). Los pasos de esta guía describen la instalación desde el código fuente y las opciones de despliegue.
+
 ## 1. Requisitos
 
 - Node.js 24.x y npm, según `Frontend/package.json`.
