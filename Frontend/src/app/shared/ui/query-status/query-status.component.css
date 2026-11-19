@@ -1,0 +1,31 @@
+.query-status {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 60px 24px;
+  text-align: center;
+  border: 1px dashed var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface);
+}
+
+.query-status--error {
+  border-color: #cba59f;
+}
+
+.query-status__symbol {
+  color: var(--app-muted);
+  font-size: 32px;
+}
+
+.query-status__title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.query-status__message {
+  max-width: 520px;
+  margin: 0;
+  color: var(--app-muted);
+  line-height: 1.6;
+}

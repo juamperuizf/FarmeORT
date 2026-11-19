@@ -413,6 +413,7 @@
           "Domain": "1.0.0",
           "IBusinessLogic": "1.0.0",
           "IDataAccess": "1.0.0",
+          "ImporterContract": "1.0.0",
           "Models": "1.0.0"
         },
         "runtime": {
@@ -450,6 +451,7 @@
       "IBusinessLogic/1.0.0": {
         "dependencies": {
           "Domain": "1.0.0",
+          "ImporterContract": "1.0.0",
           "Models": "1.0.0"
         },
         "runtime": {
@@ -470,9 +472,29 @@
           }
         }
       },
+      "ImporterContract/1.0.0": {
+        "runtime": {
+          "ImporterContract.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
       "Models/1.0.0": {
         "runtime": {
           "Models.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "PluginLoader/1.0.0": {
+        "dependencies": {
+          "IBusinessLogic": "1.0.0",
+          "ImporterContract": "1.0.0"
+        },
+        "runtime": {
+          "PluginLoader.dll": {
             "assemblyVersion": "1.0.0.0",
             "fileVersion": "1.0.0.0"
           }
@@ -483,7 +505,8 @@
           "BusinessLogic": "1.0.0",
           "DataAccess": "1.0.0",
           "IBusinessLogic": "1.0.0",
-          "IDataAccess": "1.0.0"
+          "IDataAccess": "1.0.0",
+          "PluginLoader": "1.0.0"
         },
         "runtime": {
           "ServiceFactory.dll": {
@@ -735,7 +758,17 @@
       "serviceable": false,
       "sha512": ""
     },
+    "ImporterContract/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
     "Models/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "PluginLoader/1.0.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

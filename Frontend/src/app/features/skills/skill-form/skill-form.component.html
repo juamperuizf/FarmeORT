@@ -1,0 +1,88 @@
+<section class="skill-form" aria-labelledby="skill-form-title">
+  <p class="page-eyebrow">CATÁLOGO DE HABILIDADES</p>
+  <h1 class="page-title" id="skill-form-title">{{ skillId ? 'Editar skill' : 'Nueva skill' }}</h1>
+  <p class="page-description">
+    {{
+      skillId
+        ? 'El código no se puede modificar. Desactivar una skill impide que se declare de nuevo.'
+        : 'Las skills nuevas se crean activas y quedan disponibles en el catálogo.'
+    }}
+  </p>
+
+  @if (load$ | async; as load) {
+    @if (load.loading) {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando skill" />
+    } @else if (load.error) {
+      <div class="skill-form__error" role="alert">
+        <p>{{ load.error }}</p>
+        <a mat-stroked-button routerLink="/skills">Volver al catálogo</a>
+      </div>
+    } @else {
+      <form
+        class="skill-form__form"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        [attr.aria-busy]="pending()"
+      >
+        @if (pending()) {
+          <mat-progress-bar
+            class="skill-form__wide"
+            mode="indeterminate"
+            aria-label="Guardando skill"
+          />
+        }
+        <mat-form-field appearance="outline">
+          <mat-label>Código</mat-label>
+          <input matInput formControlName="code" [readonly]="pending()" />
+          <mat-hint>Entre 5 y 20 letras o números, sin espacios.</mat-hint>
+          <mat-error>Ingresá un código de entre 5 y 20 letras o números, sin espacios.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre</mat-label>
+          <input matInput formControlName="name" [readonly]="pending()" />
+          <mat-hint>Entre 3 y 40 caracteres.</mat-hint>
+          <mat-error>Ingresá un nombre de entre 3 y 40 caracteres.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="skill-form__wide">
+          <mat-label>Descripción</mat-label>
+          <textarea
+            matInput
+            rows="4"
+            formControlName="description"
+            [readonly]="pending()"
+          ></textarea>
+          <mat-hint>Entre 20 y 300 caracteres.</mat-hint>
+          <mat-error>Ingresá una descripción de entre 20 y 300 caracteres.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Categoría</mat-label>
+          <input matInput formControlName="category" [readonly]="pending()" />
+          <mat-error>Ingresá una categoría.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Dificultad</mat-label>
+          <mat-select formControlName="difficulty">
+            @for (level of difficulties; track level) {
+              <mat-option [value]="level">{{ level }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Elegí una dificultad entre 1 y 5.</mat-error>
+        </mat-form-field>
+        @if (skillId) {
+          <mat-checkbox class="skill-form__wide" formControlName="isActive"
+            >Skill activa</mat-checkbox
+          >
+        }
+        @if (submitError(); as message) {
+          <p class="skill-form__error skill-form__wide" role="alert">{{ message }}</p>
+        }
+        <div class="skill-form__actions skill-form__wide">
+          <button mat-flat-button type="submit" [disabled]="pending()">
+            {{ pending() ? 'Guardando…' : skillId ? 'Guardar cambios' : 'Crear skill' }}
+          </button>
+          <a mat-button routerLink="/skills">Cancelar</a>
+        </div>
+      </form>
+    }
+  }
+</section>

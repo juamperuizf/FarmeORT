@@ -1,0 +1,1 @@
+import{kc as t,lc as e}from"./chunk-TG6FFOTO.js";var n={production:!0,apiUrl:"http://localhost:5076/api"};var o=new t(()=>!1);function x(){return{context:new e().set(o,!0)}}export{n as a,o as b,x as c};

@@ -1,0 +1,28 @@
+.battle-turns {
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.battle-turns__list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.battle-turns__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  background: var(--app-surface);
+}
+
+.battle-turns__item p {
+  margin: 0.25rem 0 0;
+  color: var(--app-muted);
+}

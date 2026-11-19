@@ -1,0 +1,111 @@
+<section class="user-form" aria-labelledby="user-form-title">
+  <p class="page-eyebrow">ADMINISTRACIÓN</p>
+  <h1 class="page-title" id="user-form-title">{{ userId ? 'Editar usuario' : 'Nuevo usuario' }}</h1>
+  <p class="page-description">
+    {{
+      userId
+        ? 'La contraseña no se modifica desde acá. Cambiar el rol puede estar bloqueado si el usuario tiene compromisos activos.'
+        : 'Creá una cuenta con el rol que corresponda. El ELO inicial es 1.200.'
+    }}
+  </p>
+
+  @if (isOwnUser) {
+    <div class="user-form__error" role="alert">
+      <p>No podés modificar tu propio usuario.</p>
+      <a mat-stroked-button routerLink="/users">Volver a usuarios</a>
+    </div>
+  } @else if (load$ | async; as load) {
+    @if (load.loading) {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando usuario" />
+    } @else if (load.error) {
+      <div class="user-form__error" role="alert">
+        <p>{{ load.error }}</p>
+        <a mat-stroked-button routerLink="/users">Volver a usuarios</a>
+      </div>
+    } @else {
+      <form
+        class="user-form__form"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        [attr.aria-busy]="pending()"
+      >
+        @if (pending()) {
+          <mat-progress-bar
+            class="user-form__wide"
+            mode="indeterminate"
+            aria-label="Guardando usuario"
+          />
+        }
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre</mat-label>
+          <input matInput formControlName="name" [readonly]="pending()" />
+          <mat-error>Ingresá un nombre.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Apellido</mat-label>
+          <input matInput formControlName="lastName" [readonly]="pending()" />
+          <mat-hint>Entre 3 y 25 caracteres.</mat-hint>
+          <mat-error>Ingresá un apellido de entre 3 y 25 caracteres.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Correo electrónico</mat-label>
+          <input matInput type="email" formControlName="email" [readonly]="pending()" />
+          <mat-error>Ingresá un correo electrónico válido.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Nickname</mat-label>
+          <input matInput formControlName="nickname" [readonly]="pending()" />
+          <mat-hint>Entre 3 y 20 letras o números, sin espacios.</mat-hint>
+          <mat-error>Usá de 3 a 20 letras o números, sin espacios.</mat-error>
+        </mat-form-field>
+        @if (!userId) {
+          <mat-form-field appearance="outline" class="user-form__wide">
+            <mat-label>Contraseña</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+              [readonly]="pending()"
+            />
+            <mat-hint>De 15 a 25 caracteres, con mayúscula, minúscula, número y símbolo.</mat-hint>
+            <mat-error
+              >Usá de 15 a 25 caracteres, con mayúscula, minúscula, número y símbolo.</mat-error
+            >
+          </mat-form-field>
+        }
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha de nacimiento</mat-label>
+          <input
+            matInput
+            type="date"
+            formControlName="birthDate"
+            min="0001-01-01"
+            [max]="latestBirthDate"
+            [readonly]="pending()"
+          />
+          <mat-hint>Debe tener al menos 13 años.</mat-hint>
+          <mat-error>Ingresá una fecha de nacimiento; debe tener al menos 13 años.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Rol</mat-label>
+          <mat-select formControlName="role">
+            @for (role of roles; track role) {
+              <mat-option [value]="role">{{ roleLabels[role] }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Elegí un rol.</mat-error>
+        </mat-form-field>
+        @if (submitError(); as message) {
+          <p class="user-form__error user-form__wide" role="alert">{{ message }}</p>
+        }
+        <div class="user-form__actions user-form__wide">
+          <button mat-flat-button type="submit" [disabled]="pending()">
+            {{ pending() ? 'Guardando…' : userId ? 'Guardar cambios' : 'Crear usuario' }}
+          </button>
+          <a mat-button routerLink="/users">Cancelar</a>
+        </div>
+      </form>
+    }
+  }
+</section>

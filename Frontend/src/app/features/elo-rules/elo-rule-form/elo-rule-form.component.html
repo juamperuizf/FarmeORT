@@ -1,0 +1,68 @@
+<section class="elo-rule-form" aria-labelledby="elo-rule-form-title">
+  <p class="page-eyebrow">ADMINISTRACIÓN</p>
+  <h1 class="page-title" id="elo-rule-form-title">
+    {{ ruleId ? 'Editar regla de ELO' : 'Nueva regla de ELO' }}
+  </h1>
+  <p class="page-description">
+    {{
+      ruleId
+        ? 'Los torneos que usan esta regla aplican el nuevo factor K a las batallas que se resuelvan desde ahora. Las batallas ya finalizadas conservan sus variaciones.'
+        : 'Definí un nombre único y el factor K. Después podés asignarla al crear o editar un torneo.'
+    }}
+  </p>
+
+  @if (load$ | async; as load) {
+    @if (load.loading) {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando regla" />
+    } @else if (load.error) {
+      <div class="elo-rule-form__error" role="alert">
+        <p>{{ load.error }}</p>
+        <a mat-stroked-button routerLink="/elo-rules">Volver a las reglas</a>
+      </div>
+    } @else {
+      <form
+        class="elo-rule-form__form"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        [attr.aria-busy]="pending()"
+      >
+        @if (pending()) {
+          <mat-progress-bar
+            class="elo-rule-form__wide"
+            mode="indeterminate"
+            aria-label="Guardando regla"
+          />
+        }
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre</mat-label>
+          <input matInput formControlName="name" [readonly]="pending()" />
+          <mat-hint>Entre 3 y 30 caracteres, sin repetir otra regla.</mat-hint>
+          <mat-error>Ingresá un nombre de entre 3 y 30 caracteres.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Factor K</mat-label>
+          <input
+            matInput
+            type="number"
+            min="0"
+            max="64"
+            step="1"
+            formControlName="kFactor"
+            [readonly]="pending()"
+          />
+          <mat-hint>Entero entre 0 y 64. Con 0 el ELO no cambia.</mat-hint>
+          <mat-error>Ingresá un entero entre 0 y 64.</mat-error>
+        </mat-form-field>
+        @if (submitError(); as message) {
+          <p class="elo-rule-form__error elo-rule-form__wide" role="alert">{{ message }}</p>
+        }
+        <div class="elo-rule-form__actions elo-rule-form__wide">
+          <button mat-flat-button type="submit" [disabled]="pending()">
+            {{ pending() ? 'Guardando…' : ruleId ? 'Guardar cambios' : 'Crear regla' }}
+          </button>
+          <a mat-button routerLink="/elo-rules">Cancelar</a>
+        </div>
+      </form>
+    }
+  }
+</section>

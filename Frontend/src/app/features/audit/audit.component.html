@@ -1,0 +1,93 @@
+<section class="audit" aria-labelledby="audit-title">
+  <header>
+    <p class="page-eyebrow">ADMINISTRACIÓN</p>
+    <h1 id="audit-title" class="page-title">Auditoría</h1>
+    <p class="page-description">
+      Consultá las altas, modificaciones y cambios de estado de un torneo o una skill, con la fecha,
+      la descripción del cambio y quién lo hizo.
+    </p>
+  </header>
+
+  @if (options$ | async; as optionsState) {
+    @if (optionsState.loading) {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando torneos y skills" />
+    }
+    @if (optionsState.error; as message) {
+      <p class="audit__error" role="alert">{{ message }}</p>
+    }
+
+    <form
+      class="audit__filters"
+      [formGroup]="form"
+      (ngSubmit)="search()"
+      aria-label="Filtros de auditoría"
+      [attr.aria-busy]="searching()"
+    >
+      <mat-form-field appearance="outline">
+        <mat-label>Entidad</mat-label>
+        <mat-select formControlName="entity" (selectionChange)="changeEntity()">
+          @for (entity of entities; track entity) {
+            <mat-option [value]="entity">{{ entityLabels[entity] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="audit__entity-field">
+        <mat-label>{{ entityLabels[form.controls.entity.value] }}</mat-label>
+        <mat-select formControlName="entityId">
+          @for (option of optionsState.options[form.controls.entity.value]; track option.id) {
+            <mat-option [value]="option.id">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+        @if (!optionsState.loading && !optionsState.options[form.controls.entity.value].length) {
+          <mat-hint>No hay elementos para elegir.</mat-hint>
+        }
+        <mat-error>Elegí un elemento.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Desde</mat-label>
+        <input matInput type="datetime-local" formControlName="from" />
+        <mat-error>Indicá la fecha y hora desde.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Hasta</mat-label>
+        <input matInput type="datetime-local" formControlName="to" />
+        <mat-error>Indicá la fecha y hora hasta.</mat-error>
+      </mat-form-field>
+
+      <button mat-flat-button type="submit" [disabled]="searching()">
+        {{ searching() ? 'Buscando…' : 'Buscar' }}
+      </button>
+    </form>
+
+    @if (searchError(); as message) {
+      <p class="audit__error" role="alert">{{ message }}</p>
+    }
+  }
+
+  @if (entries(); as list) {
+    <div class="audit__results-heading" aria-live="polite">
+      <h2 class="audit__results-title">Registros</h2>
+      <span class="audit__count"
+        >{{ list.length }} {{ list.length === 1 ? 'registro' : 'registros' }}</span
+      >
+    </div>
+    @if (!list.length) {
+      <p class="audit__hint">No hay registros para esos filtros.</p>
+    } @else {
+      <ol class="audit__list">
+        @for (entry of list; track entry.id) {
+          <li class="audit-entry">
+            <time class="audit-entry__date" [attr.datetime]="entry.occurredAt">{{
+              entry.occurredAt | date: 'dd/MM/yyyy HH:mm:ss'
+            }}</time>
+            <p class="audit-entry__description">{{ entry.description }}</p>
+            <span class="audit-entry__user">Por {{ entry.userNickname }}</span>
+          </li>
+        }
+      </ol>
+    }
+  }
+</section>

@@ -1,0 +1,337 @@
+<section class="tournament-detail" aria-labelledby="tournament-detail-title">
+  <a class="tournament-detail__back" routerLink="/tournaments">← Volver a los torneos</a>
+
+  @if (view$ | async; as view) {
+    @if (view.loading || view.error) {
+      <app-query-status [loading]="view.loading" [error]="view.error" (retry)="retry()" />
+    } @else if (view.tournament; as tournament) {
+      <header class="tournament-detail__heading">
+        <div>
+          <p class="page-eyebrow">{{ tournament.code }}</p>
+          <h1 id="tournament-detail-title" class="page-title">{{ tournament.name }}</h1>
+          <p class="page-description">{{ tournament.description }}</p>
+        </div>
+        <span
+          class="tournament-detail__status"
+          [class.tournament-detail__status--open]="tournament.status === 'Open'"
+          [class.tournament-detail__status--in-progress]="tournament.status === 'InProgress'"
+          [class.tournament-detail__status--suspended]="tournament.status === 'Suspended'"
+        >
+          {{ statusLabels[tournament.status] || tournament.status }}
+        </span>
+      </header>
+
+      @if (tournament.status === 'Suspended') {
+        <p class="tournament-detail__suspension" role="status">
+          <strong>Torneo suspendido.</strong>
+          @if (tournament.suspensionReason; as reason) {
+            Motivo: {{ asSentence(reason) }}
+          }
+          Mientras siga suspendido no se pueden lanzar skills, fallar batallas, generar rondas ni
+          finalizarlo.
+        </p>
+      }
+
+      <dl class="tournament-detail__facts">
+        <div>
+          <dt>Fecha de inicio</dt>
+          <dd>{{ tournament.startDate | date: 'dd MMM yyyy' }}</dd>
+        </div>
+        <div>
+          <dt>Fecha de cierre</dt>
+          <dd>{{ tournament.endDate | date: 'dd MMM yyyy' }}</dd>
+        </div>
+        <div>
+          <dt>Organiza</dt>
+          <dd>{{ tournament.organizerName }}</dd>
+        </div>
+        <div>
+          <dt>Inscripciones aceptadas</dt>
+          <dd>{{ tournament.acceptedEnrollments }} / {{ tournament.capacity }}</dd>
+        </div>
+      </dl>
+      <mat-progress-bar
+        mode="determinate"
+        [value]="(tournament.acceptedEnrollments / tournament.capacity) * 100"
+        [attr.aria-label]="'Ocupación de ' + tournament.name"
+      />
+
+      <section class="tournament-detail__panel" aria-labelledby="bracket-title">
+        <h2 id="bracket-title" class="tournament-detail__panel-title">Cuadro del torneo</h2>
+        @if (view.role && (view.role !== roles.Organizer || view.isOwnerOrganizer)) {
+          <a mat-button [routerLink]="['/tournaments', tournament.id, 'battles']"
+            >Consultar batallas</a
+          >
+        }
+        @if (tournament.championNickname; as champion) {
+          <p class="tournament-detail__champion">
+            Campeón: <strong>{{ champion }}</strong>
+          </p>
+        }
+        @if (tournament.rounds.length) {
+          <app-tournament-bracket
+            [rounds]="tournament.rounds"
+            (battleSelected)="openBattle($event)"
+          />
+        } @else {
+          <p class="tournament-detail__hint">
+            El cuadro aparece cuando el organizador genera la primera ronda.
+          </p>
+        }
+      </section>
+
+      @if (tournament.acceptedPlayers.length) {
+        <section class="tournament-detail__panel" aria-labelledby="players-title">
+          <h2 id="players-title" class="tournament-detail__panel-title">Jugadores aceptados</h2>
+          <ul class="tournament-detail__players" aria-labelledby="players-title">
+            @for (player of tournament.acceptedPlayers; track player.nickname) {
+              <li class="tournament-detail__player">
+                {{ player.nickname }} <span>ELO {{ player.elo }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (view.actions.length || actionNotice()) {
+        <section class="tournament-detail__panel" aria-labelledby="management-title">
+          <h2 id="management-title" class="tournament-detail__panel-title">Gestión del torneo</h2>
+          @if (actionNotice(); as message) {
+            <p class="tournament-detail__notice" role="status">{{ message }}</p>
+          }
+          @if (actionError(); as message) {
+            <p class="tournament-detail__error" role="alert">{{ message }}</p>
+          }
+          @if (pendingAction(); as pending) {
+            <div class="tournament-detail__confirm" role="group" aria-label="Confirmar acción">
+              <span>{{ confirmMessages[pending] }}</span>
+              @if (pending === 'suspend') {
+                <form class="tournament-detail__reason" [formGroup]="suspensionForm">
+                  <mat-form-field appearance="outline" class="tournament-detail__reason-field">
+                    <mat-label>Motivo de la suspensión</mat-label>
+                    <textarea matInput formControlName="reason" rows="3"></textarea>
+                    <mat-hint align="end"
+                      >{{ suspensionForm.controls.reason.value.trim().length }} /
+                      {{ maximumReasonLength }}</mat-hint
+                    >
+                    <mat-error
+                      >El motivo debe tener entre {{ minimumReasonLength }} y
+                      {{ maximumReasonLength }} caracteres.</mat-error
+                    >
+                  </mat-form-field>
+                </form>
+              }
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="acting()"
+                (click)="confirmAction(tournament.id)"
+              >
+                {{ acting() ? 'Procesando…' : 'Sí, continuar' }}
+              </button>
+              <button mat-button type="button" [disabled]="acting()" (click)="abortAction()">
+                Volver
+              </button>
+            </div>
+          } @else {
+            <div class="tournament-detail__actions">
+              @for (action of view.actions; track action) {
+                <button mat-stroked-button type="button" (click)="askAction(action)">
+                  {{ actionLabels[action] }}
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <section class="tournament-detail__panel" aria-labelledby="required-skills-title">
+        <div class="tournament-detail__panel-heading">
+          <h2 id="required-skills-title" class="tournament-detail__panel-title">
+            Skills obligatorias
+          </h2>
+          <span class="tournament-detail__count"
+            >{{ view.requiredSkills.length }} / {{ maximumRequiredSkills }}</span
+          >
+        </div>
+        @if (removeError(); as message) {
+          <p class="tournament-detail__error" role="alert">{{ message }}</p>
+        }
+        @if (!view.requiredSkills.length) {
+          <p class="tournament-detail__hint">Este torneo no exige skills obligatorias.</p>
+        } @else {
+          <ul class="tournament-detail__skills">
+            @for (skill of view.requiredSkills; track skill.id) {
+              <li class="tournament-detail__skill">
+                <div>
+                  <strong>{{ skill.name }}</strong>
+                  <span class="tournament-detail__skill-meta"
+                    >{{ skill.code }} · {{ skill.category }} · dificultad
+                    {{ skill.difficulty }}</span
+                  >
+                </div>
+                @if (view.isOwnerOrganizer && tournament.status === 'Open') {
+                  @if (confirmingSkillId() === skill.id) {
+                    <div
+                      class="tournament-detail__confirm"
+                      role="group"
+                      aria-label="Confirmar baja"
+                    >
+                      <span>¿Quitar esta skill?</span>
+                      <button
+                        mat-flat-button
+                        type="button"
+                        [disabled]="removingSkillId() === skill.id"
+                        (click)="confirmRemoval(tournament.id, skill.id)"
+                      >
+                        {{ removingSkillId() === skill.id ? 'Quitando…' : 'Sí, quitar' }}
+                      </button>
+                      <button mat-button type="button" (click)="cancelRemoval()">Cancelar</button>
+                    </div>
+                  } @else {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [attr.aria-label]="'Quitar ' + skill.name"
+                      (click)="askRemoval(skill.id)"
+                    >
+                      Quitar
+                    </button>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (view.isOwnerOrganizer) {
+          <form
+            class="tournament-detail__add"
+            [formGroup]="form"
+            (ngSubmit)="addRequiredSkill(tournament.id)"
+            aria-label="Agregar una skill obligatoria"
+            [attr.aria-busy]="adding()"
+          >
+            <mat-form-field appearance="outline" class="tournament-detail__add-select">
+              <mat-label>Skill obligatoria</mat-label>
+              <mat-select formControlName="skillId">
+                @for (skill of view.addable; track skill.id) {
+                  <mat-option [value]="skill.id">{{ skill.name }} ({{ skill.code }})</mat-option>
+                }
+              </mat-select>
+              @if (!view.addable.length) {
+                <mat-hint>No quedan skills activas para agregar.</mat-hint>
+              }
+              <mat-error>Elegí una skill.</mat-error>
+            </mat-form-field>
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="
+                adding() ||
+                tournament.status !== 'Open' ||
+                view.requiredSkills.length >= maximumRequiredSkills
+              "
+            >
+              {{ adding() ? 'Agregando…' : 'Agregar' }}
+            </button>
+          </form>
+          <p class="tournament-detail__hint">
+            Un torneo puede tener hasta {{ maximumRequiredSkills }} skills obligatorias y solo se
+            modifican mientras está abierto.
+          </p>
+          @if (addError(); as message) {
+            <p class="tournament-detail__error" role="alert">{{ message }}</p>
+          }
+        }
+      </section>
+
+      <section class="tournament-detail__panel" aria-labelledby="enrollment-title">
+        <h2 id="enrollment-title" class="tournament-detail__panel-title">Inscripción</h2>
+        @switch (view.role) {
+          @case (roles.Player) {
+            @if (enrollNotice(); as message) {
+              <p class="tournament-detail__notice" role="status">{{ message }}</p>
+            }
+            @if (enrollError(); as message) {
+              <p class="tournament-detail__error" role="alert">{{ message }}</p>
+            }
+            @if (view.enrolled) {
+              <p class="tournament-detail__hint">
+                Ya estás inscripto en este torneo.
+                <a routerLink="/enrollments">Ver mis inscripciones</a>
+              </p>
+            } @else if (tournament.status !== 'Open') {
+              <p class="tournament-detail__hint">
+                Las inscripciones solo están disponibles mientras el torneo está abierto.
+              </p>
+            } @else if (tournament.acceptedEnrollments >= tournament.capacity) {
+              <p class="tournament-detail__hint">El cupo del torneo está completo.</p>
+            } @else {
+              @if (view.missingSkills.length) {
+                <p class="tournament-detail__hint">
+                  Para inscribirte necesitás declarar:
+                  <strong>{{ view.missingSkillNames }}</strong
+                  >. <a routerLink="/repertoire">Ir a mis skills</a>
+                </p>
+              }
+              @if (enrolling()) {
+                <mat-progress-bar mode="indeterminate" aria-label="Inscribiendo" />
+              }
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="enrolling() || view.missingSkills.length > 0"
+                (click)="enroll(tournament.id)"
+              >
+                {{ enrolling() ? 'Inscribiendo…' : 'Inscribirme' }}
+              </button>
+            }
+          }
+          @case (roles.Organizer) {
+            @if (view.isOwnerOrganizer) {
+              <p class="tournament-detail__hint">
+                <a [routerLink]="['/enrollments']" [queryParams]="{ tournamentId: tournament.id }"
+                  >Ver las inscripciones de este torneo</a
+                >
+              </p>
+            } @else {
+              <p class="tournament-detail__hint">
+                Las inscripciones las gestiona el organizador de este torneo.
+              </p>
+            }
+          }
+          @case (roles.Administrator) {
+            <p class="tournament-detail__hint">
+              <a [routerLink]="['/enrollments']" [queryParams]="{ tournamentId: tournament.id }"
+                >Ver las inscripciones de este torneo</a
+              >
+              ·
+              <a
+                [routerLink]="['/audit']"
+                [queryParams]="{ entity: 'Tournament', entityId: tournament.id }"
+                >Ver su auditoría</a
+              >
+            </p>
+          }
+          @default {
+            @if (tournament.status !== 'Open') {
+              <p class="tournament-detail__hint">
+                Las inscripciones solo están disponibles mientras el torneo está abierto.
+              </p>
+            } @else {
+              <p class="tournament-detail__hint">
+                Ingresá como jugador para inscribirte.
+                <a
+                  [routerLink]="['/login']"
+                  [queryParams]="{ returnUrl: '/tournaments/' + tournament.id }"
+                  >Ingresar</a
+                >
+              </p>
+            }
+          }
+        }
+      </section>
+    }
+  }
+</section>

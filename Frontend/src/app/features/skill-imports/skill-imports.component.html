@@ -1,0 +1,151 @@
+<section class="skill-imports" aria-labelledby="skill-imports-title">
+  <a mat-button routerLink="/skills">Volver al catálogo</a>
+  <header class="skill-imports__heading">
+    <div>
+      <p class="page-eyebrow">CATÁLOGO DE HABILIDADES</p>
+      <h1 id="skill-imports-title" class="page-title">Importar skills</h1>
+      <p class="page-description">
+        Elegí un importador y completá sus parámetros. Las skills válidas se crean activas; los
+        registros rechazados se informan sin descartar los demás.
+      </p>
+    </div>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="loading() || pending()"
+      (click)="loadImporters()"
+    >
+      Actualizar importadores
+    </button>
+  </header>
+
+  @if (loading() || loadError() || !importers().length) {
+    <app-query-status
+      [loading]="loading()"
+      [error]="loadError()"
+      emptyMessage="No hay importadores disponibles. Agregá un importador a la carpeta Plugins del servidor y actualizá la lista."
+      (retry)="loadImporters()"
+    />
+  } @else if (report(); as result) {
+    <section class="skill-imports__report" aria-labelledby="import-report-title">
+      <div role="status" aria-live="polite">
+        <h2 id="import-report-title">Importación completada</h2>
+        <p>Importador: {{ selectedImporter()?.name }}</p>
+        <dl class="skill-imports__counts">
+          <div>
+            <dt>Skills importadas</dt>
+            <dd>{{ result.imported }}</dd>
+          </div>
+          <div>
+            <dt>Registros rechazados</dt>
+            <dd>{{ result.rejected.length }}</dd>
+          </div>
+        </dl>
+        @if (!result.imported && !result.rejected.length) {
+          <p>No se encontraron registros para importar.</p>
+        }
+      </div>
+      @if (result.rejected.length) {
+        <div class="skill-imports__table-scroll" tabindex="0" aria-label="Registros rechazados">
+          <table class="skill-imports__rejections">
+            <caption>
+              Registros rechazados
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Posición</th>
+                <th scope="col">Código</th>
+                <th scope="col">Motivo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (rejection of result.rejected; track $index) {
+                <tr>
+                  <td>{{ rejection.position }}</td>
+                  <td>{{ rejection.code ?? 'No informado' }}</td>
+                  <td>{{ rejection.reason }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="skill-imports__actions">
+        <a mat-flat-button routerLink="/skills">Ver catálogo</a>
+        <button mat-stroked-button type="button" (click)="startAnotherImport()">
+          Preparar otra importación
+        </button>
+      </div>
+    </section>
+  } @else {
+    <form
+      class="skill-imports__form"
+      [formGroup]="parameters"
+      (ngSubmit)="submit()"
+      [attr.aria-busy]="pending()"
+    >
+      <mat-form-field appearance="outline">
+        <mat-label>Importador</mat-label>
+        <mat-select
+          [formControl]="importerControl"
+          (selectionChange)="selectImporter($event.value)"
+          required
+        >
+          @for (importer of importers(); track importer.name) {
+            <mat-option [value]="importer.name">{{ importer.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>Elegí un importador.</mat-error>
+      </mat-form-field>
+
+      @if (selectedImporter(); as importer) {
+        @if (unsupportedParameters()) {
+          <p class="skill-imports__error" role="alert">
+            Este importador requiere un tipo de parámetro que esta versión de la web no admite.
+          </p>
+        } @else {
+          @for (parameter of importer.parameters; track parameter.name) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ parameter.label }}</mat-label>
+              <input
+                matInput
+                [formControl]="parameters.controls[parameter.name]"
+                [required]="parameter.isRequired"
+                [readonly]="pending()"
+              />
+              @if (parameter.type === 'FilePath') {
+                <mat-hint>
+                  Ruta del archivo en el servidor donde corre la API. No se suben archivos desde tu
+                  computadora.
+                </mat-hint>
+              }
+              <mat-error>Completá este parámetro con un valor que no esté vacío.</mat-error>
+            </mat-form-field>
+          } @empty {
+            <p>Este importador no necesita parámetros.</p>
+          }
+        }
+      }
+      @if (pending()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Importando skills" />
+      }
+      @if (submitError(); as message) {
+        <div class="skill-imports__error" role="alert">
+          <p>{{ message }}</p>
+          @if (uncertainResult()) {
+            <p>
+              Algunas skills podrían haberse creado antes del error. Revisá el catálogo antes de
+              volver a enviar la importación.
+            </p>
+          }
+        </div>
+      }
+      <div class="skill-imports__actions">
+        <button mat-flat-button type="submit" [disabled]="pending() || unsupportedParameters()">
+          {{ pending() ? 'Importando…' : 'Importar skills' }}
+        </button>
+        <a mat-button routerLink="/skills">Volver al catálogo</a>
+      </div>
+    </form>
+  }
+</section>

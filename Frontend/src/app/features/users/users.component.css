@@ -1,0 +1,123 @@
+.users__heading,
+.users__results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.users__heading a {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.users__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 20px 20px 0;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface);
+}
+
+.users__filter {
+  flex: 1 1 180px;
+}
+
+.users__filters button {
+  margin-bottom: 20px;
+}
+
+.users__results-heading {
+  margin: 30px 0 18px;
+}
+
+.users__results-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.users__count {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.users__error {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fbeaea;
+  color: #7a2424;
+  font-size: 14px;
+}
+
+.users__table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface);
+}
+
+.users__caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.users__table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.users__table th {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.users__table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--app-border);
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.users__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.users__role {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: #e5f3e9;
+  color: #226341;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.users__own {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.users__actions,
+.users__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

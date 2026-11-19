@@ -1,0 +1,61 @@
+<section class="auth-page" aria-labelledby="login-title">
+  <p class="page-eyebrow">TU CUENTA</p>
+  <h1 class="page-title" id="login-title">Ingresar</h1>
+  <p class="page-description">
+    Ingresá para preparar tus skills, competir o gestionar tus torneos.
+  </p>
+
+  @if (registered) {
+    <p class="auth-page__notice" role="status">Tu cuenta fue creada. Ya podés ingresar.</p>
+  } @else if (expired) {
+    <p class="auth-page__notice" role="status">Tu sesión ya no es válida. Ingresá nuevamente.</p>
+  }
+
+  @if (submission$ | async; as state) {
+    <form
+      class="auth-form"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      [attr.aria-busy]="state.pending"
+    >
+      @if (state.pending) {
+        <mat-progress-bar mode="indeterminate" aria-label="Ingresando" />
+      }
+      <mat-form-field appearance="outline">
+        <mat-label>Correo electrónico</mat-label>
+        <input
+          matInput
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          [readonly]="state.pending"
+        />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>Ingresá tu correo electrónico.</mat-error>
+        } @else {
+          <mat-error>Ingresá un correo electrónico válido.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Contraseña</mat-label>
+        <input
+          matInput
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          [readonly]="state.pending"
+        />
+        <mat-error>Ingresá tu contraseña.</mat-error>
+      </mat-form-field>
+      @if (state.error) {
+        <p class="auth-form__error" role="alert">{{ state.error }}</p>
+      }
+      <button mat-flat-button type="submit" [disabled]="state.pending || form.invalid">
+        {{ state.pending ? 'Ingresando…' : 'Ingresar' }}
+      </button>
+      <p class="auth-form__alternative">
+        ¿No tenés cuenta? <a routerLink="/register">Registrate</a>
+      </p>
+    </form>
+  }
+</section>
